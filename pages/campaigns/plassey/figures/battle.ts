@@ -140,7 +140,7 @@ const CAMEL_PATH = smooth([[0.8, 2.12], [0.86, 2.4], [0.98, 2.72], [1.1, 3.0], [
 export const BATTLE_STAGES: Stage[] = [
   {
     id: "opening", map: "battle", light: "day", camera: [0.62, 0.62, 0.42],
-    labels: [["Hunting lodge", LODGE, "place"], ["Mango grove", [0.12, -0.22], "place"], ["Nawab's entrenched camp", [0.8, 2.3], "place"], ["Bhagirathi", [-1.0, 1.4], "river"], ["Village", [0.15, -0.92], "place"], ["Tank", TANK, "place"], ["Entrenchment", [1.05, 1.5], "place"], ["Mud bank", [0.62, -0.05], "place"]],
+    labels: [["Hunting lodge", LODGE, "place"], ["Mango grove", [0.12, -0.22], "place"], ["Nawab's entrenched camp", [0.8, 2.3], "place"], ["Bhagirathi", [-1.0, 1.4], "river"], ["Village", [0.15, -0.92], "place"], ["Tank (reservoir)", TANK, "place"], ["Entrenchment", [1.05, 1.5], "place"], ["Mud bank", [0.62, -0.05], "place"]],
   },
   {
     id: "arrival", map: "battle", light: "night", rain: 0.25, frame: [[1.25, 1.95]],
