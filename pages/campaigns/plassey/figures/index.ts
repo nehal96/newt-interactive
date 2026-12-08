@@ -1,0 +1,1 @@
+export { plassey } from "./campaign";

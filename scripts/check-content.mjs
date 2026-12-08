@@ -28,13 +28,15 @@ const routeFiles = walk("pages").filter((f) => /\.page\.(mdx|tsx)$/.test(f));
 const NOT_A_PIECE = new Set([
   "/_app", "/_document", "/404", "/og-card", "/feed.xml", "/sitemap.xml", "/",
 ]);
+// Dev-only capture surfaces that 404 in production, like /og-card.
+const isCaptureSurface = (href) => /^\/campaigns\/[^/]+\/ground$/.test(href);
 // A page that states its own metadata. Decks do, so they are not exempt here.
 const isContentPage = (href) =>
-  !NOT_A_PIECE.has(href) && !href.startsWith("/api");
+  !NOT_A_PIECE.has(href) && !href.startsWith("/api") && !isCaptureSurface(href);
 // A page the homepage, sitemap and feed must carry. /decks/* are unlisted
 // product surfaces: a catalogue row is exactly what they must not have. So is
 // the library, which is a page about the site's owner, not a piece.
-const UNLISTED = new Set(["/nehals-library"]);
+const UNLISTED = new Set(["/nehals-library", "/campaigns/plassey"]);
 const isCatalogued = (href) => isContentPage(href) && !href.startsWith("/decks") && !UNLISTED.has(href);
 
 const hrefForRoute = (file) =>

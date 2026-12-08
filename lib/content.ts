@@ -24,6 +24,7 @@ export const KIND_LABEL: Record<PieceKind, string> = {
   series: "Series",
   block: "Block",
   note: "Notes",
+  campaign: "Campaign",
 };
 
 export const PIECES: Piece[] = [

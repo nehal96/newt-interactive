@@ -1,7 +1,7 @@
 import { SITE_URL } from "./links";
 import type { Motif } from "./motifs";
 
-export type PieceKind = "essay" | "series" | "block" | "note";
+export type PieceKind = "essay" | "series" | "block" | "note" | "campaign";
 
 export interface SeriesPart {
   href: string;
