@@ -126,7 +126,7 @@ export const battle: CampaignMap = {
     { side: "N", name: "Nawab" },
     { side: "J", name: "Mir Jafar" },
   ],
-  note: "Diorama: distances compressed about 16×. Each figure is about 100 men; every gun is drawn.",
+  note: "Distances compressed about 16×. Each figure is about 100 men; every gun is drawn.",
   formations: FORMATIONS,
   campfires: CAMPFIRES,
   edgeFade: true,

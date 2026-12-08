@@ -11,6 +11,8 @@ export interface StepProps {
 
 /** One step's prose. `Campaign` shows the current one in its panel. */
 export const Step = ({ children }: StepProps) => <>{children}</>;
+/** Survives hot reloads, which replace the component and break an identity test. */
+Step.campaignStep = true;
 
 /** A quotation from the sources, set in the display face. */
 export const Q = ({ children }: { children: ReactNode }) => <span className={styles.q}>{children}</span>;

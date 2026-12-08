@@ -15,7 +15,7 @@ import {
 import Link from "next/link";
 import { cn } from "@lib/utils";
 import type { Engine } from "./engine/runtime";
-import { Step, type StepProps } from "./Step";
+import type { StepProps } from "./Step";
 import type { Campaign as CampaignData } from "./types";
 import styles from "./campaign.module.css";
 
@@ -28,7 +28,8 @@ export default function Campaign({ campaign, children }: { campaign: CampaignDat
   const steps = useMemo(
     () =>
       Children.toArray(children).filter(
-        (c): c is ReactElement<StepProps> => isValidElement(c) && c.type === Step
+        (c): c is ReactElement<StepProps> =>
+          isValidElement(c) && (c.type as { campaignStep?: boolean }).campaignStep === true
       ),
     [children]
   );
@@ -147,10 +148,7 @@ export default function Campaign({ campaign, children }: { campaign: CampaignDat
           </div>
         </div>
       )}
-      <Link href="/" className={styles.home}>
-        Newt Interactive
-      </Link>
-      <div className={styles.mini}>
+      <div className={cn(styles.frame, styles.mini)}>
         <canvas ref={minimap} width={440} height={220} aria-label="Overview map: tap to look there" />
         <div className={styles.key}>
           {map.legend.map(({ side, name }) => (
@@ -162,16 +160,19 @@ export default function Campaign({ campaign, children }: { campaign: CampaignDat
         </div>
         <p className={styles.mnote}>{map.note}</p>
       </div>
+      <Link href="/" className={styles.home}>
+        newt interactive
+      </Link>
       <aside
         ref={panel}
-        className={cn(styles.panel, collapsed && styles.collapsed)}
+        className={cn(styles.frame, styles.panel, collapsed && styles.collapsed)}
         onPointerDown={onPanelDown}
         onPointerUp={onPanelUp}
       >
         <div className={styles.top}>
-          <span className={styles.when}>{active?.props.when}</span>
+          <span className={styles.chapter}>{map.chapter}</span>
           <span className={styles.count}>
-            {map.chapter} · {own.indexOf(current) + 1} of {own.length}
+            {own.indexOf(current) + 1} of {own.length}
           </span>
           <button
             className={styles.toggle}
@@ -180,14 +181,20 @@ export default function Campaign({ campaign, children }: { campaign: CampaignDat
             aria-expanded={!collapsed}
             aria-label={collapsed ? "Expand the text" : "Collapse the text"}
           >
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
               <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
         </div>
-        <div ref={body} className={styles.body} aria-live="polite">
-          <h2>{active?.props.title}</h2>
-          {active?.props.children}
+        <div className={styles.sheet}>
+          <div ref={body} className={styles.body} aria-live="polite">
+            <p className={styles.when}>{active?.props.when}</p>
+            <h2>{active?.props.title}</h2>
+            <div className={styles.rule} aria-hidden="true">
+              <i />
+            </div>
+            {active?.props.children}
+          </div>
         </div>
         <nav className={styles.nav} aria-label="Steps">
           <button type="button" onClick={() => go(step - 1)} disabled={step === 0} aria-label="Previous step">
