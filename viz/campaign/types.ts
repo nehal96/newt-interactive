@@ -89,8 +89,10 @@ export interface Stage {
   map: string;
   light: LightName;
   rain?: number;
-  /** East, north, zoom. */
-  camera: readonly [number, number, number];
+  /** East, north, zoom. Without it the camera frames the step's labels, arrows and `frame`. */
+  camera?: readonly [number, number, number];
+  /** Further points the framed camera must show. */
+  frame?: readonly Km[];
   /** An actor id the camera keeps in view until the reader moves it. */
   follow?: string;
   labels?: readonly Label[];

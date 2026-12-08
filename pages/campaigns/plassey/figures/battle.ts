@@ -143,11 +143,11 @@ export const BATTLE_STAGES: Stage[] = [
     labels: [["Hunting lodge", LODGE, "place"], ["Mango grove", [0.12, -0.22], "place"], ["Nawab's entrenched camp", [0.8, 2.3], "place"], ["Bhagirathi", [-1.0, 1.4], "river"], ["Village", [0.15, -0.92], "place"], ["Tank", TANK, "place"], ["Entrenchment", [1.05, 1.5], "place"], ["Mud bank", [0.62, -0.05], "place"]],
   },
   {
-    id: "arrival", map: "battle", light: "night", rain: 0.25, camera: [0.3, 0.95, 0.6],
+    id: "arrival", map: "battle", light: "night", rain: 0.25, frame: [[1.25, 1.95]],
     labels: [["Clive's army", "ce", "C"], ["The Nawab's camp, about 50,000", [0.8, 2.0], "N"], ["Hunting lodge", LODGE, "place"]],
   },
   {
-    id: "morning", map: "battle", light: "morning", camera: [0.65, 0.55, 0.5],
+    id: "morning", map: "battle", light: "morning", frame: [[1.62, 0.7], [1.02, -0.75]],
     labels: [["Clive", "ce", "C"], ["Mir Madan", "mmc", "N"], ["Mir Jafar", "mj", "J"], ["French gunners", "fr", "F"], ["Siraj ud-Daula's tent", ROYAL, "N"]],
     arrows: [
       { side: "N", path: [[0.3, 1.9], [0.45, 1.4], [0.55, 1.12]] },
@@ -158,7 +158,8 @@ export const BATTLE_STAGES: Stage[] = [
     ],
   },
   {
-    id: "cannonade", map: "battle", light: "day", camera: [0.25, 0.22, 0.95],
+    id: "cannonade", map: "battle", light: "day",
+    frame: [[0.34, 0.92], [1.18, -0.04], [0.91, -0.7], [-0.22, 0.27]],
     labels: [["Behind the mud bank", "ce", "C"], ["53 guns, spread wide", [0.95, 0.72], "N"], ["Mud bank", [-0.22, 0.27], "place"]],
     arrows: [{ side: "C", path: [[0.18, 0.3], [0.18, 0.1]] }],
   },

@@ -26,6 +26,12 @@ and prose. Plassey (`pages/campaigns/plassey/`) is the first.
   that sets off along a path after `delay`. `vision` lifts fog, `trail`
   leaves dots, `torch` glows after dark.
 
+A step either sets its `camera` by hand (east, north, zoom) or leaves it out
+and is framed: the camera fits the step's labels, arrows and any extra
+`frame` points into the open map beside the panel (above it on a phone), so
+the framing holds at every screen size. Prefer framing; reach for `frame`
+when what matters isn't labelled, like the Nawab's gun arc at the cannonade.
+
 The URL hash is the step id (`/campaigns/plassey#storm`).
 
 ## Baked, not computed

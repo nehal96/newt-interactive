@@ -12,7 +12,7 @@ import {
   smoothstep,
   uniso,
 } from "../geometry";
-import type { Anchor, BakedGround, Campaign, CampaignMap, LightName, SheetMeta, Stage } from "../types";
+import type { Anchor, BakedGround, Campaign, CampaignMap, Km, LightName, SheetMeta, Stage } from "../types";
 import { Actors } from "./actors";
 import { Fog } from "./fog";
 import { Formations } from "./formations";
@@ -62,6 +62,12 @@ const BACKGROUND = 0x1b1813;
 const DARK = 0x0d0b08;
 const IDLE_HZ = 15;
 const BRIDGE_SECONDS = 3.2;
+/** Screen pixels kept clear around a framed step's points: up to half a label's width at the sides, and its leader line above. */
+const FRAME_PAD_X = 110;
+const FRAME_PAD_Y = 48;
+const LABEL_ROOM = 56;
+/** Below the corner map, on a phone. */
+const PHONE_TOP = 86;
 
 export async function start(o: StartOptions): Promise<Engine> {
   const { campaign, fonts } = o;
@@ -206,17 +212,52 @@ export async function start(o: StartOptions): Promise<Engine> {
     /* ---- camera ---- */
     const cam = { x: 0, y: 0, z: 0.5, fx: 0, fy: 0, fz: 0.5, tx: 0, ty: 0, tz: 0.5, t: 1, dur: 1.8 };
     let userMoved = false;
+    /** The open map beside (or, on a phone, above) the panel: its centre, size and the zoom scale for hand-set cameras. */
     const viewport = () => {
       const W = app.screen.width, H = app.screen.height;
       const s = o.stage.getBoundingClientRect(), p = o.panel.getBoundingClientRect();
-      if (W < 700) return { fx: W / 2, fy: Math.max(90, (H - p.height) / 2 + 10), k: clamp(W / 1100, 0.5, 1) };
-      const right = p.right - s.left;
-      return { fx: (right + 10 + W) / 2, fy: H / 2, k: clamp(Math.min(W - right, H * 1.6) / 1000, 0.55, 1.1) };
+      if (W < 700) {
+        const top = PHONE_TOP, bottom = H - p.height;
+        return { fx: W / 2, fy: Math.max(top, (top + bottom) / 2), w: W, h: Math.max(80, bottom - top), k: clamp(W / 1100, 0.5, 1) };
+      }
+      const left = p.right - s.left + 10;
+      return { fx: (left + W) / 2, fy: H / 2, w: W - left, h: H, k: clamp(Math.min(W - left, H * 1.6) / 1000, 0.55, 1.1) };
+    };
+    /** A camera that shows the step's labels, arrows and frame points inside the open map, with room above for the labels. */
+    const framing = (stage: Stage): [number, number, number] | null => {
+      const k = current.stages.indexOf(stage);
+      const pts: [number, number][] = [];
+      const add = (km: Km) => pts.push(iso(...current.view.toM(km)));
+      for (const [, at] of stage.labels ?? []) {
+        if (typeof at !== "string") add(at);
+        else if (at.startsWith("@")) {
+          const a = stage.actors?.find((q) => q.id === at.slice(1));
+          if (a?.at) add(a.at);
+          a?.path?.forEach(add);
+        } else {
+          const c = current.formations?.centre(at, k);
+          if (c) pts.push(iso(c[0], c[1]));
+        }
+      }
+      for (const a of stage.arrows ?? []) a.path.forEach(add);
+      stage.frame?.forEach(add);
+      if (!pts.length) return null;
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const v = viewport();
+      const padX = Math.min(FRAME_PAD_X, v.w * 0.12);
+      const z = clamp(Math.min((v.w - 2 * padX) / Math.max(x1 - x0, 1), (v.h - 2 * FRAME_PAD_Y - LABEL_ROOM) / Math.max(y1 - y0, 1)), 0.16, 1.3);
+      return [(x0 + x1) / 2, (y0 + y1) / 2 - LABEL_ROOM / 2 / z, z];
     };
     const camGo = (stage: Stage, instant: boolean, dur = 1.8) => {
-      const [e, n, zoom] = stage.camera;
-      const [px, py] = iso(...current.view.toM([e, n]));
-      const z = zoom * viewport().k;
+      let px: number, py: number, z: number;
+      const framed = stage.camera ? null : framing(stage);
+      if (framed) [px, py, z] = framed;
+      else {
+        const [e, n, zoom] = stage.camera ?? [...current.map.origin, 0.5];
+        [px, py] = iso(...current.view.toM([e, n]));
+        z = zoom * viewport().k;
+      }
       cam.dur = dur;
       if (instant || reduced) Object.assign(cam, { x: px, y: py, z, t: 1 });
       else Object.assign(cam, { fx: cam.x, fy: cam.y, fz: cam.z, tx: px, ty: py, tz: z, t: 0 });

@@ -236,6 +236,16 @@ export class Formations {
     return n ? [x / n, z / n, 2.2] : null;
   }
 
+  /** Where a formation stands once step `s` is reached: its block centre, or the middle of its layout. */
+  centre(id: string, s: number): Pt | null {
+    const b = this.bodies.find((q) => q.def.id === id);
+    if (!b) return null;
+    const st = b.states[s];
+    if (!st.layout) return this.view.toM(st.at);
+    const pts = b.def.layouts![st.layout].map((km) => this.view.toM([km[0] + st.at[0], km[1] + st.at[1]]));
+    return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+  }
+
   *dots(): Generator<[string, number, number]> {
     for (const b of this.bodies) {
       for (const fig of b.figs) if (fig.alpha >= 0.2) yield [b.def.side, fig.x, fig.z];
