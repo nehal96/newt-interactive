@@ -814,37 +814,81 @@ function aoFrame(w, h, box, half) {
   g.putImageData(out, 0, 0); return sc;
 }
 
+/* Packing: every frame trimmed to its pixels, on even edges so the 1x pages are an exact half. */
+const PAD = 8, MAX = 4096;
+
+function trim(c) {
+  const { width: w, height: h } = c;
+  const a = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return { c, x: 0, y: 0, w: 2, h: 2 };
+  x0 &= ~1; y0 &= ~1; x1 = Math.min(w, (x1 + 2) & ~1); y1 = Math.min(h, (y1 + 2) & ~1);
+  return { c, x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+function pack(crops) {
+  const order = crops.map((_, i) => i).sort((a, b) => crops[b].h - crops[a].h);
+  const pages = [], at = [];
+  let page = null;
+  const open = () => { page = { w: 0, h: 0, x: PAD, y: PAD, row: 0, items: [] }; pages.push(page); };
+  open();
+  for (const i of order) {
+    const f = crops[i];
+    if (page.x + f.w + PAD > MAX) { page.x = PAD; page.y += page.row + PAD; page.row = 0; }
+    if (page.y + f.h + PAD > MAX) open();
+    at[i] = [pages.length - 1, page.x, page.y];
+    page.items.push(i);
+    page.w = Math.max(page.w, page.x + f.w + PAD); page.h = Math.max(page.h, page.y + f.h + PAD);
+    page.x += f.w + PAD; page.row = Math.max(page.row, f.h);
+  }
+  const canvases = pages.map((pg) => {
+    const c = document.createElement('canvas'); c.width = (pg.w + 1) & ~1; c.height = (pg.h + 1) & ~1;
+    const g = c.getContext('2d');
+    for (const i of pg.items) { const f = crops[i], [, x, y] = at[i]; g.drawImage(f.c, f.x, f.y, f.w, f.h, x, y, f.w, f.h); }
+    return c;
+  });
+  return { canvases, frames: crops.flatMap((f, i) => [at[i][0], at[i][1], at[i][2], f.w, f.h, f.x, f.y]) };
+}
+
+function half(c) {
+  const h = document.createElement('canvas'); h.width = c.width / 2; h.height = c.height / 2;
+  const g = h.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(c, 0, 0, h.width, h.height);
+  return h;
+}
+
 async function bake(spec) {
   const model = spec.make();
   scene.add(model.root);
   const [w, h] = spec.cell, dirs = spec.dirs || 8;
-  const list = []; // frames: {a, d, f, sh}
+  const list = []; // frames in sprites.json order: every anim, dir and frame, then each anim's shadow per dir
   for (const a in spec.anims) for (let d = 0; d < dirs; d++) for (let f = 0; f < spec.anims[a]; f++) list.push({ a, d, f });
   for (const a in spec.anims) for (let d = 0; d < dirs; d++) list.push({ a, d, f: a === 'die' ? spec.anims[a] - 1 : 0, sh: 1 });
-  const cols = Math.min(list.length, Math.floor(4096 / w)), rows = Math.ceil(list.length / cols);
-  const atlas = document.createElement('canvas'); atlas.width = cols * w; atlas.height = rows * h;
-  const ctx = atlas.getContext('2d'); ctx.imageSmoothingQuality = 'high';
   setCell(w, h, spec.ay, spec.ax ?? 0.5);
-  list.forEach((fr, i) => {
+  const crops = list.map((fr) => {
     model.root.rotation.y = dirs === 1 ? 0 : dirAngle(fr.d);
     model.pose(fr.a, spec.anims[fr.a] > 1 ? fr.f / (fr.a === 'die' ? spec.anims[fr.a] - 1 : spec.anims[fr.a]) : 0);
     ground.visible = !!fr.sh;
     setShadowMode(model.root, !!fr.sh);
-    if (spec.ao && !fr.sh) { ctx.drawImage(aoFrame(w, h, spec.shadowBox || 6, spec.ao === 2), (i % cols) * w, Math.floor(i / cols) * h); }
-    else { renderer.render(scene, cam); ctx.drawImage(renderer.domElement, (i % cols) * w, Math.floor(i / cols) * h, w, h); }
+    const cell = document.createElement('canvas'); cell.width = w; cell.height = h;
+    const g = cell.getContext('2d', { willReadFrequently: true });
+    if (spec.ao && !fr.sh) g.drawImage(aoFrame(w, h, spec.shadowBox || 6, spec.ao === 2), 0, 0);
+    else { renderer.render(scene, cam); g.drawImage(renderer.domElement, 0, 0, w, h); }
+    return trim(cell);
   });
   setShadowMode(model.root, false);
   scene.remove(model.root);
+  const { canvases, frames } = pack(crops);
   return {
-    id: spec.id, cell: [w, h], anchor: [Math.round(w * (spec.ax ?? 0.5)), Math.round(h * spec.ay)], cols, dirs, ppm: PPM,
-    anims: spec.anims, order: list.map(f => (f.sh ? 'S:' : '') + f.a + ':' + f.d + ':' + f.f),
-    png: atlas.toDataURL('image/webp', 0.92)
+    id: spec.id,
+    meta: { cell: [w, h], anchor: [Math.round(w * (spec.ax ?? 0.5)), Math.round(h * spec.ay)], dirs, anims: spec.anims, pages: canvases.length, frames },
+    images: { '2x': canvases.map((c) => c.toDataURL('image/webp', 0.92)), '1x': canvases.map((c) => half(c).toDataURL('image/webp', 0.9)) },
   };
 }
-window.bakeAll = async (only) => {
-  makeTextures();
-  const out = [];
-  for (const s of SPECS) { if (only && !only.includes(s.id)) continue; out.push(await bake(s)); }
-  return out;
+window.SPEC_IDS = SPECS.map((s) => s.id);
+window.bakeOne = async (id) => {
+  if (!TX.cloth) makeTextures();
+  return bake(SPECS.find((s) => s.id === id));
 };
 window.ready = true;
