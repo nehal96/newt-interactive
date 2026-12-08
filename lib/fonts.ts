@@ -3,6 +3,7 @@ import {
   Bebas_Neue,
   DM_Serif_Display,
   Fira_Mono,
+  IM_Fell_English,
   Inter,
   Libre_Baskerville,
   Righteous,
@@ -52,6 +53,15 @@ const evangelion = Bebas_Neue({
   preload: false,
 });
 
-export const fontVariables = [ui, title, mono, logo, quote, evangelion]
+const campaign = IM_Fell_English({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  display: "swap",
+  variable: "--font-campaign",
+  preload: false,
+});
+
+export const fontVariables = [ui, title, mono, logo, quote, evangelion, campaign]
   .map((font) => font.variable)
   .join(" ");

@@ -70,6 +70,7 @@ module.exports = {
         logo: ["var(--font-logo)", "system-ui", "sans-serif"],
         quote: ["var(--font-quote)", "Georgia", "serif"],
         evangelion: ["var(--font-evangelion)", "Impact", "sans-serif"],
+        campaign: ["var(--font-campaign)", "Georgia", "serif"],
       },
       maxWidth: {
         prose: "45rem",
