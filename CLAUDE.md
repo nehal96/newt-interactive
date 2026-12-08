@@ -221,6 +221,17 @@ doesn't type-check under it.
 Locally, `vercel env pull .env.development.local` brings the database and Blob
 credentials; `.env.local` is left alone.
 
+## Campaigns (`pages/campaigns/`)
+
+Full-screen map stories rather than articles: a hand-built page with no
+`PageShell`, a lazy figure, and a PixiJS engine in plain JS under
+`figures/engine/`. Plassey is unlisted (`UNLISTED` in
+`scripts/check-content.mjs`) until it gets a catalogue row and a motif. Sprites
+are baked from three.js models by `scripts/campaigns/sprites/bake.mjs` into
+`public/campaigns/<slug>/sprites/`. **Read `docs/campaigns/plassey.md` before
+touching the engine** — the two maps run at different scales and the chapter
+zoom depends on that ratio.
+
 ## Social cards (`scripts/og-cards.mjs`)
 
 Every `CoverArt` motif rasterised to a 1200×630 PNG in `public/images/og/`, which
