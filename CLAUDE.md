@@ -221,16 +221,16 @@ doesn't type-check under it.
 Locally, `vercel env pull .env.development.local` brings the database and Blob
 credentials; `.env.local` is left alone.
 
-## Campaigns (`pages/campaigns/`)
+## Campaigns (`viz/campaign/`, `pages/campaigns/`)
 
-Full-screen map stories rather than articles: a hand-built page with no
-`PageShell`, a lazy figure, and a PixiJS engine in plain JS under
-`figures/engine/`. Plassey is unlisted (`UNLISTED` in
-`scripts/check-content.mjs`) until it gets a catalogue row and a motif. Sprites
-are baked from three.js models by `scripts/campaigns/sprites/bake.mjs` into
-`public/campaigns/<slug>/sprites/`. **Read `docs/campaigns/plassey.md` before
-touching the engine** — the two maps run at different scales and the chapter
-zoom depends on that ratio.
+Full-screen map stories rather than articles. The engine is `viz/campaign/`
+(PixiJS, loaded lazily); a campaign is a piece folder whose MDX holds one
+`<Step>` per step and whose `figures/` holds the staging as data, keyed by the
+same step ids. Sprites and grounds are baked offline, never computed in the
+reader's browser. Plassey is unlisted (`UNLISTED` in
+`scripts/check-content.mjs`) until it gets a catalogue row and a motif.
+**Read `docs/campaigns/README.md` before touching the engine or a bake** —
+the maps run at different scales and the chapter zoom depends on that ratio.
 
 ## Social cards (`scripts/og-cards.mjs`)
 
