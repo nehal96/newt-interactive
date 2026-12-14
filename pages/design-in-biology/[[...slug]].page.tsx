@@ -32,12 +32,15 @@ type Props = { designs: Design[]; initial: string | null };
 
 export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: "blocking" });
 
-// Regenerated on demand after each edit; the hourly revalidate backstops a missed call and the other pieces' pages.
+// An edit refreshes the site it was made on at once. Other deployments share the data but only catch up after this long.
+// TODO: raise to 3600 once the first batch of pieces is in.
+const REFRESH_SECONDS = 60;
+
 export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
   const path = (params?.slug as string[] | undefined) ?? [];
   const designs = (await wallDesigns()).map(toDesign);
-  if (path.length > 1 || (path[0] && !designs.some((d) => d.slug === path[0]))) return { notFound: true, revalidate: 60 };
-  return { props: { designs, initial: path[0] ?? null }, revalidate: 3600 };
+  if (path.length > 1 || (path[0] && !designs.some((d) => d.slug === path[0]))) return { notFound: true, revalidate: REFRESH_SECONDS };
+  return { props: { designs, initial: path[0] ?? null }, revalidate: REFRESH_SECONDS };
 };
 
 const one = <T extends string>(v: unknown, allowed: readonly T[]) => (allowed.includes(v as T) ? (v as T) : null);
