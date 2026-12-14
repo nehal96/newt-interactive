@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Children, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { upload } from "@vercel/blob/client";
@@ -8,7 +8,9 @@ import { SITE_URL } from "@lib/links";
 import { cn } from "@lib/utils";
 import type { DesignRow } from "@lib/designs/db";
 import { WALL_PATH } from "@lib/designs/design";
+import type { Decision, Find } from "@lib/designs/finds";
 import { EditForm, type Save } from "./EditForm";
+import { Finds } from "./Finds";
 
 const metadata = {
   title: "Design inbox",
@@ -21,10 +23,15 @@ const KEY = "design-key";
 // No HEIC: leaving it out makes iOS hand over a JPEG, which the server can read.
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif,image/gif";
 
-type Lists = { inbox: DesignRow[]; wall: DesignRow[] };
+type Lists = { finds: Find[]; wanted: Find[]; inbox: DesignRow[]; wall: DesignRow[] };
 
-async function api<T>(key: string, method: string, body?: unknown, query = ""): Promise<T> {
-  const res = await fetch(`/api/designs${query}`, {
+const TABS = ["finds", "inbox", "wall"] as const;
+type Tab = (typeof TABS)[number];
+const TAB_NAME: Record<Tab, string> = { finds: "Finds", inbox: "Inbox", wall: "Wall" };
+const tabFromHash = () => TABS.find((t) => `#${t}` === window.location.hash);
+
+async function api<T>(key: string, method: string, body?: unknown, path = ""): Promise<T> {
+  const res = await fetch(`/api/designs${path}`, {
     method,
     headers: { "x-design-key": key, ...(body ? { "content-type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
@@ -51,8 +58,26 @@ function Thumb({ row, active, onClick }: { row: DesignRow; active: boolean; onCl
   );
 }
 
+function Group({ title, note, empty, show, children }: { title: string; note?: string; empty?: string; show: boolean; children: ReactNode[] | ReactNode }) {
+  if (!show) return null;
+  return (
+    <section className="mt-10">
+      <div className="flex items-baseline justify-between gap-4 border-b border-ink-200 pb-2">
+        <h2 className="font-title text-xl text-ink-900">{title}</h2>
+        {note && <p className="font-ui text-sm text-ink-500">{note}</p>}
+      </div>
+      {Children.count(children) === 0 ? (
+        <p className="mt-4 font-ui text-sm text-ink-500">{empty}</p>
+      ) : (
+        <ul className="mt-6 grid grid-cols-3 items-end gap-x-4 gap-y-6 sm:grid-cols-5">{children}</ul>
+      )}
+    </section>
+  );
+}
+
 function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }) {
   const [lists, setLists] = useState<Lists>();
+  const [tab, setTab] = useState<Tab>();
   const [selected, setSelected] = useState<string>();
   const [pending, setPending] = useState<string[]>([]);
   const [error, setError] = useState<string>();
@@ -68,6 +93,16 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
   useEffect(() => {
     load();
   }, [load]);
+
+  // Opens on whichever needs you: something to approve, else something to pick.
+  useEffect(() => {
+    if (lists && !tab) setTab(tabFromHash() ?? (lists.inbox.length || lists.wanted.length || !lists.finds.length ? "inbox" : "finds"));
+  }, [lists, tab]);
+  const go = (t: Tab) => {
+    setTab(t);
+    setSelected(undefined);
+    history.replaceState(null, "", `#${t}`);
+  };
 
   const add = useCallback(
     async (label: string, task: () => Promise<unknown>) => {
@@ -107,7 +142,9 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
   useEffect(() => {
     const paste = (e: ClipboardEvent) => {
       const files = [...(e.clipboardData?.files ?? [])];
-      if (files.length) addFiles(files);
+      if (!files.length) return;
+      setTab("inbox");
+      addFiles(files);
     };
     window.addEventListener("paste", paste);
     return () => window.removeEventListener("paste", paste);
@@ -124,12 +161,24 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
     await load();
   };
 
+  const decide = async (ids: string[], decision: Decision) => {
+    setError(undefined);
+    await api(secret, "PATCH", { ids, decision }, "/finds").catch((e: Error) => setError(e.message));
+    await load();
+  };
+
   const pick = (id: string) => {
     setSelected(id);
     requestAnimationFrame(() => form.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
   };
 
-  const current = lists && [...lists.inbox, ...lists.wall].find((r) => r.id === selected);
+  if (!lists || !tab) return error ? <p className="mt-8 font-ui text-sm text-red-700">{error}</p> : null;
+
+  const current = [...lists.inbox, ...lists.wall].find((r) => r.id === selected);
+  // A description is the last thing filled in, so its absence means nobody has looked the piece up yet.
+  const ready = lists.inbox.filter((r) => r.title && r.description);
+  const waiting = lists.inbox.filter((r) => !ready.includes(r));
+  const count: Record<Tab, number> = { finds: lists.finds.length, inbox: lists.inbox.length + lists.wanted.length, wall: lists.wall.length };
 
   return (
     <div
@@ -141,43 +190,68 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
       onDrop={(e) => {
         e.preventDefault();
         setOver(false);
+        setTab("inbox");
         addFiles(e.dataTransfer.files);
       }}
     >
-      <label
-        className={cn(
-          "mt-8 flex cursor-pointer flex-col items-center gap-1 border border-dashed px-6 py-12 text-center transition-colors focus-within:border-ink-900",
-          over ? "border-ink-900 bg-ink-100" : "border-ink-300 hover:border-ink-500",
-        )}
-      >
-        <input type="file" accept={ACCEPT} multiple className="sr-only" onChange={(e) => {
-          addFiles([...(e.target.files ?? [])]);
-          e.target.value = "";
-        }} />
-        <span className="font-title text-xl text-ink-900">Drop images here</span>
-        <span className="font-ui text-sm text-ink-500">or paste a screenshot, or tap to choose</span>
-      </label>
+      <nav aria-label="Stages" className="flex items-baseline gap-x-6">
+        {TABS.map((t) => (
+          <button
+            key={t}
+            aria-current={t === tab ? "page" : undefined}
+            onClick={() => go(t)}
+            className={cn("flex items-baseline gap-x-1.5 font-title text-3xl transition-colors sm:text-4xl", t === tab ? "text-ink-900" : "text-ink-300 hover:text-ink-600")}
+          >
+            {TAB_NAME[t]}
+            <span className="font-ui text-sm tabular-nums">{count[t]}</span>
+          </button>
+        ))}
+        <Link href={WALL_PATH} className="ml-auto hidden font-ui text-sm text-ink-500 hover:text-ink-900 sm:block">
+          See the wall
+        </Link>
+      </nav>
 
-      <form
-        className="mt-3 flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const url = link.trim();
-          setLink("");
-          add(url, () => api(secret, "POST", { imageUrl: url }));
-        }}
-      >
-        <input
-          type="url"
-          required
-          value={link}
-          onChange={(e) => setLink(e.target.value)}
-          placeholder="Or a link to an image"
-          aria-label="Image link"
-          className="min-w-0 flex-1 rounded-full border border-ink-200 bg-transparent px-4 py-2 font-ui text-base text-ink-900 placeholder:text-ink-400 focus:border-ink-500 focus:outline-none sm:text-sm"
-        />
-        <button className="rounded-full bg-ink-900 px-4 font-ui text-sm text-paper">Add</button>
-      </form>
+      {tab === "finds" && <Finds finds={lists.finds} onDecide={decide} />}
+
+      {tab === "inbox" && (
+        <>
+          <label
+            className={cn(
+              "mt-8 flex cursor-pointer flex-col items-center gap-1 border border-dashed px-6 py-12 text-center transition-colors focus-within:border-ink-900",
+              over ? "border-ink-900 bg-ink-100" : "border-ink-300 hover:border-ink-500",
+            )}
+          >
+            <input type="file" accept={ACCEPT} multiple className="sr-only" onChange={(e) => {
+              addFiles([...(e.target.files ?? [])]);
+              e.target.value = "";
+            }} />
+            <span className="font-title text-xl text-ink-900">Drop images here</span>
+            <span className="font-ui text-sm text-ink-500">or paste a screenshot, or tap to choose</span>
+          </label>
+
+          <form
+            className="mt-3 flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const url = link.trim();
+              setLink("");
+              add(url, () => api(secret, "POST", { imageUrl: url }));
+            }}
+          >
+            <input
+              type="url"
+              required
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              placeholder="Or a link to an image"
+              aria-label="Image link"
+              className="min-w-0 flex-1 rounded-full border border-ink-200 bg-transparent px-4 py-2 font-ui text-base text-ink-900 placeholder:text-ink-400 focus:border-ink-500 focus:outline-none sm:text-sm"
+            />
+            <button className="rounded-full bg-ink-900 px-4 font-ui text-sm text-paper">Add</button>
+          </form>
+
+        </>
+      )}
 
       <div aria-live="polite" className="mt-3 font-ui text-sm">
         {pending.length > 0 && <p className="text-ink-500">Adding {pending.length === 1 ? "1 image" : `${pending.length} images`}…</p>}
@@ -188,24 +262,37 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
         {current && <EditForm key={current.id} row={current} onSave={save} onRemove={remove} onClose={() => setSelected(undefined)} />}
       </div>
 
-      {lists &&
-        (["inbox", "wall"] as const).map((name) => (
-          <section key={name} className="mt-12">
-            <h2 className="flex items-baseline gap-x-3 border-b border-ink-200 pb-2 font-title text-xl text-ink-900">
-              {name === "inbox" ? "Inbox" : "On the wall"}
-              <span className="font-ui text-sm tabular-nums text-ink-500">{lists[name].length}</span>
-            </h2>
-            {lists[name].length === 0 ? (
-              <p className="mt-4 font-ui text-sm text-ink-500">{name === "inbox" ? "Nothing waiting." : "Nothing on the wall yet."}</p>
-            ) : (
-              <ul className="mt-6 grid grid-cols-3 items-end gap-x-4 gap-y-6 sm:grid-cols-5">
-                {lists[name].map((r) => (
-                  <Thumb key={r.id} row={r} active={r.id === selected} onClick={() => pick(r.id)} />
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
+      {tab === "inbox" && (
+        <>
+          <Group title="Ready for you" empty="Nothing to approve." show={ready.length > 0 || waiting.length + lists.wanted.length === 0}>
+            {ready.map((r) => (
+              <Thumb key={r.id} row={r} active={r.id === selected} onClick={() => pick(r.id)} />
+            ))}
+          </Group>
+          <Group title="Waiting for info" note="Ask Claude to fill these in." show={waiting.length + lists.wanted.length > 0}>
+            {lists.wanted.map((f) => (
+              <li key={f.id}>
+                <img src={f.thumb_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-full" />
+                <span className="mt-1.5 block truncate font-ui text-xs text-ink-700">{f.title}</span>
+                <button onClick={() => decide([f.id], "new")} className="font-ui text-xs text-ink-500 hover:text-ink-900">
+                  Put back
+                </button>
+              </li>
+            ))}
+            {waiting.map((r) => (
+              <Thumb key={r.id} row={r} active={r.id === selected} onClick={() => pick(r.id)} />
+            ))}
+          </Group>
+        </>
+      )}
+
+      {tab === "wall" && (
+        <Group title="On the wall" empty="Nothing on the wall yet." show>
+          {lists.wall.map((r) => (
+            <Thumb key={r.id} row={r} active={r.id === selected} onClick={() => pick(r.id)} />
+          ))}
+        </Group>
+      )}
     </div>
   );
 }
@@ -230,12 +317,7 @@ export default function Inbox() {
       </Head>
       <PageShell>
         <div className="mx-auto w-full max-w-4xl px-5 pb-24 pt-8 sm:pt-12">
-          <div className="flex items-baseline justify-between gap-4">
-            <h1 className="font-title text-4xl text-ink-900">Inbox</h1>
-            <Link href={WALL_PATH} className="font-ui text-sm text-ink-500 hover:text-ink-900">
-              See the wall
-            </Link>
-          </div>
+          <h1 className={secret ? "sr-only" : "font-title text-4xl text-ink-900"}>Design inbox</h1>
           {secret && <Desk secret={secret} onWrongKey={onWrongKey} />}
           {secret === null && (
             <form
@@ -260,7 +342,6 @@ export default function Inbox() {
               </label>
               {wrong && <p className="mt-2 font-ui text-sm text-red-700">That key didn’t work.</p>}
               <button className="mt-3 rounded-full bg-ink-900 px-4 py-2 font-ui text-sm text-paper">Open the inbox</button>
-              <p className="mt-4 font-ui text-sm text-ink-500">The same secret the library connector uses. This browser remembers it.</p>
             </form>
           )}
         </div>
