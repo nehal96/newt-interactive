@@ -264,7 +264,8 @@ secret and sends it as a header, never in a URL or an upload's `clientPayload`.
 - Search is in the browser (`lib/designs/search.ts`), so a piece's `description`
   is what makes it findable by look.
 
-`data/designs/stand-ins.json` (gitignored) adds local-only pieces in development.
+A piece's `sourceText` is the source page's own words and is always shown with
+its credit; `description` is ours. Keep them apart.
 
 ## Social cards (`scripts/og-cards.mjs`)
 

@@ -11,7 +11,6 @@ import { cn } from "@lib/utils";
 import { toDesign, wallDesigns } from "@lib/designs/db";
 import { COLORS, type Design, FORMATS, WALL_PATH, srcAt, widthFor } from "@lib/designs/design";
 import { type Filters, NO_FILTERS, buildIndex, facets, isFiltered, search } from "@lib/designs/search";
-import { standIns } from "@lib/designs/stand-ins";
 import { Panel } from "./wall/Panel";
 import { SearchBar } from "./wall/SearchBar";
 import { Wall, type WallHandle } from "./wall/Wall";
@@ -36,7 +35,7 @@ export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback
 // Regenerated on demand after each edit; the hourly revalidate backstops a missed call and the other pieces' pages.
 export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
   const path = (params?.slug as string[] | undefined) ?? [];
-  const designs = [...(await wallDesigns()).map(toDesign), ...(await standIns())];
+  const designs = (await wallDesigns()).map(toDesign);
   if (path.length > 1 || (path[0] && !designs.some((d) => d.slug === path[0]))) return { notFound: true, revalidate: 60 };
   return { props: { designs, initial: path[0] ?? null }, revalidate: 3600 };
 };
@@ -220,7 +219,7 @@ export default function DesignInBiology({ designs, initial }: Props) {
           {notice && <span className={cn(FLOAT, "inline-block rounded-full px-4 py-2 text-ink-700")}>{notice}</span>}
         </p>
 
-        <div className={cn(FLOAT, "absolute bottom-4 left-4 z-20 hidden rounded-full text-ink-700 [@media(hover:hover)]:flex")}>
+        <div className={cn(FLOAT, "absolute bottom-4 left-4 z-20 hidden rounded-full text-ink-700 [@media(hover:hover)]:flex", selected && "max-md:!hidden")}>
           <button aria-label="Zoom out" onClick={() => wall.current?.zoomBy(1 / 1.4)} className="grid h-10 w-10 place-items-center transition-transform duration-150 ease-out hover:text-ink-900 active:scale-95">
             <FiMinus aria-hidden size={15} />
           </button>

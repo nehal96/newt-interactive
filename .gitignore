@@ -48,6 +48,3 @@ docs/*/export/
 data/books/photos/
 # books: local cover cache; the live covers are in Vercel Blob
 public/images/books/covers/
-# design wall: local stand-ins for tuning; the real pieces are in Neon and Vercel Blob
-data/designs/
-public/images/design-stand-ins/
