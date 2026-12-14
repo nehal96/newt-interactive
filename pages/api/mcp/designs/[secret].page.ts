@@ -6,6 +6,7 @@ import { addFromUrl, edit, place, refresh, remove, takeDown } from "@lib/designs
 import { isOwner } from "@lib/designs/auth";
 import { type DesignRow, getDesign, inboxDesigns, toDesign, wallDesigns } from "@lib/designs/db";
 import { WALL_PATH } from "@lib/designs/design";
+import { FIND, addFinds, closeFind, getFind, listFinds } from "@lib/designs/finds";
 import { preview } from "@lib/designs/images";
 import { FIELDS } from "@lib/designs/schema";
 import { NO_FILTERS, buildIndex, search } from "@lib/designs/search";
@@ -17,7 +18,12 @@ const INSTRUCTIONS = `Tools for Design in Biology, Nehal's wall of modern design
 
 It collects covers, magazine diagrams and art, renderings, posters, book jackets, charts and objects: biology as designed things. Each piece is there because the design is good.
 
-Nehal uploads images to an inbox. To catalogue one:
+When Nehal asks you to look for images, don't research or download them yet:
+1. Find candidates and their largest versions, then offer_finds with links and small thumbnails only. Leave out near-duplicates of one work. Keep it to about 40 at a time.
+2. Nehal picks on the Finds page. list_picks returns what was picked.
+3. For each pick, work out the record as below, then add_from_url with its find_id. Do nothing for images that weren't picked.
+
+The inbox holds pieces Nehal wants, whether picked or uploaded. To catalogue one:
 1. list_inbox, then view_design to see the piece. Read every word printed on it: masthead, date, issue number, signature, credit.
 2. Find the rest by searching the web: who made it and in what role, where it ran, the year. Prefer the publisher, the artist's own site or an archive to a blog or Pinterest.
 3. update_design with what you found.
@@ -93,15 +99,45 @@ function server(revalidate: (path: string) => Promise<unknown>) {
         );
 
         s.registerTool(
+          "offer_finds",
+          {
+            title: "Offer images to pick from",
+            description: "Put research results in front of Nehal as thumbnails. Nothing is downloaded. Images offered before are left out.",
+            inputSchema: z.object({ batch: z.string().min(1).describe("What was being looked for, e.g. 'Jane Richardson'"), finds: z.array(FIND).min(1).max(60) }),
+          },
+          async ({ batch, finds }) => {
+            const added = await addFinds(batch, finds);
+            return { content: [text({ offered: added.length, already_offered_before: finds.length - added.length })] };
+          },
+        );
+
+        s.registerTool(
+          "list_picks",
+          {
+            title: "List picked images",
+            description: "Finds that Nehal picked and that haven't been brought in yet.",
+            inputSchema: z.object({}),
+            annotations: { readOnlyHint: true },
+          },
+          async () => ({ content: [text(await listFinds("wanted"))] }),
+        );
+
+        s.registerTool(
           "add_from_url",
           {
             title: "Add a piece from a link",
             description: "Bring an image into the inbox from a direct link to the image file, with any details already known.",
-            inputSchema: z.object({ image_url: z.string().url(), details: FIELDS.optional() }),
+            inputSchema: z.object({
+              image_url: z.string().url(),
+              details: FIELDS.optional(),
+              find_id: z.string().optional().describe("The pick this came from, to take it off the list"),
+            }),
           },
-          async ({ image_url, details }) => {
+          async ({ image_url, details, find_id }) => {
             try {
+              if (find_id && !(await getFind(find_id))) return fail(new Error(`No find "${find_id}".`));
               const row = await addFromUrl(image_url, details);
+              if (find_id) await closeFind(find_id);
               return { content: [text({ added_to_inbox: summary(row) }), image(await preview(row)) as never] };
             } catch (e) {
               return fail(e);

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { addFromUrl, addUpload, edit, place, refresh, remove, takeDown } from "@lib/designs/actions";
 import { isOwner } from "@lib/designs/auth";
 import { type DesignRow, inboxDesigns, wallDesigns } from "@lib/designs/db";
+import { listFinds } from "@lib/designs/finds";
 import { FIELDS } from "@lib/designs/schema";
 
 export const config = { maxDuration: 60 };
@@ -16,8 +17,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const changed = (row?: DesignRow) => refresh((p) => res.revalidate(p), row);
   try {
     switch (req.method) {
-      case "GET":
-        return res.json({ inbox: await inboxDesigns(), wall: (await wallDesigns()).reverse() });
+      case "GET": {
+        const [finds, wanted, inbox, wall] = await Promise.all([listFinds("new"), listFinds("wanted"), inboxDesigns(), wallDesigns()]);
+        return res.json({ finds, wanted, inbox, wall: wall.reverse() });
+      }
       case "POST": {
         const body = ADD.parse(req.body);
         return res.json("upload" in body ? await addUpload(body.upload) : await addFromUrl(body.imageUrl));
