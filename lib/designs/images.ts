@@ -7,6 +7,7 @@ import type { DesignRow, StoredImage } from "./db";
 const WIDTHS = [320, 640, 1280, 2048];
 const YEAR = 60 * 60 * 24 * 365;
 const MIN_SIDE = 200;
+const KEEP_AS_IS_BYTES = 12 * 1024 * 1024;
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128 Safari/537.36";
 
 export const UPLOAD_PREFIX = "designs/originals/";
@@ -67,13 +68,24 @@ export async function renditions(original: Buffer) {
   return { width, height, widths, files, color: toHex([dominant.r, dominant.g, dominant.b]), palette: await paletteOf(upright) };
 }
 
+/**
+ * The copy to keep. Museum scans run to 90 MB each and would fill the store within a few dozen pieces, and browsers
+ * can't open a TIFF, so both are kept as a full-size JPEG instead.
+ */
+async function toKeep(original: Buffer) {
+  const { format } = await sharp(original).metadata();
+  if (format !== "tiff" && original.length <= KEEP_AS_IS_BYTES) return original;
+  return sharp(original).rotate().flatten({ background: "#fff" }).toColourspace("srgb").jpeg({ quality: 92, chromaSubsampling: "4:4:4", mozjpeg: true }).toBuffer();
+}
+
 export async function storeImage(id: string, original: Buffer, originalUrl?: string): Promise<StoredImage> {
   const r = await renditions(original);
   const hash = crypto.createHash("sha1").update(original).digest("hex").slice(0, 8);
   const options = { access: "public", addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: YEAR } as const;
-  const { format } = await sharp(original).metadata();
+  const kept = originalUrl ? original : await toKeep(original);
+  const { format } = await sharp(kept).metadata();
   const [master, ...sized] = await Promise.all([
-    originalUrl ? { url: originalUrl } : put(`${UPLOAD_PREFIX}${id}-${hash}.${format}`, original, { ...options, contentType: `image/${format === "heif" ? "avif" : format}` }),
+    originalUrl ? { url: originalUrl } : put(`${UPLOAD_PREFIX}${id}-${hash}.${format}`, kept, { ...options, contentType: `image/${format === "heif" ? "avif" : format}` }),
     ...r.files.map((f) => put(`designs/${id}-${hash}-${f.w}.webp`, f.buf, { ...options, contentType: "image/webp" })),
   ]);
   return {
