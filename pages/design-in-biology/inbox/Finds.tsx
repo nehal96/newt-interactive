@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { FiArrowUpRight, FiCheck } from "react-icons/fi";
+import { useEffect, useState } from "react";
+import { FiArrowUpRight, FiCheck, FiX } from "react-icons/fi";
 import { cn } from "@lib/utils";
 import type { Decision, Find } from "@lib/designs/finds";
 
@@ -8,10 +8,10 @@ const SOFT_BELOW = 900;
 
 type Props = { finds: Find[]; onDecide: (ids: string[], decision: Decision) => Promise<void> };
 
-function Tile({ find, picked, onToggle }: { find: Find; picked: boolean; onToggle: () => void }) {
+function Tile({ find, picked, onToggle, onRemove }: { find: Find; picked: boolean; onToggle: () => void; onRemove: () => void }) {
   const small = find.width && find.height ? Math.max(find.width, find.height) < SOFT_BELOW : false;
   return (
-    <li className="relative [container-type:inline-size]">
+    <li className="group relative [container-type:inline-size]">
       <button onClick={onToggle} aria-pressed={picked} className="block w-full text-left transition-transform duration-150 ease-out active:scale-[.98]">
         <span
           className={cn(
@@ -34,6 +34,17 @@ function Tile({ find, picked, onToggle }: { find: Find; picked: boolean; onToggl
           </span>
         )}
       </button>
+      <button
+        onClick={onRemove}
+        aria-label={`Remove ${find.title}`}
+        title="Remove"
+        className={cn(
+          "absolute left-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-paper text-ink-500 shadow-[0_0_0_1px_rgba(26,24,37,.1)] transition duration-150 ease-out hover:text-ink-900 active:scale-95",
+          "focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100",
+        )}
+      >
+        <FiX aria-hidden size={14} />
+      </button>
       {find.source_url && (
         <a
           href={find.source_url}
@@ -49,10 +60,14 @@ function Tile({ find, picked, onToggle }: { find: Find; picked: boolean; onToggl
   );
 }
 
-/** A contact sheet: pick from pictures alone, before anything is fetched or looked up. */
+const UNDO_MS = 8000;
+const ACTION = "rounded-full px-4 py-2 transition duration-150 ease-out active:scale-[.97] disabled:opacity-50";
+
+/** A contact sheet: pick from pictures alone, before anything is fetched or looked up. Whatever isn't touched stays. */
 export function Finds({ finds, onDecide }: Props) {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [removed, setRemoved] = useState<string[]>([]);
   const batches = [...new Set(finds.map((f) => f.batch))];
 
   const toggle = (id: string) =>
@@ -72,7 +87,18 @@ export function Finds({ finds, onDecide }: Props) {
     }
   };
 
-  if (finds.length === 0) {
+  const remove = async (ids: string[]) => {
+    await decide(ids, "skipped");
+    setRemoved(ids);
+  };
+
+  useEffect(() => {
+    if (removed.length === 0) return;
+    const t = setTimeout(() => setRemoved([]), UNDO_MS);
+    return () => clearTimeout(t);
+  }, [removed]);
+
+  if (finds.length === 0 && removed.length === 0) {
     return <p className="mt-8 font-ui text-ink-500">Nothing to pick from. Ask Claude to look for something.</p>;
   }
 
@@ -80,39 +106,52 @@ export function Finds({ finds, onDecide }: Props) {
     <>
       {batches.map((batch) => {
         const inBatch = finds.filter((f) => f.batch === batch);
-        const rest = inBatch.filter((f) => !picked.has(f.id)).map((f) => f.id);
         return (
           <section key={batch} className="mt-8">
-            <div className="flex items-baseline justify-between gap-4 border-b border-ink-200 pb-2">
-              <h2 className="font-title text-xl text-ink-900">{batch}</h2>
-              <button
-                disabled={busy || rest.length === 0}
-                onClick={() => decide(rest, "skipped")}
-                className="whitespace-nowrap font-ui text-sm text-ink-500 hover:text-ink-900 disabled:opacity-40"
-              >
-                Clear {rest.length === inBatch.length ? "all" : `the other ${rest.length}`}
-              </button>
-            </div>
+            <h2 className="flex items-baseline gap-x-3 border-b border-ink-200 pb-2 font-title text-xl text-ink-900">
+              {batch}
+              <span className="font-ui text-sm tabular-nums text-ink-500">{inBatch.length}</span>
+            </h2>
             <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 xs:grid-cols-3 md:grid-cols-5">
               {inBatch.map((f) => (
-                <Tile key={f.id} find={f} picked={picked.has(f.id)} onToggle={() => toggle(f.id)} />
+                <Tile key={f.id} find={f} picked={picked.has(f.id)} onToggle={() => toggle(f.id)} onRemove={() => remove([f.id])} />
               ))}
             </ul>
           </section>
         );
       })}
 
-      {picked.size > 0 && (
+      {(picked.size > 0 || removed.length > 0) && (
         <div className="sticky bottom-4 z-20 mt-8 flex justify-center">
-          <div className="flex items-center gap-4 rounded-full bg-paper py-2 pl-5 pr-2 font-ui text-sm shadow-[0_0_0_1px_rgba(26,24,37,.08),0_12px_32px_-12px_rgba(26,24,37,.4)] animate-in fade-in slide-in-from-bottom-2 duration-200">
-            <span className="tabular-nums text-ink-700">{picked.size} picked</span>
-            <button
-              disabled={busy}
-              onClick={() => decide([...picked], "wanted")}
-              className="rounded-full bg-ink-900 px-4 py-2 text-paper transition duration-150 ease-out active:scale-[.97] disabled:opacity-50"
-            >
-              Send to inbox
-            </button>
+          <div
+            role="status"
+            className="flex items-center gap-1 rounded-full bg-paper py-2 pl-5 pr-2 font-ui text-sm shadow-[0_0_0_1px_rgba(26,24,37,.08),0_12px_32px_-12px_rgba(26,24,37,.4)] animate-in fade-in slide-in-from-bottom-2 duration-200"
+          >
+            {picked.size > 0 ? (
+              <>
+                <span className="mr-2 tabular-nums text-ink-700">{picked.size} picked</span>
+                <button disabled={busy} onClick={() => remove([...picked])} className={cn(ACTION, "text-ink-600 hover:text-ink-900")}>
+                  Remove
+                </button>
+                <button disabled={busy} onClick={() => decide([...picked], "wanted")} className={cn(ACTION, "bg-ink-900 text-paper")}>
+                  Send to inbox
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="tabular-nums text-ink-700">{removed.length} removed</span>
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    decide(removed, "new");
+                    setRemoved([]);
+                  }}
+                  className={cn(ACTION, "font-medium text-ink-900")}
+                >
+                  Undo
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
