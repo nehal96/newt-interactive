@@ -119,7 +119,7 @@ function Details({ design, onSearch }: { design: Design; onSearch: Props["onSear
           </Foldable>
         </blockquote>
       )}
-      <dl className="mt-5 grid grid-cols-[6.25rem_minmax(0,1fr)] gap-y-2 border-t border-ink-200 pt-4 font-ui text-sm">
+      <dl className="mt-5 grid grid-cols-[5.75rem_minmax(0,1fr)] md:grid-cols-[6.25rem_minmax(0,1fr)] gap-y-1.5 border-t border-ink-200 pt-4 font-ui text-[0.8125rem] leading-5 md:gap-y-2 md:text-sm">
         {facts.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-ink-500">{label}</dt>
