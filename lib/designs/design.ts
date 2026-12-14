@@ -1,0 +1,67 @@
+// Design in Biology: the vocabulary, and the shape a piece has in the browser.
+
+export const WALL_PATH = "/design-in-biology";
+
+export const FORMATS = ["cover", "spread", "diagram", "illustration", "rendering", "poster", "chart", "book", "photograph", "object"] as const;
+export type Format = (typeof FORMATS)[number];
+
+export const COLORS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "brown", "cream", "black", "white", "grey"] as const;
+export type ColorName = (typeof COLORS)[number];
+
+export type Maker = { name: string; role?: string };
+
+/** Widths are ascending; a file is `${base}-${width}.webp`. */
+export type DesignImage = { base: string; widths: number[]; width: number; height: number; color: string };
+
+export type Design = {
+  slug: string;
+  title: string;
+  makers: Maker[];
+  publication: string | null;
+  issue: string | null;
+  year: number | null;
+  circa: boolean;
+  format: Format | null;
+  subject: string | null;
+  description: string | null;
+  note: string | null;
+  tags: string[];
+  credit: string | null;
+  sourceUrl: string | null;
+  /** What the source page says about it, in its words. Always shown with its credit. */
+  sourceText: string | null;
+  palette: string[];
+  image: DesignImage;
+};
+
+export const formatYear = (d: Pick<Design, "year" | "circa">) => (d.year == null ? "" : `${d.circa ? "c. " : ""}${d.year}`);
+
+export const decadeOf = (year: number | null) => (year == null ? null : `${Math.floor(year / 10) * 10}s`);
+
+/** The smallest file at least `px` wide, or the largest there is. */
+export function widthFor(image: DesignImage, px: number) {
+  return image.widths.find((w) => w >= px) ?? image.widths[image.widths.length - 1];
+}
+
+export const srcAt = (image: DesignImage, width: number) => `${image.base}-${width}.webp`;
+
+export function colorName(hex: string): ColorName {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const chroma = max - min;
+  const hue = chroma === 0 ? 0 : 60 * (max === r ? ((g - b) / chroma + 6) % 6 : max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4);
+  if (l < 0.14 || (l < 0.2 && chroma < 0.12)) return "black";
+  if (chroma < 0.07) return l > 0.9 ? "white" : "grey";
+  if (l > 0.78 && chroma < 0.3 && hue >= 15 && hue < 75) return "cream";
+  if (hue >= 15 && hue < 48 && (l < 0.4 || chroma < 0.3)) return "brown";
+  if (hue < 15 || hue >= 345) return l > 0.72 ? "pink" : "red";
+  if (hue < 42) return "orange";
+  if (hue < 68) return "yellow";
+  if (hue < 160) return "green";
+  if (hue < 192) return "teal";
+  if (hue < 250) return "blue";
+  if (hue < 292) return "purple";
+  return "pink";
+}

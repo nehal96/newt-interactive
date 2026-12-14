@@ -1,0 +1,97 @@
+// Originals, resized copies and palettes for Design in Biology. Server-only.
+import crypto from "node:crypto";
+import sharp from "sharp";
+import { del, put } from "@vercel/blob";
+import type { DesignRow, StoredImage } from "./db";
+
+const WIDTHS = [320, 640, 1280, 2048];
+const YEAR = 60 * 60 * 24 * 365;
+const MIN_SIDE = 200;
+const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128 Safari/537.36";
+
+export const UPLOAD_PREFIX = "designs/originals/";
+export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"];
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+
+export const newId = () => crypto.randomBytes(5).toString("hex");
+
+export async function download(url: string): Promise<Buffer> {
+  const res = await fetch(url, { headers: { "User-Agent": UA }, redirect: "follow" }).catch(() => null);
+  if (!res?.ok) throw new Error(`Couldn't fetch ${url}${res ? ` (${res.status})` : ""}.`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
+const toHex = (rgb: number[]) => "#" + rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("");
+
+/** The four colours covering the most area, then up to two vivid accents too small to make that list. */
+export async function paletteOf(buf: Buffer): Promise<string[]> {
+  const { data } = await sharp(buf).flatten({ background: "#fff" }).resize(96, 96, { fit: "fill" }).toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
+  const bins = new Map<number, { n: number; sum: number[] }>();
+  for (let i = 0; i < data.length; i += 3) {
+    const key = ((data[i] >> 5) << 10) | ((data[i + 1] >> 5) << 5) | (data[i + 2] >> 5);
+    const bin = bins.get(key) ?? { n: 0, sum: [0, 0, 0] };
+    bin.n++;
+    for (let c = 0; c < 3; c++) bin.sum[c] += data[i + c];
+    bins.set(key, bin);
+  }
+  const groups: { n: number; rgb: number[] }[] = [];
+  for (const { n, sum } of [...bins.values()].sort((a, b) => b.n - a.n)) {
+    const rgb = sum.map((s) => s / n);
+    const near = groups.find((g) => Math.hypot(...g.rgb.map((c, i) => c - rgb[i])) < 64);
+    if (near) near.n += n;
+    else groups.push({ n, rgb });
+  }
+  const total = data.length / 3;
+  const chroma = (g: { rgb: number[] }) => Math.max(...g.rgb) - Math.min(...g.rgb);
+  const byArea = groups.sort((a, b) => b.n - a.n).filter((g, i) => i === 0 || g.n / total > 0.015);
+  const main = byArea.slice(0, 4);
+  const accents = groups
+    .filter((g) => !main.includes(g) && g.n / total > 0.004 && chroma(g) > 100)
+    .sort((a, b) => chroma(b) - chroma(a))
+    .slice(0, 2);
+  return [...main, ...accents].map((g) => toHex(g.rgb));
+}
+
+/** Every size the wall needs, in memory. */
+export async function renditions(original: Buffer) {
+  // rotate() bakes in the camera's orientation, so width and height are the ones a viewer sees.
+  const upright = await sharp(original).rotate().toBuffer();
+  const { width = 0, height = 0 } = await sharp(upright).metadata();
+  if (Math.min(width, height) < MIN_SIDE) throw new Error(`Too small to show: ${width}×${height}.`);
+  const widths = WIDTHS.filter((w) => w < width);
+  if (widths.length < WIDTHS.length) widths.push(width);
+  const files = await Promise.all(
+    widths.map(async (w) => ({ w, buf: await sharp(upright).resize({ width: w }).webp({ quality: w <= 320 ? 76 : 82 }).toBuffer() })),
+  );
+  const { dominant } = await sharp(upright).stats();
+  return { width, height, widths, files, color: toHex([dominant.r, dominant.g, dominant.b]), palette: await paletteOf(upright) };
+}
+
+export async function storeImage(id: string, original: Buffer, originalUrl?: string): Promise<StoredImage> {
+  const r = await renditions(original);
+  const hash = crypto.createHash("sha1").update(original).digest("hex").slice(0, 8);
+  const options = { access: "public", addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: YEAR } as const;
+  const { format } = await sharp(original).metadata();
+  const [master, ...sized] = await Promise.all([
+    originalUrl ? { url: originalUrl } : put(`${UPLOAD_PREFIX}${id}-${hash}.${format}`, original, { ...options, contentType: `image/${format === "heif" ? "avif" : format}` }),
+    ...r.files.map((f) => put(`designs/${id}-${hash}-${f.w}.webp`, f.buf, { ...options, contentType: "image/webp" })),
+  ]);
+  return {
+    original_url: master.url,
+    image_base: sized[0].url.replace(/-\d+\.webp$/, ""),
+    image_widths: r.widths,
+    image_width: r.width,
+    image_height: r.height,
+    color: r.color,
+    palette: r.palette,
+  };
+}
+
+export const removeImages = (row: DesignRow) => del([row.original_url, ...row.image_widths.map((w) => `${row.image_base}-${w}.webp`)]);
+
+/** A JPEG big enough for the model to read the type on it. */
+export async function preview(row: DesignRow) {
+  const w = row.image_widths.find((x) => x >= 1280) ?? row.image_widths[row.image_widths.length - 1];
+  const buf = await download(`${row.image_base}-${w}.webp`);
+  return (await sharp(buf).resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer()).toString("base64");
+}
