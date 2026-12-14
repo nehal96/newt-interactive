@@ -241,8 +241,12 @@ public Blob store. One optional catch-all page serves the wall and every
 `/design-in-biology/<slug>`, so opening a piece is a shallow route change and
 the canvas never remounts. Don't split it into two routes.
 
-Pieces arrive through `/design-in-biology/inbox` (drop, paste or link) with
-status `inbox`, and nothing shows until they are placed on the wall. The MCP
+A piece moves through three stages, the tabs of `/design-in-biology/inbox`.
+**Finds** are research results in their own `design_finds` table, links and
+thumbnails only. Nothing is downloaded or looked up until Nehal picks one.
+**Inbox** holds what is wanted: picks and uploads waiting for their details, and
+filled-in pieces waiting for approval. **Wall** is public. Cleared finds keep
+their row, so the same image is never offered twice. The MCP
 connector at `/api/mcp/designs/<LIBRARY_MCP_SECRET>` lets Claude catalogue them;
 its `INSTRUCTIONS` hold the cataloguing rules. The inbox asks for the same
 secret and sends it as a header, never in a URL or an upload's `clientPayload`.
