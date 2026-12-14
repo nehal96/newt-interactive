@@ -1,5 +1,6 @@
 import { type PointerEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { FiArrowUpRight, FiX } from "react-icons/fi";
+import { flushSync } from "react-dom";
+import { FiArrowUpRight, FiChevronDown, FiX } from "react-icons/fi";
 import { cn } from "@lib/utils";
 import { type Design, formatYear } from "@lib/designs/design";
 
@@ -19,6 +20,65 @@ type Props = {
   onClose: () => void;
   onSearch: (q: string) => void;
 };
+
+// Long enough for most descriptions whole; the rest fold here. Phones fold sooner, to keep the facts in view.
+const LINES = { card: 7, sheet: 4 };
+
+/** Text that folds when it is long. One line over the limit isn't worth a button, so that shows in full. */
+function Foldable({ children, credit }: { children: string; credit?: string }) {
+  const text = useRef<HTMLParagraphElement>(null);
+  const [lines, setLines] = useState(LINES.card);
+  const [long, setLong] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const limit = isSheet() ? LINES.sheet : LINES.card;
+      const el = text.current!;
+      setLines(limit);
+      setLong(Math.round(el.scrollHeight / parseFloat(getComputedStyle(el).lineHeight)) > limit + 1);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [children]);
+
+  const toggle = () => {
+    const el = text.current!;
+    const from = el.offsetHeight;
+    flushSync(() => setOpen(!open));
+    if (!still()) el.animate([{ height: `${from}px` }, { height: `${el.offsetHeight}px` }], { duration: open ? 160 : 220, easing: OUT });
+  };
+
+  const folded = long && !open;
+  return (
+    <>
+      <p
+        ref={text}
+        onClick={folded ? toggle : undefined}
+        className={cn("overflow-hidden font-body text-sm leading-relaxed text-ink-600", folded && "cursor-pointer")}
+        style={folded ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines } : undefined}
+      >
+        {children}
+      </p>
+      {(credit || long) && (
+        <div className="mt-1.5 flex items-center justify-between font-ui text-xs text-ink-500">
+          <span>{credit}</span>
+          {long && (
+            <button
+              onClick={toggle}
+              aria-expanded={open}
+              aria-label={open ? "Show less" : "Show more"}
+              className="relative text-ink-400 transition-colors before:absolute before:-inset-3 hover:text-ink-900"
+            >
+              <FiChevronDown aria-hidden size={16} className={cn("transition-transform duration-200 ease-out", open && "rotate-180")} />
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
 
 function Details({ design, onSearch }: { design: Design; onSearch: Props["onSearch"] }) {
   const { makers, publication, issue, note, description, tags, palette, credit, sourceUrl, sourceText, format, subject } = design;
@@ -46,12 +106,17 @@ function Details({ design, onSearch }: { design: Design; onSearch: Props["onSear
         </ul>
       )}
       {note && <p className="mt-5 font-body text-base leading-relaxed text-ink-900">{note}</p>}
-      {description && <p className="mt-4 font-body text-[0.9375rem] leading-relaxed text-ink-600">{description}</p>}
+      {description && (
+        <div className="mt-4">
+          <Foldable>{description}</Foldable>
+        </div>
+      )}
       {sourceText && (
-        <figure className="mt-4">
-          <blockquote className="font-body text-[0.9375rem] leading-relaxed text-ink-600">{sourceText}</blockquote>
-          {sourceUrl && <figcaption className="mt-1.5 font-ui text-xs text-ink-500">From {new URL(sourceUrl).hostname.replace(/^www\./, "")}</figcaption>}
-        </figure>
+        <blockquote className="mt-4">
+          <Foldable credit={sourceUrl ? `From ${new URL(sourceUrl).hostname.replace(/^www\./, "")}` : undefined}>
+            {sourceText}
+          </Foldable>
+        </blockquote>
       )}
       <dl className="mt-5 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-y-2 border-t border-ink-200 pt-4 font-ui text-sm">
         {facts.map(([label, value]) => (
@@ -177,13 +242,15 @@ export function Panel({ design, card, focus, onClose, onSearch }: Props) {
       >
         <span aria-hidden className="h-1 w-9 rounded-full bg-ink-300" />
       </div>
-      <button
-        onClick={onClose}
-        aria-label="Close"
-        className="absolute right-3 top-5 z-10 grid h-9 w-9 place-items-center rounded-full text-ink-500 transition duration-150 ease-out hover:bg-ink-100 hover:text-ink-900 active:scale-95 md:top-4"
-      >
-        <FiX aria-hidden size={18} />
-      </button>
+      <div className="sticky top-0 z-20 h-0">
+        <button
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-3 top-0 grid h-9 w-9 place-items-center rounded-full bg-paper text-ink-500 transition duration-150 ease-out hover:bg-ink-100 hover:text-ink-900 active:scale-95 md:top-4"
+        >
+          <FiX aria-hidden size={18} />
+        </button>
+      </div>
       <div className="px-6 pb-6 md:pt-6">
         <Details key={shown.slug} design={shown} onSearch={onSearch} />
       </div>
