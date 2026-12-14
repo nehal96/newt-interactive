@@ -232,6 +232,40 @@ reader's browser. Plassey is unlisted (`UNLISTED` in
 **Read `docs/campaigns/README.md` before touching the engine or a bake** —
 the maps run at different scales and the chapter zoom depends on that ratio.
 
+## Design in Biology (`pages/design-in-biology/`)
+
+An unlisted, endless wall of modern design in biology: covers, diagrams,
+renderings, posters. **Its data is not in the repo either.** Rows live in a
+`designs` table beside `books`; originals and resized WebPs are in the same
+public Blob store. One optional catch-all page serves the wall and every
+`/design-in-biology/<slug>`, so opening a piece is a shallow route change and
+the canvas never remounts. Don't split it into two routes.
+
+Pieces arrive through `/design-in-biology/inbox` (drop, paste or link) with
+status `inbox`, and nothing shows until they are placed on the wall. The MCP
+connector at `/api/mcp/designs/<LIBRARY_MCP_SECRET>` lets Claude catalogue them;
+its `INSTRUCTIONS` hold the cataloguing rules. The inbox asks for the same
+secret and sends it as a header, never in a URL or an upload's `clientPayload`.
+
+- `wall/layout.ts` is pure. Each column loops at its own height, so there is no
+  seam. Pieces are laid out oldest first so that a new one joins the end of a
+  column. Search results and a small collection use a finite grid instead.
+- `wall/Wall.tsx` moves the layer by writing its transform directly. React
+  re-renders only when the view leaves the mounted rectangle, so keep camera
+  state out of `useState`.
+- **A piece's image is never on screen twice.** Opening one moves the camera in
+  on its tile and the floating card holds only words; closing moves the camera
+  back. The page has no site nav: title, search and card float over the wall.
+- Filtered results ripple up in place. Don't send tiles travelling between the
+  wall and the results: where a tile sat on the wall is arbitrary, so the
+  direction reads as noise. Typing animates only the first letter.
+- Tiles load the Blob WebPs directly, not through `next/image`: zoom changes the
+  width wanted, and each new width would be a billed transformation.
+- Search is in the browser (`lib/designs/search.ts`), so a piece's `description`
+  is what makes it findable by look.
+
+`data/designs/stand-ins.json` (gitignored) adds local-only pieces in development.
+
 ## Social cards (`scripts/og-cards.mjs`)
 
 Every `CoverArt` motif rasterised to a 1200×630 PNG in `public/images/og/`, which
