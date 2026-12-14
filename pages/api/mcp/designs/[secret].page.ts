@@ -103,7 +103,7 @@ function server(revalidate: (path: string) => Promise<unknown>) {
           {
             title: "Offer images to pick from",
             description: "Put research results in front of Nehal as thumbnails. Nothing is downloaded. Images offered before are left out.",
-            inputSchema: z.object({ batch: z.string().min(1).describe("What was being looked for, e.g. 'Jane Richardson'"), finds: z.array(FIND).min(1).max(60) }),
+            inputSchema: z.object({ batch: z.string().min(1).describe("What was being looked for, e.g. 'Jane Richardson'. Split a big search as 'Jane Richardson: drawings'"), finds: z.array(FIND).min(1).max(60) }),
           },
           async ({ batch, finds }) => {
             const added = await addFinds(batch, finds);

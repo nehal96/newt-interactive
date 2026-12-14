@@ -8,7 +8,7 @@ export type Decision = (typeof DECISIONS)[number];
 
 export type Find = {
   id: string;
-  /** What was being looked for, e.g. "Jane Richardson". */
+  /** What was being looked for, e.g. "Jane Richardson", or "Jane Richardson: drawings" when a search has parts. */
   batch: string;
   title: string;
   thumb_url: string;
@@ -50,7 +50,13 @@ async function query(text: string, params: unknown[] = []) {
   return (await neon(url).query(text, params)) as Find[];
 }
 
-export const listFinds = (decision: Decision) => query("select * from design_finds where decision = $1 order by created_at, id", [decision]);
+/** The latest search first. "Jane Richardson: drawings" and "Jane Richardson: data" are one search. */
+export const listFinds = (decision: Decision) =>
+  query(
+    `select * from design_finds where decision = $1
+     order by max(created_at) over (partition by split_part(batch, ':', 1)) desc, min(created_at) over (partition by batch), created_at, id`,
+    [decision],
+  );
 
 export const getFind = async (id: string) => (await query("select * from design_finds where id = $1", [id]))[0];
 
