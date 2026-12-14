@@ -40,7 +40,7 @@ function MyApp({ Component, pageProps }) {
         />
         {/* Must equal Tailwind's glass.pane — Safari tints its overscroll
             strip with this, and drift shows as a band above the navbar. */}
-        <meta name="theme-color" content="#EBE9F9" />
+        <meta key="theme-color" name="theme-color" content="#EBE9F9" />
       </Head>
       <TooltipProvider delayDuration={300}>
         <Component {...pageProps} />
