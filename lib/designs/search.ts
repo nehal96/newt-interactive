@@ -18,10 +18,18 @@ const SYNONYMS = [
 const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const words = (s: string) => fold(s).match(/[a-z0-9]+/g) ?? [];
 
-type Entry = { design: Design; fields: { weight: number; words: string[] }[]; colors: Set<ColorName> };
+type Entry = { design: Design; fields: { weight: number; words: number[] }[]; colors: Set<ColorName> };
 
-export function buildIndex(designs: Design[]): Entry[] {
-  return designs.map((d) => ({
+/**
+ * Each different word is kept once and records point at it, so a term is compared with a few thousand words however
+ * many pieces there are. `known` remembers the terms already compared: typing on only adds one.
+ */
+export type Index = { entries: Entry[]; vocabulary: string[]; known: Map<string, Float32Array> };
+
+export function buildIndex(designs: Design[]): Index {
+  const ids = new Map<string, number>();
+  const idOf = (w: string) => ids.get(w) ?? (ids.set(w, ids.size), ids.size - 1);
+  const entries = designs.map((d) => ({
     design: d,
     colors: new Set(d.palette.map(colorName)),
     fields: [
@@ -33,8 +41,9 @@ export function buildIndex(designs: Design[]): Entry[] {
       { weight: 4, text: `${d.year ?? ""} ${decadeOf(d.year) ?? ""}` },
       { weight: 3, text: [...new Set(d.palette.map(colorName))].join(" ") },
       { weight: 2, text: `${d.description ?? ""} ${d.note ?? ""} ${d.sourceText ?? ""} ${d.makers.map((m) => m.role ?? "").join(" ")}` },
-    ].map((f) => ({ weight: f.weight, words: words(f.text ?? "") })),
+    ].map((f) => ({ weight: f.weight, words: [...new Set(words(f.text ?? ""))].map(idOf) })),
   }));
+  return { entries, vocabulary: [...ids.keys()], known: new Map() };
 }
 
 /** True when the words differ by one insertion, deletion, substitution or swap of neighbours. */
@@ -62,27 +71,38 @@ function wordScore(term: string, word: string) {
   return 0;
 }
 
-const best = (e: Entry, term: string) =>
-  Math.max(0, ...e.fields.map((f) => f.weight * Math.max(0, ...f.words.map((w) => wordScore(term, w)))));
+function scoresFor(index: Index, term: string) {
+  const held = index.known.get(term);
+  if (held) return held;
+  const scores = Float32Array.from(index.vocabulary, (w) => wordScore(term, w));
+  index.known.set(term, scores);
+  return scores;
+}
 
-function termScore(e: Entry, term: string) {
-  const group = SYNONYMS.find((g) => g.includes(term));
-  if (!group) return best(e, term);
-  return Math.max(...group.map((s) => Math.min(...words(s).map((w) => best(e, w)))));
+function best(e: Entry, scores: Float32Array) {
+  let top = 0;
+  for (const f of e.fields) for (const id of f.words) if (scores[id] * f.weight > top) top = scores[id] * f.weight;
+  return top;
+}
+
+/** A term and its synonyms, each a list of words that must all appear. */
+function matcher(index: Index, term: string) {
+  const ways = (SYNONYMS.find((g) => g.includes(term)) ?? [term]).map((s) => words(s).map((w) => scoresFor(index, w)));
+  return (e: Entry) => Math.max(...ways.map((way) => Math.min(...way.map((scores) => best(e, scores)))));
 }
 
 /** `closest` means nothing matched every word, so these match only some of them. */
-export function search(index: Entry[], f: Filters): { designs: Design[]; closest: boolean } {
-  const pool = index.filter(
+export function search(index: Index, f: Filters): { designs: Design[]; closest: boolean } {
+  const pool = index.entries.filter(
     (e) =>
       (!f.format || e.design.format === f.format) &&
       (!f.decade || decadeOf(e.design.year) === f.decade) &&
       (!f.color || e.colors.has(f.color)),
   );
-  const terms = words(f.q);
+  const terms = words(f.q).map((t) => matcher(index, t));
   if (terms.length === 0) return { designs: pool.map((e) => e.design), closest: false };
   const scored = pool.map((e) => {
-    const scores = terms.map((t) => termScore(e, t));
+    const scores = terms.map((match) => match(e));
     return { design: e.design, hits: scores.filter(Boolean).length, score: scores.reduce((a, b) => a + b, 0) };
   });
   const rank = (rows: typeof scored) => rows.sort((a, b) => b.hits - a.hits || b.score - a.score).map((r) => r.design);
@@ -92,7 +112,7 @@ export function search(index: Entry[], f: Filters): { designs: Design[]; closest
 }
 
 /** The filter values that would return something, in display order. */
-export function facets(index: Entry[]) {
+export function facets({ entries: index }: Index) {
   const formats = new Set(index.map((e) => e.design.format).filter(Boolean) as Format[]);
   const decades = new Set(index.map((e) => decadeOf(e.design.year)).filter(Boolean) as string[]);
   const colors = new Set(index.flatMap((e) => [...e.colors]));

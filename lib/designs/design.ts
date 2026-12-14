@@ -35,6 +35,27 @@ export type Design = {
   image: DesignImage;
 };
 
+/** What the wall needs to draw a piece and place it. The rest of the record follows separately. */
+export type Piece = Pick<Design, "slug" | "title" | "year" | "circa" | "image" | "subject"> & { maker: string; ground: ColorName | null };
+
+export const toPiece = (d: Design): Piece => ({
+  slug: d.slug,
+  title: d.title,
+  year: d.year,
+  circa: d.circa,
+  image: d.image,
+  subject: d.subject,
+  maker: d.makers[0]?.name ?? d.publication ?? "",
+  ground: d.palette[0] ? colorName(d.palette[0]) : null,
+});
+
+/** A record with only what the wall knows, for a card opened before the rest has arrived. */
+export const outline = (p: Piece): Design => ({
+  slug: p.slug, title: p.title, year: p.year, circa: p.circa, image: p.image, subject: p.subject,
+  makers: [], publication: null, issue: null, format: null, description: null, note: null, tags: [], credit: null,
+  sourceUrl: null, sourceText: null, palette: [],
+});
+
 export const formatYear = (d: Pick<Design, "year" | "circa">) => (d.year == null ? "" : `${d.circa ? "c. " : ""}${d.year}`);
 
 export const decadeOf = (year: number | null) => (year == null ? null : `${Math.floor(year / 10) * 10}s`);

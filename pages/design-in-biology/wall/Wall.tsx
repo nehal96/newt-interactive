@@ -3,7 +3,7 @@ import {
   useState,
 } from "react";
 import { cn } from "@lib/utils";
-import { type Design, WALL_PATH, formatYear, widthFor } from "@lib/designs/design";
+import { type Piece, WALL_PATH, formatYear, widthFor } from "@lib/designs/design";
 import type { Layout, Rect, Tile } from "./layout";
 import { SharpImage } from "./SharpImage";
 
@@ -14,8 +14,8 @@ const DRAG_THRESHOLD = 5;
 const GLIDE_MS = 325;
 const STOP_SPEED = 0.02;
 const MAX_SPEED = 3.5;
-// Screen pixels kept mounted beyond each edge.
-const MARGIN = 500;
+// Screen pixels kept mounted beyond each edge. Every 100 here is about 15 more tiles and their images.
+const MARGIN = 320;
 // Clear of the floating title and search.
 const TOP = 80;
 const OPEN_MS = 500;
@@ -40,7 +40,7 @@ type Props = {
   /** The floating card, so an open piece can be fitted into the space beside or above it. */
   card: RefObject<HTMLElement | null>;
   step: number;
-  onOpen: (design: Design, keyboard: boolean) => void;
+  onOpen: (design: Piece, keyboard: boolean) => void;
   onDismiss: () => void;
 };
 
@@ -59,11 +59,13 @@ type TileProps = {
   px: number;
   state: "rest" | "open" | "dim";
   delay: number | null;
+  /** In view when it was mounted. */
+  near: boolean;
   onOpen: (tile: Tile, keyboard: boolean) => void;
 };
 
 const TileView = memo(
-  function TileView({ tile, px, state, delay, onOpen }: TileProps) {
+  function TileView({ tile, px, state, delay, near, onOpen }: TileProps) {
     const { design } = tile;
     const open = (e: MouseEvent<HTMLAnchorElement>) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -94,7 +96,7 @@ const TileView = memo(
               rest && "motion-safe:[@media(hover:hover)]:group-hover:-translate-y-1",
             )}
           >
-            <SharpImage image={design.image} px={px} alt={design.title} />
+            <SharpImage image={design.image} px={px} alt={design.title} near={near} />
           </span>
           {rest && (
             <span
@@ -153,7 +155,7 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
       x: c.x - (w / 2 + pad) / z, y: c.y - (h / 2 + pad) / z, w: (w + 2 * pad) / z, h: (h + 2 * pad) / z,
     });
     const cur = winRef.current;
-    if (cur?.layout === layoutRef.current && contains(cur.rect, seen(MARGIN / 5)) && Math.abs(Math.log2(z / cur.z)) < 0.4) return;
+    if (cur?.layout === layoutRef.current && contains(cur.rect, seen(MARGIN / 4)) && Math.abs(Math.log2(z / cur.z)) < 0.4) return;
     winRef.current = { layout: layoutRef.current, rect: seen(MARGIN), z };
     setWin(winRef.current);
   }, []);
@@ -498,6 +500,10 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
 
   const tiles = win ? win.layout.tilesIn(win.rect) : [];
   const dpr = typeof window === "undefined" ? 1 : Math.min(3, window.devicePixelRatio);
+  const inView = (t: Tile) => {
+    const { x, y, z } = cam.current;
+    return Math.abs(t.x + t.w / 2 - x) < t.w / 2 + size.current.w / 2 / z && Math.abs(t.y + t.h / 2 - y) < t.h / 2 + size.current.h / 2 / z;
+  };
   const introDelay = (t: Tile) => {
     const far = Math.hypot(t.x + t.w / 2 - cam.current.x, t.y + t.h / 2 - cam.current.y);
     return Math.round(Math.min(1, far / Math.max(size.current.w, size.current.h, 1)) * 280);
@@ -542,7 +548,8 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
               px={widthFor(t.design.image, t.w * (openKey && openKey !== t.key ? Math.min(1, win!.z) : win!.z) * dpr)}
               state={openKey === null ? "rest" : openKey === t.key ? "open" : "dim"}
               delay={intro ? introDelay(t) : null}
-              onOpen={openFrom}
+              near={inView(t)}
+            onOpen={openFrom}
             />
           ))}
         </div>

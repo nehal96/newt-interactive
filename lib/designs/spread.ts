@@ -1,7 +1,5 @@
 // A mixed order for the wall. The same pieces always give the same order, so a link or a reload finds the wall unchanged.
-import { type Design, colorName } from "./design";
-
-const maker = (d: Design) => d.makers[0]?.name ?? d.publication ?? "";
+import type { Piece } from "./design";
 
 /** A number from 0 to 1 that looks random but belongs to the text. */
 function chance(text: string) {
@@ -15,22 +13,21 @@ function chance(text: string) {
  * Deals each maker's pieces evenly along the whole order. A plain shuffle leaves clumps, and more of them the more one
  * maker has on the wall.
  */
-export function spread(designs: Design[]): Design[] {
-  const byMaker = new Map<string, Design[]>();
-  for (const d of designs) byMaker.set(maker(d), [...(byMaker.get(maker(d)) ?? []), d]);
+export function spread(pieces: Piece[]): Piece[] {
+  const byMaker = new Map<string, Piece[]>();
+  for (const p of pieces) byMaker.set(p.maker, [...(byMaker.get(p.maker) ?? []), p]);
   return [...byMaker]
     .flatMap(([name, own]) => {
       const start = chance(name);
       return own
         .sort((a, b) => chance(a.slug) - chance(b.slug))
-        .map((design, i) => ({ design, at: (i + start * 0.6 + chance(`${design.slug}~`) * 0.4) / own.length }));
+        .map((piece, i) => ({ piece, at: (i + start * 0.6 + chance(`${piece.slug}~`) * 0.4) / own.length }));
     })
     .sort((a, b) => a.at - b.at)
-    .map((x) => x.design);
+    .map((x) => x.piece);
 }
 
 /** How much two pieces would look like a pair if they touched. */
-export function alike(a: Design, b: Design) {
-  const ground = (d: Design) => d.palette[0] && colorName(d.palette[0]);
-  return (maker(a) === maker(b) ? 4 : 0) + (a.subject && a.subject === b.subject ? 3 : 0) + (ground(a) === ground(b) ? 1 : 0);
+export function alike(a: Piece, b: Piece) {
+  return (a.maker === b.maker ? 4 : 0) + (a.subject && a.subject === b.subject ? 3 : 0) + (a.ground === b.ground ? 1 : 0);
 }

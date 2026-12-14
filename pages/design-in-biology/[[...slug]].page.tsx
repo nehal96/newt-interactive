@@ -9,13 +9,15 @@ import { SeoHead } from "@ui/article";
 import { SITE_URL } from "@lib/links";
 import { cn } from "@lib/utils";
 import { toDesign, wallDesigns } from "@lib/designs/db";
-import { COLORS, type Design, FORMATS, WALL_PATH, srcAt, widthFor } from "@lib/designs/design";
+import { COLORS, type Design, FORMATS, type Piece, WALL_PATH, outline, srcAt, toPiece, widthFor } from "@lib/designs/design";
 import { spread } from "@lib/designs/spread";
+import { versionOf } from "@lib/designs/version";
 import { type Filters, NO_FILTERS, buildIndex, facets, isFiltered, search } from "@lib/designs/search";
 import { Panel } from "./wall/Panel";
 import { SearchBar } from "./wall/SearchBar";
 import { Wall, type WallHandle } from "./wall/Wall";
 import { layoutFor } from "./wall/layout";
+import { useDetails } from "./wall/use-details";
 
 const metadata = {
   title: "Design in Biology",
@@ -29,7 +31,15 @@ const FLOAT = "bg-paper/90 shadow-[0_0_0_1px_rgba(26,24,37,.06),0_8px_24px_-10px
 const WIDE = { col: 240, gapX: 32, gapY: 44 };
 const NARROW = { col: 158, gapX: 16, gapY: 18 };
 
-type Props = { designs: Design[]; initial: string | null };
+type Props = {
+  pieces: Piece[];
+  /** Names the collection these pieces came from, so the matching details can be cached for good. */
+  version: string;
+  /** The piece this page's link is for, in full. */
+  linked: Design | null;
+};
+
+const NO_OPTIONS: ReturnType<typeof facets> = { formats: new Set(), decades: [], colors: new Set() };
 
 export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: "blocking" });
 
@@ -39,9 +49,10 @@ const REFRESH_SECONDS = 60;
 
 export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
   const path = (params?.slug as string[] | undefined) ?? [];
-  const designs = spread((await wallDesigns()).map(toDesign));
-  if (path.length > 1 || (path[0] && !designs.some((d) => d.slug === path[0]))) return { notFound: true, revalidate: REFRESH_SECONDS };
-  return { props: { designs, initial: path[0] ?? null }, revalidate: REFRESH_SECONDS };
+  const designs = (await wallDesigns()).map(toDesign);
+  const linked = designs.find((d) => d.slug === path[0]) ?? null;
+  if (path.length > 1 || (path[0] && !linked)) return { notFound: true, revalidate: REFRESH_SECONDS };
+  return { props: { pieces: spread(designs.map(toPiece)), version: versionOf(designs), linked }, revalidate: REFRESH_SECONDS };
 };
 
 const one = <T extends string>(v: unknown, allowed: readonly T[]) => (allowed.includes(v as T) ? (v as T) : null);
@@ -60,7 +71,7 @@ function urlFor(slug: string | null, f: Filters) {
   return `${WALL_PATH}${slug ? `/${slug}` : ""}${query ? `?${query}` : ""}`;
 }
 
-export default function DesignInBiology({ designs, initial }: Props) {
+export default function DesignInBiology({ pieces, version, linked }: Props) {
   const router = useRouter();
   const wide = useMediaQuery("(min-width: 768px)");
   const [width, setWidth] = useState(0);
@@ -71,22 +82,34 @@ export default function DesignInBiology({ designs, initial }: Props) {
   const wall = useRef<WallHandle>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  const slug = router.isReady ? ((router.query.slug as string[] | undefined)?.[0] ?? null) : initial;
-  const selected = useMemo(() => designs.find((d) => d.slug === slug) ?? null, [designs, slug]);
+  const { details, designs, settled } = useDetails(pieces, version);
+  const slug = router.isReady ? ((router.query.slug as string[] | undefined)?.[0] ?? null) : (linked?.slug ?? null);
+  const selected = useMemo(() => {
+    const piece = pieces.find((p) => p.slug === slug);
+    return piece ? (details?.get(piece.slug) ?? (linked?.slug === piece.slug ? linked : outline(piece))) : null;
+  }, [pieces, details, linked, slug]);
 
-  const index = useMemo(() => buildIndex(designs), [designs]);
-  const options = useMemo(() => facets(index), [index]);
+  const index = useMemo(() => designs && buildIndex(designs), [designs]);
+  const options = useMemo(() => (index ? facets(index) : NO_OPTIONS), [index]);
   const filtered = isFiltered(filters);
-  const found = useMemo(() => search(index, filters), [index, filters]);
+  const found = useMemo(() => (index && filtered ? search(index, filters) : null), [index, filters, filtered]);
 
   // Two queries with the same results share a layout, so typing a word out doesn't reshuffle the wall at each letter.
-  const results = filtered ? found.designs : designs;
+  const results = useMemo(() => {
+    if (!found) return pieces;
+    const bySlug = new Map(pieces.map((p) => [p.slug, p]));
+    return found.designs.map((d) => bySlug.get(d.slug)!);
+  }, [found, pieces]);
   const resultKey = results.map((d) => d.slug).join("|");
+  // A link to a search waits for the details instead of flashing the whole wall first.
+  const started = useRef(false);
+  const hold = filtered && !found && !settled && !started.current;
   const layout = useMemo(
-    () => (width ? layoutFor(results, wide ? WIDE : NARROW, width, filtered) : null),
+    () => (width && !hold ? layoutFor(results, wide ? WIDE : NARROW, width, Boolean(found)) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- resultKey stands in for results
-    [resultKey, wide, width, filtered],
+    [resultKey, wide, width, hold, Boolean(found)],
   );
+  if (layout) started.current = true;
 
   useEffect(() => {
     const measure = () => setWidth(document.documentElement.clientWidth);
@@ -128,7 +151,7 @@ export default function DesignInBiology({ designs, initial }: Props) {
   );
 
   const open = useCallback(
-    (d: Design, keyboard: boolean) => {
+    (d: Piece, keyboard: boolean) => {
       clearTimeout(settle.current);
       setByKeyboard(keyboard);
       // Moving between pieces replaces, so Back always returns to the wall.
@@ -159,7 +182,7 @@ export default function DesignInBiology({ designs, initial }: Props) {
     return () => window.removeEventListener("keydown", key);
   }, [slug, close, change, filtered]);
 
-  const notice = !filtered || (results.length > 0 && !found.closest) ? null : results.length ? "Nothing matches all of that. These are the closest." : "Nothing matches.";
+  const notice = !found || (results.length > 0 && !found.closest) ? null : results.length ? "Nothing matches all of that. These are the closest." : "Nothing matches.";
 
   return (
     <>
@@ -183,7 +206,7 @@ export default function DesignInBiology({ designs, initial }: Props) {
       <main className="fixed inset-0 overflow-hidden overscroll-none">
         {/* Before the wall: refs attach in tree order, and the wall measures this card to fit a piece beside it. */}
         <Panel design={selected} card={card} focus={byKeyboard} onClose={close} onSearch={searchFor} />
-        {designs.length === 0 ? (
+        {pieces.length === 0 ? (
           <p className="grid h-full place-items-center font-ui text-ink-500">Nothing on the wall yet.</p>
         ) : (
           layout && (
@@ -218,7 +241,7 @@ export default function DesignInBiology({ designs, initial }: Props) {
             className={FLOAT}
             filters={filters}
             options={options}
-            count={filtered ? results.length : null}
+            count={found ? results.length : null}
             expanded={searching}
             foldable={!wide}
             onExpand={setSearching}

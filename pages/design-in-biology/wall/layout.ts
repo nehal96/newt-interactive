@@ -1,9 +1,9 @@
 // Where every tile sits, in world pixels. Pure, so the wall can ask for any rectangle at any time.
-import type { Design } from "@lib/designs/design";
+import type { Piece } from "@lib/designs/design";
 import { alike } from "@lib/designs/spread";
 
 export type Rect = { x: number; y: number; w: number; h: number };
-export type Tile = Rect & { key: string; design: Design };
+export type Tile = Rect & { key: string; design: Piece };
 export type Metrics = { col: number; gapX: number; gapY: number };
 
 export type Layout = {
@@ -14,7 +14,7 @@ export type Layout = {
   find: (slug: string) => Tile | undefined;
 };
 
-type Placed = { design: Design; y: number; h: number };
+type Placed = { design: Piece; y: number; h: number };
 type Column = { items: Placed[]; height: number };
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -23,7 +23,7 @@ const mod = (a: number, n: number) => ((a % n) + n) % n;
 const LOOK_AHEAD = 12;
 
 /** Fills the shortest column first. `mix` lets a piece wait its turn rather than land under one like it. */
-function columnsOf(designs: Design[], count: number, { col, gapY }: Metrics, mix = false): Column[] {
+function columnsOf(designs: Piece[], count: number, { col, gapY }: Metrics, mix = false): Column[] {
   const columns: Column[] = Array.from({ length: count }, () => ({ items: [], height: 0 }));
   const queue = [...designs];
   while (queue.length) {
@@ -46,7 +46,7 @@ function columnsOf(designs: Design[], count: number, { col, gapY }: Metrics, mix
 const ENOUGH_TO_REPEAT = 14;
 
 /** A wall with no edges. Each column loops at its own height, so there is no seam. */
-function endless(designs: Design[], m: Metrics): Layout {
+function endless(designs: Piece[], m: Metrics): Layout {
   const count = Math.max(3, Math.round(Math.sqrt(designs.length * 1.3)));
   const columns = columnsOf(designs, count, m, true);
   const step = m.col + m.gapX;
@@ -77,7 +77,7 @@ function endless(designs: Design[], m: Metrics): Layout {
 }
 
 /** A plain grid centred on the origin: search results, or a collection still too small to repeat. */
-function finite(designs: Design[], m: Metrics, width: number): Layout {
+function finite(designs: Piece[], m: Metrics, width: number): Layout {
   const step = m.col + m.gapX;
   const fit = Math.max(2, Math.floor((width - m.gapX) / step));
   const count = Math.max(1, Math.min(designs.length, fit));
@@ -94,5 +94,5 @@ function finite(designs: Design[], m: Metrics, width: number): Layout {
   };
 }
 
-export const layoutFor = (designs: Design[], m: Metrics, width: number, filtered: boolean) =>
+export const layoutFor = (designs: Piece[], m: Metrics, width: number, filtered: boolean) =>
   filtered || designs.length < ENOUGH_TO_REPEAT ? finite(designs, m, width) : endless(designs, m);

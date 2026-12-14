@@ -266,6 +266,13 @@ secret and sends it as a header, never in a URL or an upload's `clientPayload`.
   direction reads as noise. Typing animates only the first letter.
 - Tiles load the Blob WebPs directly, not through `next/image`: zoom changes the
   width wanted, and each new width would be a billed transformation.
+- **The page ships only `Piece`s**, what it takes to draw and place a tile. Full
+  records come from `/api/designs/details?v=<version>` once the wall is up, cached
+  for good under a hash of the collection. Add a field to `Piece` only if the wall
+  itself needs it before then.
+- Images are nearly all the page's weight. The 480px size is what a tile needs on
+  phones and laptops; tiles out of view wait, load at low priority, and drop the
+  download if they leave first.
 - Search is in the browser (`lib/designs/search.ts`), so a piece's `description`
   is what makes it findable by look.
 

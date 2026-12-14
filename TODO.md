@@ -58,7 +58,7 @@ In the order they come due. The count that matters is pieces on the wall; it was
 
 **Around 150 pieces, from several makers: "more like this".** Image embeddings, stored with each piece, giving related works in the card and search for things nobody described. With fewer pieces, or one maker, the nearest neighbours are obvious and it adds nothing. It should light up pieces on the wall, never replace it.
 
-**Around 300 pieces: stop shipping the whole collection in the page.** Every record travels in the HTML at a little over 1 kB each, and Next warns past 128 kB, which is roughly 100 pieces. That is a warning, not a limit, but by 300 it slows the first load on a phone. Move the records to one cached JSON file, with only what the first screen needs in the page. Search can stay in the browser well beyond that.
+**Around 1,000 pieces: stop fetching every record.** The wall ships a slim list and fetches the details behind it, which measured 37 kB and 284 kB compressed at 1,000. The details are what will hurt first: fetch a card's text when it opens, and give search its own smaller file.
 
 Files: [lib/designs/images.ts](lib/designs/images.ts), [lib/designs/search.ts](lib/designs/search.ts), [lib/designs/design.ts](lib/designs/design.ts), [pages/design-in-biology/\[\[...slug\]\].page.tsx](pages/design-in-biology/[[...slug]].page.tsx)
 
