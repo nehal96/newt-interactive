@@ -2,6 +2,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
+import { serveMcp } from "@lib/mcp";
 import { type BookRow, type Writable, deleteBook, findByIsbn, genres, getBook, insertBook, searchBooks, updateBook } from "@lib/library/db";
 import {
   COVER_SOURCES, SHARP_HEIGHT, type Candidate, bestCover, coverFromUrl, findCovers, lookupDetails, normalizeIsbn, preview, slugify, storeCover,
@@ -276,32 +277,8 @@ function server(origin: string) {
 // mcp-handler reads the raw body itself.
 export const config = { api: { bodyParser: false } };
 
-async function readBody(req: NextApiRequest) {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
-  return Buffer.concat(chunks);
-}
-
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const expected = process.env.LIBRARY_MCP_SECRET;
   if (!expected || req.query.secret !== expected) return res.status(404).end();
-
-  const proto = (req.headers["x-forwarded-proto"] as string | undefined)?.split(",")[0] ?? "http";
-  const origin = `${proto}://${req.headers["x-forwarded-host"] ?? req.headers.host}`;
-  const headers = new Headers();
-  for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(", ") : v);
-  const body = req.method === "GET" || req.method === "HEAD" ? undefined : await readBody(req);
-
-  const response = await server(origin)(new Request(`${origin}${req.url}`, { method: req.method, headers, body }));
-
-  res.status(response.status);
-  response.headers.forEach((v, k) => res.setHeader(k, v));
-  if (!response.body) return res.end();
-  const reader = response.body.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    res.write(value);
-  }
-  res.end();
+  return serveMcp(req, res, server);
 }
