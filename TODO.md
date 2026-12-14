@@ -48,6 +48,20 @@ Two must not move alone: `tailwind-merge` 3 targets Tailwind CSS v4, so it pairs
 
 Files: [package.json](package.json), [pages/essays/hemoglobin/figures/Lazy3DFigure.tsx](pages/essays/hemoglobin/figures/Lazy3DFigure.tsx), [pages/blocks/c1-ffl/figures/store/store.ts](pages/blocks/c1-ffl/figures/store/store.ts)
 
+## Design in Biology: colour and search, and when each is worth doing
+
+In the order they come due. The count that matters is pieces on the wall; it was 31, all by Irving Geis, when this was written.
+
+**Before the next batch: make colour ignore backgrounds.** A palette is whatever covers the most area, so the archive board behind a scan counts as the artwork's colour: black matches 24 of the 31, white 17, pink 1. Find the plain border or ground and leave it out, save each colour's share beside its hex, and put the pieces with the most of a colour first when filtering. Originals are kept, so existing pieces can be recomputed by a script; waiting costs a wrong filter, not lost data.
+
+**From the next piece on: describe what each one looks like.** Search only knows words, and `description` is the field for composition, colour and technique. The connector's instructions already ask for it. This is a habit rather than a feature, and the cheapest way to search by look. The Geis works have PDB-101's text and style tags but no description, so they want a pass too.
+
+**Around 150 pieces, from several makers: "more like this".** Image embeddings, stored with each piece, giving related works in the card and search for things nobody described. With fewer pieces, or one maker, the nearest neighbours are obvious and it adds nothing. It should light up pieces on the wall, never replace it.
+
+**Around 300 pieces: stop shipping the whole collection in the page.** Every record travels in the HTML at a little over 1 kB each, and Next warns past 128 kB, which is roughly 100 pieces. That is a warning, not a limit, but by 300 it slows the first load on a phone. Move the records to one cached JSON file, with only what the first screen needs in the page. Search can stay in the browser well beyond that.
+
+Files: [lib/designs/images.ts](lib/designs/images.ts), [lib/designs/search.ts](lib/designs/search.ts), [lib/designs/design.ts](lib/designs/design.ts), [pages/design-in-biology/\[\[...slug\]\].page.tsx](pages/design-in-biology/[[...slug]].page.tsx)
+
 ## Post-publish: share the project's work-in-progress material
 
 After the hemoglobin essay ships, share the work-in-progress material for the whole project from my notebook.
