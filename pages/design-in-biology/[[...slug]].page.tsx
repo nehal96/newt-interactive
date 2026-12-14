@@ -10,6 +10,7 @@ import { SITE_URL } from "@lib/links";
 import { cn } from "@lib/utils";
 import { toDesign, wallDesigns } from "@lib/designs/db";
 import { COLORS, type Design, FORMATS, WALL_PATH, srcAt, widthFor } from "@lib/designs/design";
+import { spread } from "@lib/designs/spread";
 import { type Filters, NO_FILTERS, buildIndex, facets, isFiltered, search } from "@lib/designs/search";
 import { Panel } from "./wall/Panel";
 import { SearchBar } from "./wall/SearchBar";
@@ -38,7 +39,7 @@ const REFRESH_SECONDS = 60;
 
 export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
   const path = (params?.slug as string[] | undefined) ?? [];
-  const designs = (await wallDesigns()).map(toDesign);
+  const designs = spread((await wallDesigns()).map(toDesign));
   if (path.length > 1 || (path[0] && !designs.some((d) => d.slug === path[0]))) return { notFound: true, revalidate: REFRESH_SECONDS };
   return { props: { designs, initial: path[0] ?? null }, revalidate: REFRESH_SECONDS };
 };

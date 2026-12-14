@@ -85,7 +85,6 @@ async function query(text: string, params: unknown[] = []) {
 // makers is jsonb, and the driver would otherwise send the array as a Postgres array.
 const param = (column: string, value: unknown) => (column === "makers" ? JSON.stringify(value) : value);
 
-/** Oldest first, so a new piece joins the end of a column and the rest of the wall stays put. */
 export const wallDesigns = () => query("select * from designs where status = 'wall' order by placed_at, id");
 
 export const inboxDesigns = () => query("select * from designs where status = 'inbox' order by created_at");

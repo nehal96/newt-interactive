@@ -1,5 +1,6 @@
 // Where every tile sits, in world pixels. Pure, so the wall can ask for any rectangle at any time.
 import type { Design } from "@lib/designs/design";
+import { alike } from "@lib/designs/spread";
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Tile = Rect & { key: string; design: Design };
@@ -18,10 +19,22 @@ type Column = { items: Placed[]; height: number };
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
-function columnsOf(designs: Design[], count: number, { col, gapY }: Metrics): Column[] {
+// How far ahead to look for a piece that doesn't match the one it would sit under.
+const LOOK_AHEAD = 12;
+
+/** Fills the shortest column first. `mix` lets a piece wait its turn rather than land under one like it. */
+function columnsOf(designs: Design[], count: number, { col, gapY }: Metrics, mix = false): Column[] {
   const columns: Column[] = Array.from({ length: count }, () => ({ items: [], height: 0 }));
-  for (const design of designs) {
+  const queue = [...designs];
+  while (queue.length) {
     const column = columns.reduce((a, b) => (b.height < a.height ? b : a));
+    const above = column.items[column.items.length - 1]?.design;
+    let next = 0;
+    if (mix && above) {
+      const cost = queue.slice(0, LOOK_AHEAD).map((d) => alike(d, above));
+      next = cost.indexOf(Math.min(...cost));
+    }
+    const [design] = queue.splice(next, 1);
     const h = (col * design.image.height) / design.image.width;
     column.items.push({ design, y: column.height, h });
     column.height += h + gapY;
@@ -35,7 +48,7 @@ const ENOUGH_TO_REPEAT = 14;
 /** A wall with no edges. Each column loops at its own height, so there is no seam. */
 function endless(designs: Design[], m: Metrics): Layout {
   const count = Math.max(3, Math.round(Math.sqrt(designs.length * 1.3)));
-  const columns = columnsOf(designs, count, m);
+  const columns = columnsOf(designs, count, m, true);
   const step = m.col + m.gapX;
   // Every copy of a column starts at a different height, so neighbouring copies never line up.
   const shift = (c: number) => mod(Math.sin(c * 127.1 + 11.7) * 43758.5453, 1) * columns[mod(c, count)].height;

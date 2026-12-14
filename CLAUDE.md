@@ -252,8 +252,9 @@ its `INSTRUCTIONS` hold the cataloguing rules. The inbox asks for the same
 secret and sends it as a header, never in a URL or an upload's `clientPayload`.
 
 - `wall/layout.ts` is pure. Each column loops at its own height, so there is no
-  seam. Pieces are laid out oldest first so that a new one joins the end of a
-  column. Search results and a small collection use a finite grid instead.
+  seam. `lib/designs/spread.ts` deals each maker's pieces evenly through the order
+  and the layout avoids stacking lookalikes; a plain shuffle clumps. The order is
+  fixed by the pieces, not random per visit. Search results and a small collection use a finite grid instead.
 - `wall/Wall.tsx` moves the layer by writing its transform directly. React
   re-renders only when the view leaves the mounted rectangle, so keep camera
   state out of `useState`.
