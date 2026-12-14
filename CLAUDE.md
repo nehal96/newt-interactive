@@ -270,7 +270,8 @@ secret and sends it as a header, never in a URL or an upload's `clientPayload`.
   is what makes it findable by look.
 
 A piece's `sourceText` is the source page's own words and is always shown with
-its credit; `description` is ours. Keep them apart.
+its credit. `description` is ours and says what the piece looks like: search and
+screen readers use it, and the card never prints it.
 
 ## Social cards (`scripts/og-cards.mjs`)
 

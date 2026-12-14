@@ -16,7 +16,7 @@ export const FIELDS = z
     circa: z.boolean().describe("True when the year is approximate"),
     format: z.enum(FORMATS).nullable(),
     subject: line.describe("The biology it shows, e.g. 'Lysozyme' or 'Nerve cell'"),
-    description: line.describe("One to three plain sentences on what it looks like: composition, colour, technique, era. Search reads this."),
+    description: line.describe("One to three plain sentences on what it looks like: composition, colour, technique, era. Read by search and screen readers, not shown on the card."),
     note: line.describe("Why Nehal saved it, in Nehal's own words"),
     tags: z.array(z.string().trim().toLowerCase().min(1)),
     credit: line.describe("Credit line as the source states it"),

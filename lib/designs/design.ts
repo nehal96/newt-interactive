@@ -23,6 +23,7 @@ export type Design = {
   circa: boolean;
   format: Format | null;
   subject: string | null;
+  /** What it looks like, for search and screen readers. Never printed on the card. */
   description: string | null;
   note: string | null;
   tags: string[];

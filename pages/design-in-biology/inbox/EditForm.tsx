@@ -127,7 +127,7 @@ export function EditForm({ row, onSave, onRemove, onClose }: { row: DesignRow; o
         <Field label="Tags, separated by commas">
           <input name="tags" defaultValue={row.tags.join(", ")} className={INPUT} />
         </Field>
-        <Field label="What it looks like" wide>
+        <Field label="What it looks like, for search only" wide>
           <textarea name="description" rows={3} defaultValue={row.description ?? ""} className={INPUT} />
         </Field>
         <Field label="What the source says, word for word" wide>

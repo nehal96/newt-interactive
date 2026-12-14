@@ -30,7 +30,7 @@ The inbox holds pieces Nehal wants, whether picked or uploaded. To catalogue one
    - A blank field beats a guess. Leave out anything you couldn't confirm, and tell Nehal which ones. Use circa only when a source gives an approximate year.
    - title: the work's own title. For a cover without one, the publication and issue, e.g. "Scientific American, November 1966".
    - makers: roles as the source gives them (illustrator, art director, photographer). The scientist whose work it shows is not a maker.
-   - description: what it looks like, in plain words someone might search: composition, colours, technique, style, era. Don't praise it.
+   - description: what it looks like, in plain words someone might search: composition, colours, technique, style, era. Don't praise it. Only search and screen readers use it; the card shows source_text, so a piece with neither source_text nor a note has no words on it.
    - subject: the biology, by its common name.
    - tags: 3 to 6, lowercase, for style and technique (ribbon, cutaway, airbrush, isometric, grid, duotone). Call list_tags first and reuse what's there.
    - source_url: the page that confirms the record.

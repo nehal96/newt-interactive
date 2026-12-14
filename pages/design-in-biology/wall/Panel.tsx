@@ -107,11 +107,8 @@ function Details({ design, onSearch }: { design: Design; onSearch: Props["onSear
         </ul>
       )}
       {note && <p className="mt-5 font-body text-base leading-relaxed text-ink-900">{note}</p>}
-      {description && (
-        <div className="mt-4">
-          <Foldable>{description}</Foldable>
-        </div>
-      )}
+      {/* Written for search, not reading: next to the source's text it is a second voice. Here it stands in for the picture. */}
+      {description && <p className="sr-only">{description}</p>}
       {sourceText && (
         <blockquote className="mt-4">
           <Foldable credit={sourceUrl ? `From ${new URL(sourceUrl).hostname.replace(/^www\./, "")}` : undefined}>
