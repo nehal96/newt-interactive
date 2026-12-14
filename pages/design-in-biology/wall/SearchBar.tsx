@@ -1,5 +1,4 @@
 import { type ReactNode, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { FiSearch, FiSliders, FiX } from "react-icons/fi";
 import { cn } from "@lib/utils";
 import { COLORS, type ColorName, FORMATS } from "@lib/designs/design";
@@ -17,6 +16,7 @@ type Props = {
   count: number | null;
   /** On a phone the field is folded into its icon until it is wanted. */
   expanded: boolean;
+  foldable: boolean;
   onExpand: (on: boolean) => void;
   onChange: (f: Filters) => void;
   className?: string;
@@ -44,7 +44,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
-  { filters, options, count, expanded, onExpand, onChange, className },
+  { filters, options, count, expanded, foldable, onExpand, onChange, className },
   ref,
 ) {
   const [open, setOpen] = useState(false);
@@ -80,16 +80,20 @@ export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
   return (
     <div
       ref={box}
-      className={cn("pointer-events-auto relative md:w-[22.5rem]", showField && "max-md:flex-1")}
+      // On a phone it is pinned to the right and grows over the title, so the filter button never moves.
+      className={cn(
+        "pointer-events-auto absolute right-3 top-3 transition-[width] ease-out-quint motion-reduce:transition-none md:relative md:right-auto md:top-auto md:w-[22.5rem]",
+        showField ? "w-[calc(100vw-1.5rem)] duration-300" : "w-20 duration-200",
+      )}
     >
       <div className={cn(className, "flex h-11 items-center rounded-full px-1 focus-within:ring-1 focus-within:ring-ink-400")}>
         <button
           aria-label="Search"
           tabIndex={-1}
           onClick={() => {
-            // iOS only raises the keyboard if focus happens inside the tap, so the field has to exist first.
-            flushSync(() => onExpand(true));
-            field.current?.focus();
+            onExpand(true);
+            // Inside the tap, or iOS won't raise the keyboard.
+            field.current?.focus({ preventScroll: true });
           }}
           className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-500"
         >
@@ -97,6 +101,7 @@ export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
         </button>
         <input
           ref={field}
+          tabIndex={foldable && !showField ? -1 : undefined}
           type="text"
           role="searchbox"
           enterKeyHint="search"
@@ -116,7 +121,8 @@ export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
           aria-label="Search the wall"
           className={cn(
             "h-full min-w-0 flex-1 bg-transparent font-ui text-base text-ink-900 placeholder:text-ink-400 focus:outline-none md:text-sm",
-            !showField && "max-md:hidden",
+            "transition-opacity duration-200",
+            !showField && "max-md:pointer-events-none max-md:opacity-0",
           )}
         />
         {count !== null && (

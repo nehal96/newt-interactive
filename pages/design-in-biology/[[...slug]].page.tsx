@@ -196,7 +196,13 @@ export default function DesignInBiology({ designs, initial }: Props) {
         )}
 
         <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 p-3 md:p-4">
-          <header className={cn(FLOAT, "pointer-events-auto flex h-11 items-center gap-2.5 rounded-full px-5", searching && "max-md:hidden")}>
+          <header
+            className={cn(
+              FLOAT,
+              "pointer-events-auto flex h-11 items-center gap-2.5 rounded-full px-5 transition-[opacity,visibility] duration-200 ease-out",
+              (searching || filtered) && "max-md:invisible max-md:opacity-0",
+            )}
+          >
             <Link href="/" aria-label="Newt Interactive" className="font-logo text-xl leading-none text-ink-900">
               newt
             </Link>
@@ -210,6 +216,7 @@ export default function DesignInBiology({ designs, initial }: Props) {
             options={options}
             count={filtered ? results.length : null}
             expanded={searching}
+            foldable={!wide}
             onExpand={setSearching}
             onChange={change}
           />
