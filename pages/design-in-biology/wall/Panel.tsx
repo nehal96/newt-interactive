@@ -84,9 +84,10 @@ function Details({ design, onSearch }: { design: Design; onSearch: Props["onSear
   const { makers, publication, issue, note, description, tags, palette, credit, sourceUrl, sourceText, format, subject } = design;
   const year = formatYear(design);
   const facts = [
-    // An issue like "November 1966" already carries the year.
-    ["Published", [publication, issue, issue?.includes(String(design.year)) ? null : year].filter(Boolean).join(", ")],
-    ["Subject", subject],
+    // Apart, because a piece can be printed years after it was made.
+    ["Year", year],
+    ["Published in", [publication, issue].filter(Boolean).join(", ")],
+    ["Subject", subject !== design.title && subject],
     ["Format", format && format[0].toUpperCase() + format.slice(1)],
     ["Credit", credit],
   ].filter(([, v]) => v);
@@ -118,7 +119,7 @@ function Details({ design, onSearch }: { design: Design; onSearch: Props["onSear
           </Foldable>
         </blockquote>
       )}
-      <dl className="mt-5 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-y-2 border-t border-ink-200 pt-4 font-ui text-sm">
+      <dl className="mt-5 grid grid-cols-[6.25rem_minmax(0,1fr)] gap-y-2 border-t border-ink-200 pt-4 font-ui text-sm">
         {facts.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-ink-500">{label}</dt>
