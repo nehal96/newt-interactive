@@ -4,7 +4,9 @@ import sharp from "sharp";
 import { del, put } from "@vercel/blob";
 import type { DesignRow, StoredImage } from "./db";
 
-const WIDTHS = [320, 640, 1280, 2048];
+// 480 is what a wall tile needs on almost every phone and laptop, so it carries most of the page's weight.
+const WIDTHS = [320, 480, 640, 1280, 2048];
+const QUALITY = (width: number) => (width <= 480 ? 74 : 82);
 const YEAR = 60 * 60 * 24 * 365;
 const MIN_SIDE = 200;
 const KEEP_AS_IS_BYTES = 12 * 1024 * 1024;
@@ -62,7 +64,7 @@ export async function renditions(original: Buffer) {
   const widths = WIDTHS.filter((w) => w < width);
   if (widths.length < WIDTHS.length) widths.push(width);
   const files = await Promise.all(
-    widths.map(async (w) => ({ w, buf: await sharp(upright).resize({ width: w }).webp({ quality: w <= 320 ? 76 : 82 }).toBuffer() })),
+    widths.map(async (w) => ({ w, buf: await sharp(upright).resize({ width: w }).webp({ quality: QUALITY(w), effort: 6 }).toBuffer() })),
   );
   const { dominant } = await sharp(upright).stats();
   return { width, height, widths, files, color: toHex([dominant.r, dominant.g, dominant.b]), palette: await paletteOf(upright) };
