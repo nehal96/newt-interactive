@@ -2,7 +2,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { cn } from "@lib/utils";
 import type { DesignRow, Writable } from "@lib/designs/db";
-import { FORMATS, type Format, type Maker } from "@lib/designs/design";
+import { type Detail, FORMATS, type Format, type Maker } from "@lib/designs/design";
 
 export type Save = (id: string, body: { fields?: Writable; status?: DesignRow["status"] }) => Promise<DesignRow>;
 
@@ -32,6 +32,17 @@ const textToMakers = (text: string): Maker[] =>
       return { name: name.trim(), ...(role.length ? { role: role.join(",").trim() } : {}) };
     });
 
+// One detail per line, "Label: value".
+const detailsToText = (details: Detail[]) => details.map((d) => `${d.label}: ${d.value}`).join("\n");
+const textToDetails = (text: string): Detail[] =>
+  text
+    .split("\n")
+    .map((l) => {
+      const at = l.indexOf(":");
+      return { label: l.slice(0, Math.max(at, 0)).trim(), value: l.slice(at + 1).trim() };
+    })
+    .filter((d) => d.label || d.value);
+
 function read(form: HTMLFormElement): Writable {
   const data = new FormData(form);
   const text = (k: string) => String(data.get(k) ?? "").trim() || null;
@@ -42,6 +53,8 @@ function read(form: HTMLFormElement): Writable {
     publication: text("publication"),
     issue: text("issue"),
     series: text("series"),
+    competition: text("competition"),
+    award: text("award"),
     year: year ? Number(year) : null,
     circa: data.get("circa") === "on",
     format: text("format") as Format | null,
@@ -49,6 +62,8 @@ function read(form: HTMLFormElement): Writable {
     description: text("description"),
     note: text("note"),
     tags: String(data.get("tags") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
+    details: textToDetails(String(data.get("details") ?? "")),
+    latin: String(data.get("latin") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
     credit: text("credit"),
     source_url: text("source_url"),
     source_text: text("source_text"),
@@ -153,6 +168,12 @@ export function EditForm({ row, onSave, onRemove, onClose, position, onMove }: P
           <Field label="Series, the same on every piece in it" wide>
             <input name="series" defaultValue={row.series ?? ""} className={INPUT} />
           </Field>
+          <Field label="Competition, without the year">
+            <input name="competition" defaultValue={row.competition ?? ""} className={INPUT} />
+          </Field>
+          <Field label="Award">
+            <input name="award" defaultValue={row.award ?? ""} className={INPUT} />
+          </Field>
           <div>
             <Field label="Year">
               <input name="year" type="number" min={1400} max={2100} defaultValue={row.year ?? ""} className={INPUT} />
@@ -177,6 +198,12 @@ export function EditForm({ row, onSave, onRemove, onClose, position, onMove }: P
           </Field>
           <Field label="Tags, separated by commas">
             <input name="tags" defaultValue={row.tags.join(", ")} className={INPUT} />
+          </Field>
+          <Field label="Other details, one per line" wide>
+            <textarea name="details" rows={2} defaultValue={detailsToText(row.details)} placeholder="Technique: Image stacking" className={INPUT} />
+          </Field>
+          <Field label="Latin names to set in italics, separated by commas" wide>
+            <input name="latin" defaultValue={row.latin.join(", ")} placeholder="Xenopus, E. coli" className={INPUT} />
           </Field>
           <Field label="What it looks like, for search only" wide>
             <textarea name="description" rows={3} defaultValue={row.description ?? ""} className={INPUT} />

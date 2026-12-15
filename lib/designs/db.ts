@@ -1,6 +1,6 @@
 // Design in Biology storage: one `designs` table in the same Neon database as the library. Server-only.
 import { neon } from "@neondatabase/serverless";
-import type { Design, Format, Maker } from "./design";
+import type { Design, Detail, Format, Maker } from "./design";
 import { publicUrl } from "./storage";
 
 export type DesignRow = {
@@ -13,6 +13,8 @@ export type DesignRow = {
   publication: string | null;
   issue: string | null;
   series: string | null;
+  competition: string | null;
+  award: string | null;
   year: number | null;
   circa: boolean;
   format: Format | null;
@@ -20,6 +22,8 @@ export type DesignRow = {
   description: string | null;
   note: string | null;
   tags: string[];
+  details: Detail[];
+  latin: string[];
   credit: string | null;
   source_url: string | null;
   source_text: string | null;
@@ -36,8 +40,8 @@ export type DesignRow = {
 };
 
 export const WRITABLE = [
-  "title", "makers", "publication", "issue", "series", "year", "circa", "format", "subject", "description", "note", "tags", "credit", "source_url",
-  "source_text",
+  "title", "makers", "publication", "issue", "series", "competition", "award", "year", "circa", "format", "subject", "description", "note", "tags", "details", "latin",
+  "credit", "source_url", "source_text",
 ] as const;
 export type Writable = Partial<Pick<DesignRow, (typeof WRITABLE)[number]>>;
 
@@ -56,6 +60,8 @@ create table if not exists designs (
   publication text,
   issue text,
   series text,
+  competition text,
+  award text,
   year int,
   circa boolean not null default false,
   format text,
@@ -63,6 +69,8 @@ create table if not exists designs (
   description text,
   note text,
   tags text[] not null default '{}',
+  details jsonb not null default '[]',
+  latin text[] not null default '{}',
   credit text,
   source_url text,
   source_text text,
@@ -88,8 +96,9 @@ async function query(text: string, params: unknown[] = []) {
   return ((await neon(url).query(text, params)) as DesignRow[]).map(withUrls);
 }
 
-// makers is jsonb, and the driver would otherwise send the array as a Postgres array.
-const param = (column: string, value: unknown) => (column === "makers" ? JSON.stringify(value) : value);
+// The driver would otherwise send these arrays as Postgres arrays.
+const JSONB = new Set(["makers", "details"]);
+const param = (column: string, value: unknown) => (JSONB.has(column) ? JSON.stringify(value) : value);
 
 export const wallDesigns = () => query("select * from designs where status = 'wall' order by placed_at, id");
 
@@ -133,6 +142,8 @@ export const toDesign = (r: DesignRow): Design => ({
   publication: r.publication,
   issue: r.issue,
   series: r.series,
+  competition: r.competition,
+  award: r.award,
   year: r.year,
   circa: r.circa,
   format: r.format,
@@ -140,6 +151,8 @@ export const toDesign = (r: DesignRow): Design => ({
   description: r.description,
   note: r.note,
   tags: r.tags,
+  details: r.details,
+  latin: r.latin,
   credit: r.credit,
   sourceUrl: r.source_url,
   sourceText: r.source_text,

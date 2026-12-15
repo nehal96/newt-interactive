@@ -33,6 +33,9 @@ The inbox holds pieces Nehal wants, whether picked or uploaded. To catalogue one
    - description: what it looks like, in plain words someone might search: composition, colours, technique, style, era. Don't praise it. Only search and screen readers use it; the card shows source_text, so a piece with neither source_text nor a note has no words on it.
    - subject: the biology, by its common name.
    - series: the set it belongs to (an article's illustrations, an artist's project), spelled exactly as on the other pieces in it. Call search_designs for the name first.
+   - competition and award: for a piece that placed in one, its name without the year, and the award as the competition words it. The competition's year goes in year.
+   - details: facts with no field of their own, as label and value: Technique, Magnification, Medium, Dimensions. list_tags also returns the labels in use; reuse those first.
+   - latin: the species and genus names that appear in those fields, as written there, so they show in italics. Keep asterisks and other markup out of the text.
    - tags: 3 to 6, lowercase, for style and technique (ribbon, cutaway, airbrush, isometric, grid, duotone). Call list_tags first and reuse what's there.
    - source_url: the page that confirms the record.
    - source_text: that page's own description, copied word for word, only when it says something worth reading. Never put it in description, which is ours.
@@ -46,8 +49,8 @@ const image = (base64: string) => ({ type: "image" as const, data: base64, mimeT
 const fail = (e: unknown) => ({ content: [text((e as Error).message)], isError: true });
 
 const summary = (r: DesignRow) => ({
-  id: r.id, status: r.status, title: r.title, makers: r.makers, publication: r.publication, issue: r.issue, series: r.series, year: r.year, circa: r.circa,
-  format: r.format, subject: r.subject, description: r.description, note: r.note, tags: r.tags, credit: r.credit, source_url: r.source_url, source_text: r.source_text,
+  id: r.id, status: r.status, title: r.title, makers: r.makers, publication: r.publication, issue: r.issue, series: r.series, competition: r.competition, award: r.award, year: r.year, circa: r.circa,
+  format: r.format, subject: r.subject, description: r.description, note: r.note, tags: r.tags, details: r.details, latin: r.latin, credit: r.credit, source_url: r.source_url, source_text: r.source_text,
   size: `${r.image_width}×${r.image_height}`, url: r.slug && `${WALL_PATH}/${r.slug}`,
 });
 
@@ -91,11 +94,15 @@ function server(revalidate: (path: string) => Promise<unknown>) {
 
         s.registerTool(
           "list_tags",
-          { title: "List tags", description: "Every tag in use, with how many pieces carry it.", inputSchema: z.object({}), annotations: { readOnlyHint: true } },
+          { title: "List tags and detail labels", description: "Every tag and detail label in use, with how many pieces carry it.", inputSchema: z.object({}), annotations: { readOnlyHint: true } },
           async () => {
-            const counts = new Map<string, number>();
-            for (const r of [...(await wallDesigns()), ...(await inboxDesigns())]) for (const t of r.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
-            return { content: [text(Object.fromEntries([...counts].sort((a, b) => b[1] - a[1])))] };
+            const rows = [...(await wallDesigns()), ...(await inboxDesigns())];
+            const tally = (names: string[]) => {
+              const counts = new Map<string, number>();
+              for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1);
+              return Object.fromEntries([...counts].sort((a, b) => b[1] - a[1]));
+            };
+            return { content: [text({ tags: tally(rows.flatMap((r) => r.tags)), detail_labels: tally(rows.flatMap((r) => r.details.map((d) => d.label))) })] };
           },
         );
 

@@ -8,6 +8,7 @@ import { cn } from "@lib/utils";
 import type { DesignRow } from "@lib/designs/db";
 import { WALL_PATH } from "@lib/designs/design";
 import type { Decision, Find } from "@lib/designs/finds";
+import { Latin } from "../Latin";
 import { EditForm, type Save } from "./EditForm";
 import { Finds } from "./Finds";
 
@@ -62,7 +63,7 @@ function Thumb({ row, active, onClick }: { row: DesignRow; active: boolean; onCl
           className="w-full"
           style={{ background: row.color, aspectRatio: `${row.image_width} / ${row.image_height}` }}
         />
-        <span className={cn("mt-1.5 block truncate font-ui text-xs", row.title ? "text-ink-700" : "text-ink-400")}>{row.title ?? "Untitled"}</span>
+        <span className={cn("mt-1.5 block truncate font-ui text-xs", row.title ? "text-ink-700" : "text-ink-400")}><Latin names={row.latin}>{row.title ?? "Untitled"}</Latin></span>
       </button>
     </li>
   );

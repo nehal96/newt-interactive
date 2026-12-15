@@ -10,6 +10,9 @@ export type ColorName = (typeof COLORS)[number];
 
 export type Maker = { name: string; role?: string };
 
+/** A fact only some pieces have, such as a photograph's technique. */
+export type Detail = { label: string; value: string };
+
 /** Widths are ascending; a file is `${base}-${width}.webp`. */
 export type DesignImage = { base: string; widths: number[]; width: number; height: number; color: string };
 
@@ -20,6 +23,9 @@ export type Design = {
   publication: string | null;
   issue: string | null;
   series: string | null;
+  competition: string | null;
+  /** As the competition names it: "1st Place", "Honorable Mention". */
+  award: string | null;
   year: number | null;
   circa: boolean;
   format: Format | null;
@@ -28,6 +34,9 @@ export type Design = {
   description: string | null;
   note: string | null;
   tags: string[];
+  details: Detail[];
+  /** Species and genus names in the piece's words, which are set in italics. The words themselves stay plain. */
+  latin: string[];
   credit: string | null;
   sourceUrl: string | null;
   /** What the source page says about it, in its words. Always shown with its credit. */
@@ -40,11 +49,15 @@ export type Design = {
 export type Piece = Pick<Design, "slug" | "title" | "year" | "circa" | "image" | "subject" | "series"> & {
   maker: string;
   ground: ColorName | null;
+  /** Only those in the title. Absent when there are none. */
+  latin?: string[];
   /** Set when a tile is a stack of its series: which stack, and the whole series in order, which any stack can show. */
   stack?: string;
   count?: number;
   members?: Piece[];
 };
+
+const latinIn = (d: Design) => d.latin.filter((n) => d.title.includes(n));
 
 export const toPiece = (d: Design): Piece => ({
   slug: d.slug,
@@ -56,16 +69,27 @@ export const toPiece = (d: Design): Piece => ({
   series: d.series,
   maker: d.makers[0]?.name ?? d.publication ?? "",
   ground: d.palette[0] ? colorName(d.palette[0]) : null,
+  ...(latinIn(d).length ? { latin: latinIn(d) } : {}),
 });
 
 /** A record with only what the wall knows, for a card opened before the rest has arrived. */
 export const outline = (p: Piece): Design => ({
   slug: p.slug, title: p.title, year: p.year, circa: p.circa, image: p.image, subject: p.subject, series: p.series,
-  makers: [], publication: null, issue: null, format: null, description: null, note: null, tags: [], credit: null,
+  makers: [], publication: null, issue: null, competition: null, award: null, format: null, description: null, note: null, tags: [],
+  details: [], latin: p.latin ?? [], credit: null,
   sourceUrl: null, sourceText: null, palette: [],
 });
 
 export const formatYear = (d: Pick<Design, "year" | "circa">) => (d.year == null ? "" : `${d.circa ? "c. " : ""}${d.year}`);
+
+/** The competition and its year, which together find every piece from that round. */
+export const roundOf = (d: Pick<Design, "competition" | "year">) => (d.competition ? [d.competition, d.year].filter(Boolean).join(" ") : null);
+
+/** Numbered places first, in order; then honorable mentions; then the rest. */
+export const awardRank = (award: string | null) => {
+  const place = parseInt(award ?? "", 10);
+  return place || (/^honou?rable/i.test(award ?? "") ? 1000 : award ? 1001 : 1002);
+};
 
 export const decadeOf = (year: number | null) => (year == null ? null : `${Math.floor(year / 10) * 10}s`);
 

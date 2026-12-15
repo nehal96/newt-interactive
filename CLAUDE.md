@@ -290,6 +290,12 @@ A piece's `sourceText` is the source page's own words and is always shown with
 its credit. `description` is ours and says what the piece looks like: search and
 screen readers use it, and the card never prints it.
 
+A competition's entries go in `competition` and `award`, not `series`: a series
+is stacked into a few tiles. `details` holds label and value pairs for facts only
+some pieces have (Technique, Medium); don't add a column for one of those.
+`latin` lists the species and genus names in a piece's words, and `Latin.tsx` sets
+them in italics. The words stay plain text: titles also become URLs and alt text.
+
 ## Social cards (`scripts/og-cards.mjs`)
 
 Every `CoverArt` motif rasterised to a 1200×630 PNG in `public/images/og/`, which

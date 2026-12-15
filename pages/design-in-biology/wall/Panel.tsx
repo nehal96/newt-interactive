@@ -2,7 +2,8 @@ import { type PointerEvent, type ReactNode, type RefObject, useLayoutEffect, use
 import { flushSync } from "react-dom";
 import { FiArrowUpRight, FiChevronDown, FiX } from "react-icons/fi";
 import { cn } from "@lib/utils";
-import { type Design, type Piece, formatYear, srcAt } from "@lib/designs/design";
+import { Latin } from "../Latin";
+import { type Design, type Piece, formatYear, roundOf, srcAt } from "@lib/designs/design";
 
 const OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 // The curve iOS sheets use.
@@ -28,7 +29,7 @@ type Props = {
 const LINES = { card: 7, sheet: 4 };
 
 /** Text that folds when it is long. One line over the limit isn't worth a button, so that shows in full. */
-function Foldable({ children, credit }: { children: string; credit?: string }) {
+function Foldable({ children, credit, latin }: { children: string; credit?: string; latin: string[] }) {
   const text = useRef<HTMLParagraphElement>(null);
   const [lines, setLines] = useState(LINES.card);
   const [long, setLong] = useState(false);
@@ -62,7 +63,7 @@ function Foldable({ children, credit }: { children: string; credit?: string }) {
         className={cn("overflow-hidden font-body text-sm leading-relaxed text-ink-600", folded && "cursor-pointer")}
         style={folded ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines } : undefined}
       >
-        {children}
+        <Latin names={latin}>{children}</Latin>
       </p>
       {(credit || long) && (
         <div className="mt-1.5 flex items-center justify-between font-ui text-xs text-ink-500">
@@ -89,7 +90,9 @@ function Heading({ design, onSearch }: HeadingProps) {
   const { makers } = design;
   return (
     <div className="animate-in fade-in duration-300">
-      <h2 className="pr-10 font-title text-2xl leading-tight text-ink-900 [text-wrap:balance]">{design.title}</h2>
+      <h2 className="pr-10 font-title text-2xl leading-tight text-ink-900 [text-wrap:balance]">
+        <Latin names={design.latin} title>{design.title}</Latin>
+      </h2>
       {makers.length > 0 && (
         <ul className="mt-2 font-ui text-sm text-ink-700">
           {makers.map((m) => (
@@ -149,8 +152,9 @@ function Strip({ series, onPick }: StripProps) {
 type DetailsProps = { design: Design } & Pick<Props, "onSearch" | "series">;
 
 function Details({ design, onSearch, series }: DetailsProps) {
-  const { makers, publication, issue, note, description, tags, palette, credit, sourceUrl, sourceText, format, subject } = design;
+  const { makers, publication, issue, note, description, tags, details, latin, palette, credit, sourceUrl, sourceText, format, subject, award } = design;
   const year = formatYear(design);
+  const round = roundOf(design);
   const facts: [string, ReactNode][] = [
     // Apart, because a piece can be printed years after it was made.
     ["Year", year],
@@ -166,19 +170,31 @@ function Details({ design, onSearch, series }: DetailsProps) {
         </>
       ),
     ],
-    ["Subject", subject !== design.title && subject],
+    [
+      "Competition",
+      round && (
+        <>
+          <button onClick={() => onSearch(round)} className="text-left underline decoration-ink-300 underline-offset-4 hover:decoration-ink-900">
+            {round}
+          </button>
+          {award && <span className="text-ink-500">, <span className="whitespace-nowrap">{award}</span></span>}
+        </>
+      ),
+    ],
+    ["Subject", subject && subject !== design.title && <Latin names={latin}>{subject}</Latin>],
     ["Format", format && format[0].toUpperCase() + format.slice(1)],
-    ["Credit", credit],
+    ...details.map((d): [string, ReactNode] => [d.label, <Latin names={latin}>{d.value}</Latin>]),
+    ["Credit", credit && <Latin names={latin}>{credit}</Latin>],
   ];
   const shown = facts.filter(([, v]) => v);
   return (
     <div className="animate-in fade-in duration-300">
-      {note && <p className="mt-5 font-body text-base leading-relaxed text-ink-900">{note}</p>}
+      {note && <p className="mt-5 font-body text-base leading-relaxed text-ink-900"><Latin names={latin}>{note}</Latin></p>}
       {/* Written for search, not reading: next to the source's text it is a second voice. Here it stands in for the picture. */}
       {description && <p className="sr-only">{description}</p>}
       {sourceText && (
         <blockquote className="mt-4">
-          <Foldable credit={sourceUrl ? `From ${new URL(sourceUrl).hostname.replace(/^www\./, "")}` : undefined}>
+          <Foldable latin={latin} credit={sourceUrl ? `From ${new URL(sourceUrl).hostname.replace(/^www\./, "")}` : undefined}>
             {sourceText}
           </Foldable>
         </blockquote>

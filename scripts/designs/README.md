@@ -42,5 +42,10 @@ The other fields are `lib/designs/schema.ts`.
 ]
 ```
 
+A piece from a competition also takes `competition` (no year) and `award`. Facts
+with no field of their own go in `details`:
+`[{ "label": "Technique", "value": "Image stacking" }]`. Reuse labels already in use. List every species or genus name the text uses in
+`latin` (`["Xenopus", "E. coli"]`): those are set in italics, so the text stays plain.
+
 `source_text` is shown on the card and must be the source's own words;
 `description` is what it looks like and is only searched.

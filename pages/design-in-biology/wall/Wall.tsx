@@ -4,6 +4,7 @@ import {
 } from "react";
 import { cn } from "@lib/utils";
 import { type Piece, WALL_PATH, formatYear, widthFor } from "@lib/designs/design";
+import { Latin } from "../Latin";
 import type { Layout, Rect, Tile } from "./layout";
 import { SharpImage } from "./SharpImage";
 
@@ -191,7 +192,7 @@ const TileView = memo(
               aria-hidden
               className="pointer-events-none absolute inset-x-0 top-full flex gap-x-2 pt-1.5 font-ui text-xs opacity-0 transition-opacity duration-200 group-focus-visible:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
             >
-              <span className="truncate text-ink-900">{design.count ? design.series : design.title}</span>
+              <span className="truncate text-ink-900">{design.count ? design.series : <Latin names={design.latin ?? []}>{design.title}</Latin>}</span>
               <span className="ml-auto whitespace-nowrap tabular-nums text-ink-500">{design.count ? `${design.count} pieces` : formatYear(design)}</span>
             </span>
           )}

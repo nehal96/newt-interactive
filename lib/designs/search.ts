@@ -1,5 +1,5 @@
 // Search over designs, small enough to run in the browser on every keystroke.
-import { type ColorName, type Design, type Format, colorName, decadeOf } from "./design";
+import { type ColorName, type Design, type Format, awardRank, colorName, decadeOf, roundOf } from "./design";
 
 export type Filters = { q: string; format: Format | null; decade: string | null; color: ColorName | null };
 export const NO_FILTERS: Filters = { q: "", format: null, decade: null, color: null };
@@ -37,11 +37,11 @@ export function buildIndex(designs: Design[]): Index {
       { weight: 8, text: d.series },
       { weight: 8, text: d.makers.map((m) => m.name).join(" ") },
       { weight: 8, text: d.subject },
-      { weight: 6, text: `${d.publication ?? ""} ${d.issue ?? ""}` },
-      { weight: 5, text: `${d.tags.join(" ")} ${d.format ?? ""}` },
+      { weight: 6, text: `${d.publication ?? ""} ${d.issue ?? ""} ${d.competition ?? ""} ${d.award ?? ""}` },
+      { weight: 5, text: `${d.tags.join(" ")} ${d.format ?? ""} ${d.details.map((x) => x.value).join(" ")}` },
       { weight: 4, text: `${d.year ?? ""} ${decadeOf(d.year) ?? ""}` },
       { weight: 3, text: [...new Set(d.palette.map(colorName))].join(" ") },
-      { weight: 2, text: `${d.description ?? ""} ${d.note ?? ""} ${d.sourceText ?? ""} ${d.makers.map((m) => m.role ?? "").join(" ")}` },
+      { weight: 2, text: `${d.description ?? ""} ${d.note ?? ""} ${d.sourceText ?? ""} ${d.makers.map((m) => m.role ?? "").join(" ")} ${d.details.map((x) => x.label).join(" ")}` },
     ].map((f) => ({ weight: f.weight, words: [...new Set(words(f.text ?? ""))].map(idOf) })),
   }));
   return { entries, vocabulary: [...ids.keys()], known: new Map() };
@@ -92,6 +92,13 @@ function matcher(index: Index, term: string) {
   return (e: Entry) => Math.max(...ways.map((way) => Math.min(...way.map((scores) => best(e, scores)))));
 }
 
+/** Results that all come from one round of a competition read best in the order they placed. */
+function byAward(designs: Design[]) {
+  const round = designs[0] && roundOf(designs[0]);
+  if (!round || designs.some((d) => roundOf(d) !== round)) return designs;
+  return [...designs].sort((a, b) => awardRank(a.award) - awardRank(b.award));
+}
+
 /** `closest` means nothing matched every word, so these match only some of them. */
 export function search(index: Index, f: Filters): { designs: Design[]; closest: boolean } {
   const pool = index.entries.filter(
@@ -108,7 +115,7 @@ export function search(index: Index, f: Filters): { designs: Design[]; closest: 
   });
   const rank = (rows: typeof scored) => rows.sort((a, b) => b.hits - a.hits || b.score - a.score).map((r) => r.design);
   const all = scored.filter((r) => r.hits === terms.length);
-  if (all.length) return { designs: rank(all), closest: false };
+  if (all.length) return { designs: byAward(rank(all)), closest: false };
   return { designs: rank(scored.filter((r) => r.hits > 0)), closest: true };
 }
 
