@@ -282,6 +282,10 @@ secret and sends it as a header, never in a URL or an upload's `clientPayload`.
 - Search is in the browser (`lib/designs/search.ts`), so a piece's `description`
   is what makes it findable by look.
 
+Research and adding run through `npm run designs -- <command>`
+(`scripts/designs/README.md`): read an article's images at full size, pull
+stills from a video, add a batch to the inbox, check usage, back up to this Mac.
+
 A piece's `sourceText` is the source page's own words and is always shown with
 its credit. `description` is ours and says what the piece looks like: search and
 screen readers use it, and the card never prints it.

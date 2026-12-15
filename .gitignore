@@ -48,3 +48,6 @@ docs/*/export/
 data/books/photos/
 # books: local cover cache; the live covers are in Vercel Blob
 public/images/books/covers/
+
+# research downloads from npm run designs
+/tmp/
