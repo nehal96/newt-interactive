@@ -9,7 +9,16 @@ const decoded = new Map<string, number>();
 const PASSING_MS = 90;
 
 /** Shows the piece's colour, then the best file so far, swapping up only once the next one has decoded. */
-export function SharpImage({ image, px, alt, near = true }: { image: DesignImage; px: number; alt: string; near?: boolean }) {
+type Props = {
+  image: DesignImage;
+  px: number;
+  alt: string;
+  near?: boolean;
+  /** Fill a box sized by its parent instead of taking the image's own shape. */
+  fill?: boolean;
+};
+
+export function SharpImage({ image, px, alt, near = true, fill = false }: Props) {
   const want = widthFor(image, px);
   const [have, setHave] = useState(() => decoded.get(image.base) ?? 0);
   // Only a first load fades in. A tile that remounts is already known, and would flash its flat colour.
@@ -43,8 +52,13 @@ export function SharpImage({ image, px, alt, near = true }: { image: DesignImage
   }, [image, want, have]);
 
   return (
-    <span className="block overflow-hidden" style={{ background: image.color, aspectRatio: `${image.width} / ${image.height}` }}>
-      {have > 0 && <img src={srcAt(image, have)} alt={alt} draggable={false} className={cn("block h-full w-full", !known && "animate-in fade-in duration-300")} />}
+    <span
+      className={cn("block overflow-hidden", fill && "h-full")}
+      style={{ background: image.color, aspectRatio: fill ? undefined : `${image.width} / ${image.height}` }}
+    >
+      {have > 0 && (
+        <img src={srcAt(image, have)} alt={alt} draggable={false} className={cn("block h-full w-full object-cover", !known && "animate-in fade-in duration-300")} />
+      )}
     </span>
   );
 }

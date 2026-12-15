@@ -19,6 +19,7 @@ export type Design = {
   makers: Maker[];
   publication: string | null;
   issue: string | null;
+  series: string | null;
   year: number | null;
   circa: boolean;
   format: Format | null;
@@ -36,7 +37,14 @@ export type Design = {
 };
 
 /** What the wall needs to draw a piece and place it. The rest of the record follows separately. */
-export type Piece = Pick<Design, "slug" | "title" | "year" | "circa" | "image" | "subject"> & { maker: string; ground: ColorName | null };
+export type Piece = Pick<Design, "slug" | "title" | "year" | "circa" | "image" | "subject" | "series"> & {
+  maker: string;
+  ground: ColorName | null;
+  /** Set when a tile is a stack of its series: which stack, and the whole series in order, which any stack can show. */
+  stack?: string;
+  count?: number;
+  members?: Piece[];
+};
 
 export const toPiece = (d: Design): Piece => ({
   slug: d.slug,
@@ -45,13 +53,14 @@ export const toPiece = (d: Design): Piece => ({
   circa: d.circa,
   image: d.image,
   subject: d.subject,
+  series: d.series,
   maker: d.makers[0]?.name ?? d.publication ?? "",
   ground: d.palette[0] ? colorName(d.palette[0]) : null,
 });
 
 /** A record with only what the wall knows, for a card opened before the rest has arrived. */
 export const outline = (p: Piece): Design => ({
-  slug: p.slug, title: p.title, year: p.year, circa: p.circa, image: p.image, subject: p.subject,
+  slug: p.slug, title: p.title, year: p.year, circa: p.circa, image: p.image, subject: p.subject, series: p.series,
   makers: [], publication: null, issue: null, format: null, description: null, note: null, tags: [], credit: null,
   sourceUrl: null, sourceText: null, palette: [],
 });

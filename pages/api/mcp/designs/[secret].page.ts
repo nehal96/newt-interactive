@@ -32,6 +32,7 @@ The inbox holds pieces Nehal wants, whether picked or uploaded. To catalogue one
    - makers: roles as the source gives them (illustrator, art director, photographer). The scientist whose work it shows is not a maker.
    - description: what it looks like, in plain words someone might search: composition, colours, technique, style, era. Don't praise it. Only search and screen readers use it; the card shows source_text, so a piece with neither source_text nor a note has no words on it.
    - subject: the biology, by its common name.
+   - series: the set it belongs to (an article's illustrations, an artist's project), spelled exactly as on the other pieces in it. Call search_designs for the name first.
    - tags: 3 to 6, lowercase, for style and technique (ribbon, cutaway, airbrush, isometric, grid, duotone). Call list_tags first and reuse what's there.
    - source_url: the page that confirms the record.
    - source_text: that page's own description, copied word for word, only when it says something worth reading. Never put it in description, which is ours.
@@ -45,7 +46,7 @@ const image = (base64: string) => ({ type: "image" as const, data: base64, mimeT
 const fail = (e: unknown) => ({ content: [text((e as Error).message)], isError: true });
 
 const summary = (r: DesignRow) => ({
-  id: r.id, status: r.status, title: r.title, makers: r.makers, publication: r.publication, issue: r.issue, year: r.year, circa: r.circa,
+  id: r.id, status: r.status, title: r.title, makers: r.makers, publication: r.publication, issue: r.issue, series: r.series, year: r.year, circa: r.circa,
   format: r.format, subject: r.subject, description: r.description, note: r.note, tags: r.tags, credit: r.credit, source_url: r.source_url, source_text: r.source_text,
   size: `${r.image_width}×${r.image_height}`, url: r.slug && `${WALL_PATH}/${r.slug}`,
 });

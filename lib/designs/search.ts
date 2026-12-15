@@ -34,6 +34,7 @@ export function buildIndex(designs: Design[]): Index {
     colors: new Set(d.palette.map(colorName)),
     fields: [
       { weight: 10, text: d.title },
+      { weight: 8, text: d.series },
       { weight: 8, text: d.makers.map((m) => m.name).join(" ") },
       { weight: 8, text: d.subject },
       { weight: 6, text: `${d.publication ?? ""} ${d.issue ?? ""}` },

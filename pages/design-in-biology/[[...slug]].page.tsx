@@ -17,6 +17,7 @@ import { Panel } from "./wall/Panel";
 import { SearchBar } from "./wall/SearchBar";
 import { Wall, type WallHandle } from "./wall/Wall";
 import { layoutFor } from "./wall/layout";
+import { arrange, bringToFront, seriesOf } from "./wall/series";
 import { useDetails } from "./wall/use-details";
 
 const metadata = {
@@ -83,11 +84,29 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
   const input = useRef<HTMLInputElement>(null);
 
   const { details, designs, settled } = useDetails(pieces, version);
+  const members = useMemo(() => seriesOf(pieces), [pieces]);
   const slug = router.isReady ? ((router.query.slug as string[] | undefined)?.[0] ?? null) : (linked?.slug ?? null);
   const selected = useMemo(() => {
     const piece = pieces.find((p) => p.slug === slug);
     return piece ? (details?.get(piece.slug) ?? (linked?.slug === piece.slug ? linked : outline(piece))) : null;
   }, [pieces, details, linked, slug]);
+  // The piece last opened in each series stays in front of its stack for the rest of the visit. It takes the front as
+  // soon as it opens, so the wall reshapes around it in the same render the camera moves to it.
+  const [fronts, setFronts] = useState<ReadonlyMap<string, Piece>>(new Map());
+  // The stack the open piece is in, also when it was opened from a link: picking another piece of its series changes
+  // that stack, not another.
+  const [openStack, setOpenStack] = useState<string | null>(null);
+  const { fronts: front, stack: holder } = useMemo(
+    () => (selected ? bringToFront(selected, members, fronts, openStack) : { fronts, stack: null }),
+    [fronts, selected, members, openStack],
+  );
+  useEffect(() => {
+    if (front !== fronts) setFronts(front);
+  }, [front, fronts]);
+  useEffect(() => {
+    if (holder) setOpenStack(holder);
+  }, [holder]);
+  const onWall = useMemo(() => arrange(pieces, members, front), [pieces, members, front]);
 
   const index = useMemo(() => designs && buildIndex(designs), [designs]);
   const options = useMemo(() => (index ? facets(index) : NO_OPTIONS), [index]);
@@ -96,11 +115,13 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
 
   // Two queries with the same results share a layout, so typing a word out doesn't reshuffle the wall at each letter.
   const results = useMemo(() => {
-    if (!found) return pieces;
+    if (!found) return onWall;
     const bySlug = new Map(pieces.map((p) => [p.slug, p]));
     return found.designs.map((d) => bySlug.get(d.slug)!);
-  }, [found, pieces]);
+  }, [found, pieces, onWall]);
   const resultKey = results.map((d) => d.slug).join("|");
+  // The same tiles in the same order, whichever piece of each stack is in front: a change within it is a reshape.
+  const group = `${found ? "found" : "wall"}|${results.map((d) => (d.stack ? `stack:${d.stack}` : d.slug)).join("|")}`;
   // A link to a search waits for the details instead of flashing the whole wall first.
   const started = useRef(false);
   const hold = filtered && !found && !settled && !started.current;
@@ -153,6 +174,7 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
   const open = useCallback(
     (d: Piece, keyboard: boolean) => {
       clearTimeout(settle.current);
+      if (d.stack) setOpenStack(d.stack);
       setByKeyboard(keyboard);
       // Moving between pieces replaces, so Back always returns to the wall.
       go(urlFor(d.slug, filters), slug ? "replace" : "push");
@@ -182,6 +204,12 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
     return () => window.removeEventListener("keydown", key);
   }, [slug, close, change, filtered]);
 
+  const series = useMemo(() => {
+    const list = selected?.series ? members.get(selected.series) : undefined;
+    return list ? { name: selected!.series!, at: list.findIndex((p) => p.slug === selected!.slug), members: list } : null;
+  }, [selected, members]);
+  const pick = useCallback((p: Piece) => open(p, false), [open]);
+
   const notice = !found || (results.length > 0 && !found.closest) ? null : results.length ? "Nothing matches all of that. These are the closest." : "Nothing matches.";
 
   return (
@@ -205,7 +233,7 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
       </Head>
       <main className="fixed inset-0 overflow-hidden overscroll-none">
         {/* Before the wall: refs attach in tree order, and the wall measures this card to fit a piece beside it. */}
-        <Panel design={selected} card={card} focus={byKeyboard} onClose={close} onSearch={searchFor} />
+        <Panel design={selected} card={card} focus={byKeyboard} onClose={close} onSearch={searchFor} series={series} onPick={pick} />
         {pieces.length === 0 ? (
           <p className="grid h-full place-items-center font-ui text-ink-500">Nothing on the wall yet.</p>
         ) : (
@@ -214,6 +242,7 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
               ref={wall}
               layout={layout}
               selected={selected?.slug ?? null}
+              group={group}
               card={card}
               step={wide ? WIDE.col + WIDE.gapX : NARROW.col + NARROW.gapX}
               onOpen={open}

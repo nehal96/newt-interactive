@@ -12,6 +12,9 @@ export const FIELDS = z
       .describe("Who made it, with roles: illustrator, art director, photographer, designer"),
     publication: line.describe("Magazine, journal, book or company it appeared in"),
     issue: line.describe("Issue as printed, e.g. 'November 1966' or 'Vol. 215, No. 5'"),
+    series: line.describe(
+      "The set it belongs to, spelled the same on every piece in it: an article's illustrations, an artist's project, a run of covers. Leave empty for a piece that stands alone.",
+    ),
     year: z.number().int().min(1400).max(2100).nullable(),
     circa: z.boolean().describe("True when the year is approximate"),
     format: z.enum(FORMATS).nullable(),

@@ -20,6 +20,8 @@ const MARGIN = 320;
 const TOP = 80;
 const OPEN_MS = 500;
 const CLOSE_MS = 400;
+// A stack changing shape: its tile and the ones below it slide to their new places, and the camera re-fits, in this long.
+const RESHAPE_MS = 240;
 // On a wide screen an open piece keeps some wall around it; a phone has none to spare.
 const ROOMY = 0.84;
 const OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
@@ -37,6 +39,8 @@ export type WallHandle = {
 type Props = {
   layout: Layout;
   selected: string | null;
+  /** Names the tiles and their order. A new layout with the same group only reshapes, so the view stays where it is. */
+  group: string;
   /** The floating card, so an open piece can be fitted into the space beside or above it. */
   card: RefObject<HTMLElement | null>;
   step: number;
@@ -47,6 +51,31 @@ type Props = {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const prefersStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const contains = (a: Rect, b: Rect) => a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h;
+
+// A reshape's curve, near enough the cubic-bezier(0.23, 1, 0.32, 1) the neighbouring tiles slide on.
+const easeOutQuint = (t: number) => 1 - (1 - t) ** 5;
+
+/**
+ * A layout with some columns moved up or down, keyed by their x. A reshaping stack changes its column's length, and an
+ * endless column repeats at that length, so without this every repeat would slide and the open piece with it.
+ */
+function nudged(layout: Layout, by: ReadonlyMap<number, number>): Layout {
+  if (by.size === 0) return layout;
+  const reach = Math.max(...[...by.values()].map(Math.abs));
+  const move = (t: Tile): Tile => (by.has(t.x) ? { ...t, y: t.y + by.get(t.x)! } : t);
+  return {
+    bounds: layout.bounds,
+    tilesIn: (r) =>
+      layout
+        .tilesIn({ x: r.x, y: r.y - reach, w: r.w, h: r.h + 2 * reach })
+        .map(move)
+        .filter((t) => t.y < r.y + r.h && t.y + t.h > r.y),
+    find: (slug) => {
+      const t = layout.find(slug);
+      return t && move(t);
+    },
+  };
+}
 
 // Quick off the mark, then a long settle.
 const ease = (t: number) => {
@@ -61,12 +90,52 @@ type TileProps = {
   delay: number | null;
   /** In view when it was mounted. */
   near: boolean;
+  /** The wall is reshaping around a stack, so the tile slides to its new place and size. */
+  moving: boolean;
   onOpen: (tile: Tile, keyboard: boolean) => void;
 };
 
+// How far a stack's pieces swing out when it is hovered, before they settle back behind the front one.
+const SWING = ["translate(10px, -4px) rotate(4deg)", "translate(-10px, -6px) rotate(-4deg)"];
+
+/** Fans a stack's pieces out and back once, so the front piece is soon alone again. */
+function swing(behind: (HTMLElement | null)[]) {
+  if (prefersStill()) return;
+  behind.forEach((el, i) => {
+    if (!el || el.getAnimations().length) return;
+    // Each step eases on its own: out quickly, hold, back gently.
+    el.animate(
+      [
+        { transform: "none", easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+        { transform: SWING[i], offset: 0.3 },
+        { transform: SWING[i], offset: 0.5, easing: "cubic-bezier(0.65, 0, 0.35, 1)" },
+        { transform: "none" },
+      ],
+      { duration: 1000 + 40 * i, delay: 30 * i },
+    );
+  });
+}
+
+/** The pieces to show behind a stack: the next one or two after the piece in front, wrapping round. */
+function behindOf(members: Piece[], front: string) {
+  if (members.length < 2) return [];
+  const at = Math.max(0, members.findIndex((m) => m.slug === front));
+  return [1, 2].slice(0, members.length > 2 ? 2 : 1).map((k) => members[(at + k) % members.length]);
+}
+
 const TileView = memo(
-  function TileView({ tile, px, state, delay, near, onOpen }: TileProps) {
+  function TileView({ tile, px, state, delay, near, moving, onOpen }: TileProps) {
     const { design } = tile;
+    // A stack mounted off screen loads the pieces behind it only once someone looks.
+    const [peeked, setPeeked] = useState(near);
+    const back = useRef<(HTMLElement | null)[]>([]);
+    const look = () => {
+      setPeeked(true);
+      if (state === "rest") swing(back.current);
+    };
+    const behind = design.members ? behindOf(design.members, design.slug) : [];
+    // Must last RESHAPE_MS, or the tiles below an open stack arrive before or after it does.
+    const slide = moving && "duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)]";
     const open = (e: MouseEvent<HTMLAnchorElement>) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
@@ -76,12 +145,15 @@ const TileView = memo(
     return (
       <div
         data-slug={design.slug}
-        className={cn("absolute left-0 top-0 transition-opacity duration-500", state === "dim" && "opacity-25")}
+        data-key={tile.key}
+        className={cn("absolute left-0 top-0 transition-opacity duration-500", slide && cn("transition-[opacity,transform]", slide), state === "dim" && "opacity-25")}
         style={{ width: tile.w, transform: `translate(${tile.x}px, ${tile.y}px)` }}
       >
         <a
           href={`${WALL_PATH}/${design.slug}`}
           onClick={open}
+          onPointerEnter={(e) => e.pointerType === "mouse" && look()}
+          onFocus={look}
           draggable={false}
           className={cn(
             "group block cursor-[inherit] outline-none motion-safe:[&[data-intro]]:animate-in motion-safe:[&[data-intro]]:fade-in motion-safe:[&[data-intro]]:zoom-in-[.96]",
@@ -92,19 +164,35 @@ const TileView = memo(
         >
           <span
             className={cn(
-              "block ring-ink-900 ring-offset-4 ring-offset-paper transition-transform duration-300 ease-out group-focus-visible:ring-2",
+              "relative isolate block ring-ink-900 ring-offset-4 ring-offset-paper transition-transform duration-300 ease-out group-focus-visible:ring-2",
               rest && "motion-safe:[@media(hover:hover)]:group-hover:-translate-y-1",
+              // The open tile's height is driven frame by frame with the camera instead.
+              slide && state !== "open" && cn("transition-[transform,height]", slide),
             )}
+            style={{ height: tile.h }}
           >
-            <SharpImage image={design.image} px={px} alt={design.title} near={near} />
+            {behind.map((b, i) => (
+              <span
+                key={b.slug}
+                ref={(el) => {
+                  back.current[i] = el;
+                }}
+                aria-hidden
+                className="absolute inset-0 overflow-hidden shadow-[0_0_0_1px_rgba(26,24,37,.08)]"
+                style={{ zIndex: -1 - i, background: b.image.color }}
+              >
+                {peeked && <SharpImage image={b.image} px={Math.min(px, 640)} alt="" near={false} fill />}
+              </span>
+            ))}
+            <SharpImage key={design.image.base} image={design.image} px={px} alt={design.title} near={near} fill />
           </span>
           {rest && (
             <span
               aria-hidden
               className="pointer-events-none absolute inset-x-0 top-full flex gap-x-2 pt-1.5 font-ui text-xs opacity-0 transition-opacity duration-200 group-focus-visible:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
             >
-              <span className="truncate text-ink-900">{design.title}</span>
-              <span className="ml-auto whitespace-nowrap tabular-nums text-ink-500">{formatYear(design)}</span>
+              <span className="truncate text-ink-900">{design.count ? design.series : design.title}</span>
+              <span className="ml-auto whitespace-nowrap tabular-nums text-ink-500">{design.count ? `${design.count} pieces` : formatYear(design)}</span>
             </span>
           )}
         </a>
@@ -112,11 +200,12 @@ const TileView = memo(
     );
   },
   (a, b) =>
-    a.tile.key === b.tile.key && a.tile.x === b.tile.x && a.tile.y === b.tile.y && a.tile.w === b.tile.w && a.tile.design === b.tile.design &&
-    a.px === b.px && a.state === b.state && a.delay === b.delay && a.onOpen === b.onOpen,
+    a.tile.key === b.tile.key && a.tile.x === b.tile.x && a.tile.y === b.tile.y && a.tile.w === b.tile.w && a.tile.h === b.tile.h &&
+    a.tile.design === b.tile.design && a.px === b.px && a.state === b.state && a.delay === b.delay &&
+    a.moving === b.moving && a.onOpen === b.onOpen,
 );
 
-export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, selected, card, step, onOpen, onDismiss }, ref) {
+export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, selected, group, card, step, onOpen, onDismiss }, ref) {
   const view = useRef<HTMLDivElement>(null);
   // Holds the layer, so the whole wall can be copied and faded without touching the camera's transform.
   const stage = useRef<HTMLDivElement>(null);
@@ -127,6 +216,9 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
   const [win, setWin] = useState<Win>();
   const [intro, setIntro] = useState(true);
   const layoutRef = useRef(layout);
+  // The layout as given, before any column is nudged to keep an open piece still.
+  const given = useRef(layout);
+  const nudges = useRef(new Map<number, number>());
   const frame = useRef(0);
   const moved = useRef(false);
   const beforeSearch = useRef<Camera>();
@@ -135,6 +227,9 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
   const touched = useRef(false);
   const clicked = useRef<Tile>();
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const groupRef = useRef(group);
+  const [moving, setMoving] = useState(false);
+  const settled = useRef<ReturnType<typeof setTimeout>>();
   const openTile = useRef<Tile>();
   const snap = useRef<{ ghost: HTMLElement; from: Layout }>();
 
@@ -202,6 +297,45 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
         const t = clamp((now - start) / ms, 0, 1);
         at(ease(t));
         if (t < 1) frame.current = requestAnimationFrame(tick);
+      };
+      frame.current = requestAnimationFrame(tick);
+    },
+    [apply, stop, toScreen],
+  );
+
+  /**
+   * An open stack changing to a piece of another shape. Its height and the camera move on one clock, so the piece's size
+   * and place on screen change steadily from old to new; two separate animations would fight and make it bounce. The
+   * top edge, which a reshape keeps still in the world, travels to `top` on screen.
+   */
+  const reshapeTo = useCallback(
+    (from: Tile, to: Tile, top: Point, z: number) => {
+      stop();
+      const el = layer.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(to.key)}"] span.isolate`);
+      const c = cam.current;
+      const start = { top: toScreen({ x: from.x + from.w / 2, y: from.y }), h: from.h * c.z };
+      const end = { top, h: to.h * z };
+      const at = (e: number) => {
+        const world = from.h + (to.h - from.h) * e;
+        const screen = start.h + (end.h - start.h) * e;
+        const now = screen / world;
+        const sx = start.top.x + (end.top.x - start.top.x) * e;
+        const sy = start.top.y + (end.top.y - start.top.y) * e;
+        if (el) el.style.height = `${world}px`;
+        apply({ x: to.x + to.w / 2 - (sx - size.current.w / 2) / now, y: to.y - (sy - size.current.h / 2) / now, z: now });
+      };
+      if (prefersStill()) return at(1);
+      // The tiles re-render once more before the frame is drawn and would set the new height, so the start is set again
+      // after that.
+      at(0);
+      // The clock starts on the first frame drawn, so a slow render after the click can't eat the animation.
+      let begin: number | undefined;
+      queueMicrotask(() => begin === undefined && at(0));
+      const tick = (t: number) => {
+        begin ??= t;
+        const p = clamp((t - begin) / RESHAPE_MS, 0, 1);
+        at(easeOutQuint(p));
+        if (p < 1) frame.current = requestAnimationFrame(tick);
       };
       frame.current = requestAnimationFrame(tick);
     },
@@ -279,15 +413,44 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
     const first = size.current.w === 0;
     size.current = { w: el.clientWidth, h: el.clientHeight };
     const previous = layoutRef.current;
-    layoutRef.current = layout;
+    const same = given.current === layout;
+    given.current = layout;
+    const reshape = groupRef.current === group;
+    groupRef.current = group;
+    if (!reshape || first) nudges.current = new Map();
+    layoutRef.current = nudged(layout, nudges.current);
+    if (first) {
+      stop();
+      return apply(home(layoutRef.current));
+    }
+    if (same) return;
+    if (reshape) {
+      // Keep the open piece exactly where it was: move its column by however far the new layout put it.
+      const open = openTile.current;
+      const now = open && layout.tilesIn({ x: open.x, y: open.y - 20000, w: open.w, h: 40000 }).find((t) => t.key === open.key);
+      if (open && now) {
+        const was = nudges.current.get(open.x) ?? 0;
+        const by = open.y - (now.y + was);
+        if (by) {
+          nudges.current = new Map(nudges.current).set(open.x, was + by);
+          layoutRef.current = nudged(layout, nudges.current);
+        }
+      }
+      // Same tiles, one stack a new shape: stay put and let the tiles slide. Any camera move comes from the open piece.
+      if (!prefersStill()) {
+        setMoving(true);
+        clearTimeout(settled.current);
+        settled.current = setTimeout(() => setMoving(false), RESHAPE_MS + 50);
+      }
+      winRef.current = undefined;
+      return apply(cam.current);
+    }
     stop();
-    if (first) return apply(home(layout));
-    if (previous === layout) return;
     if (!previous.bounds && layout.bounds) beforeSearch.current = beforeOpen.current ?? cam.current;
     beforeOpen.current = undefined;
     const back = previous.bounds && !layout.bounds ? beforeSearch.current : undefined;
-    apply(back ?? home(layout));
-  }, [layout, apply, stop, home]);
+    apply(back ?? home(layoutRef.current));
+  }, [layout, group, apply, stop, home]);
 
   const arrived = useRef(false);
   useLayoutEffect(() => {
@@ -318,14 +481,18 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
         : (near.sort((a, b) => distance(a) - distance(b))[0] ?? layoutRef.current.find(selected));
     clicked.current = undefined;
     if (!tile) return;
+    // Another piece of the stack that is already open: the tile only changes shape, so the camera keeps pace with it.
+    const was = openTile.current;
+    const reshaping = was?.key === tile.key;
     openTile.current = tile;
     touched.current = false;
     setOpenKey(tile.key);
 
     const { x, y, z } = fit(tile);
     beforeOpen.current ??= onArrival ? { x: tile.x + tile.w / 2, y: tile.y + tile.h / 2, z: 1 } : c;
+    if (reshaping && was) return reshapeTo(was, tile, { x, y: y - (tile.h * z) / 2 }, z);
     glideTile(tile, { x, y }, z, onArrival ? 0 : OPEN_MS);
-  }, [selected, fit, glideTile, glideTo, zoomAt]);
+  }, [selected, fit, glideTile, glideTo, zoomAt, reshapeTo]);
 
   const openRef = useRef({ onOpen, onDismiss, selected });
   openRef.current = { onOpen, onDismiss, selected };
@@ -549,7 +716,8 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
               state={openKey === null ? "rest" : openKey === t.key ? "open" : "dim"}
               delay={intro ? introDelay(t) : null}
               near={inView(t)}
-            onOpen={openFrom}
+              moving={moving}
+              onOpen={openFrom}
             />
           ))}
         </div>

@@ -15,31 +15,45 @@ export type Layout = {
 };
 
 type Placed = { design: Piece; y: number; h: number };
-type Column = { items: Placed[]; height: number };
+/** `planned` is the height with every stack's first piece in front: what a column's starting offset is based on. */
+type Column = { items: Placed[]; height: number; planned: number };
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
+
+/** A stack keeps its tile whichever of its pieces is in front, so it can change shape in place. */
+const idOf = (d: Piece) => (d.stack ? `stack:${d.stack}` : d.slug);
 
 // How far ahead to look for a piece that doesn't match the one it would sit under.
 const LOOK_AHEAD = 12;
 
 /** Fills the shortest column first. `mix` lets a piece wait its turn rather than land under one like it. */
 function columnsOf(designs: Piece[], count: number, { col, gapY }: Metrics, mix = false): Column[] {
-  const columns: Column[] = Array.from({ length: count }, () => ({ items: [], height: 0 }));
+  const heightOf = (d: Piece) => (col * d.image.height) / d.image.width;
+  // Columns are planned with a stack's first piece, so bringing another to the front moves only what is below it.
+  const stand = (d: Piece) => d.members?.[0] ?? d;
+  const plan = Array.from({ length: count }, () => ({ designs: [] as Piece[], height: 0 }));
   const queue = [...designs];
   while (queue.length) {
-    const column = columns.reduce((a, b) => (b.height < a.height ? b : a));
-    const above = column.items[column.items.length - 1]?.design;
+    const column = plan.reduce((a, b) => (b.height < a.height ? b : a));
+    const above = column.designs[column.designs.length - 1];
     let next = 0;
     if (mix && above) {
-      const cost = queue.slice(0, LOOK_AHEAD).map((d) => alike(d, above));
+      const cost = queue.slice(0, LOOK_AHEAD).map((d) => alike(stand(d), stand(above)));
       next = cost.indexOf(Math.min(...cost));
     }
     const [design] = queue.splice(next, 1);
-    const h = (col * design.image.height) / design.image.width;
-    column.items.push({ design, y: column.height, h });
-    column.height += h + gapY;
+    column.designs.push(design);
+    column.height += heightOf(stand(design)) + gapY;
   }
-  return columns;
+  return plan.map(({ designs: own, height: planned }) => {
+    const column: Column = { items: [], height: 0, planned };
+    for (const design of own) {
+      const h = heightOf(design);
+      column.items.push({ design, y: column.height, h });
+      column.height += h + gapY;
+    }
+    return column;
+  });
 }
 
 // Below this a repeating wall is visibly the same few pieces over and over.
@@ -51,7 +65,7 @@ function endless(designs: Piece[], m: Metrics): Layout {
   const columns = columnsOf(designs, count, m, true);
   const step = m.col + m.gapX;
   // Every copy of a column starts at a different height, so neighbouring copies never line up.
-  const shift = (c: number) => mod(Math.sin(c * 127.1 + 11.7) * 43758.5453, 1) * columns[mod(c, count)].height;
+  const shift = (c: number) => mod(Math.sin(c * 127.1 + 11.7) * 43758.5453, 1) * columns[mod(c, count)].planned;
 
   const tilesIn = (r: Rect) => {
     const tiles: Tile[] = [];
@@ -60,7 +74,7 @@ function endless(designs: Piece[], m: Metrics): Layout {
       const top = shift(c);
       for (const { design, y, h } of items) {
         for (let k = Math.ceil((r.y - h - y - top) / height); top + y + k * height < r.y + r.h; k++) {
-          tiles.push({ key: `${design.slug}:${c}:${k}`, design, x: c * step, y: top + y + k * height, w: m.col, h });
+          tiles.push({ key: `${idOf(design)}:${c}:${k}`, design, x: c * step, y: top + y + k * height, w: m.col, h });
         }
       }
     }
@@ -70,7 +84,7 @@ function endless(designs: Piece[], m: Metrics): Layout {
   const find = (slug: string) => {
     const c = columns.findIndex((col) => col.items.some((i) => i.design.slug === slug));
     const item = columns[c]?.items.find((i) => i.design.slug === slug);
-    return item && { key: `${slug}:${c}:0`, design: item.design, x: c * step, y: shift(c) + item.y, w: m.col, h: item.h };
+    return item && { key: `${idOf(item.design)}:${c}:0`, design: item.design, x: c * step, y: shift(c) + item.y, w: m.col, h: item.h };
   };
 
   return { tilesIn, find, bounds: null };
@@ -84,7 +98,7 @@ function finite(designs: Piece[], m: Metrics, width: number): Layout {
   const columns = columnsOf(designs, count, m);
   const left = -(count * step - m.gapX) / 2;
   const tiles = columns.flatMap(({ items }, c) =>
-    items.map(({ design, y, h }) => ({ key: `${design.slug}:0:0`, design, x: left + c * step, y, w: m.col, h })),
+    items.map(({ design, y, h }) => ({ key: `${idOf(design)}:0:0`, design, x: left + c * step, y, w: m.col, h })),
   );
   const bounds = { x: left, y: 0, w: count * step - m.gapX, h: Math.max(0, ...columns.map((c) => c.height - m.gapY)) };
   return {

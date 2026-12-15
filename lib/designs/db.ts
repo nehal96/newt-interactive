@@ -12,6 +12,7 @@ export type DesignRow = {
   makers: Maker[];
   publication: string | null;
   issue: string | null;
+  series: string | null;
   year: number | null;
   circa: boolean;
   format: Format | null;
@@ -35,7 +36,7 @@ export type DesignRow = {
 };
 
 export const WRITABLE = [
-  "title", "makers", "publication", "issue", "year", "circa", "format", "subject", "description", "note", "tags", "credit", "source_url",
+  "title", "makers", "publication", "issue", "series", "year", "circa", "format", "subject", "description", "note", "tags", "credit", "source_url",
   "source_text",
 ] as const;
 export type Writable = Partial<Pick<DesignRow, (typeof WRITABLE)[number]>>;
@@ -54,6 +55,7 @@ create table if not exists designs (
   makers jsonb not null default '[]',
   publication text,
   issue text,
+  series text,
   year int,
   circa boolean not null default false,
   format text,
@@ -130,6 +132,7 @@ export const toDesign = (r: DesignRow): Design => ({
   makers: r.makers,
   publication: r.publication,
   issue: r.issue,
+  series: r.series,
   year: r.year,
   circa: r.circa,
   format: r.format,

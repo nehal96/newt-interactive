@@ -1,8 +1,8 @@
-import { type PointerEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { FiArrowUpRight, FiChevronDown, FiX } from "react-icons/fi";
 import { cn } from "@lib/utils";
-import { type Design, formatYear } from "@lib/designs/design";
+import { type Design, type Piece, formatYear, srcAt } from "@lib/designs/design";
 
 const OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 // The curve iOS sheets use.
@@ -19,6 +19,9 @@ type Props = {
   focus: boolean;
   onClose: () => void;
   onSearch: (q: string) => void;
+  /** The open piece's series, when it has one: its pieces in order, and where this one falls. */
+  series: { name: string; at: number; members: Piece[] } | null;
+  onPick: (piece: Piece) => void;
 };
 
 // Long enough for most descriptions whole; the rest fold here. Phones fold sooner, to keep the facts in view.
@@ -80,17 +83,10 @@ function Foldable({ children, credit }: { children: string; credit?: string }) {
   );
 }
 
-function Details({ design, onSearch }: { design: Design; onSearch: Props["onSearch"] }) {
-  const { makers, publication, issue, note, description, tags, palette, credit, sourceUrl, sourceText, format, subject } = design;
-  const year = formatYear(design);
-  const facts = [
-    // Apart, because a piece can be printed years after it was made.
-    ["Year", year],
-    ["Published in", [publication, issue].filter(Boolean).join(", ")],
-    ["Subject", subject !== design.title && subject],
-    ["Format", format && format[0].toUpperCase() + format.slice(1)],
-    ["Credit", credit],
-  ].filter(([, v]) => v);
+type HeadingProps = { design: Design } & Pick<Props, "onSearch">;
+
+function Heading({ design, onSearch }: HeadingProps) {
+  const { makers } = design;
   return (
     <div className="animate-in fade-in duration-300">
       <h2 className="pr-10 font-title text-2xl leading-tight text-ink-900 [text-wrap:balance]">{design.title}</h2>
@@ -106,6 +102,77 @@ function Details({ design, onSearch }: { design: Design; onSearch: Props["onSear
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+type StripProps = { series: NonNullable<Props["series"]> } & Pick<Props, "onPick">;
+
+/** Stays mounted while its series is open, so its scroll survives a pick. */
+function Strip({ series, onPick }: StripProps) {
+  const list = useRef<HTMLUListElement>(null);
+  const placed = useRef(false);
+  useLayoutEffect(() => {
+    const ul = list.current;
+    const li = ul?.children[series.at] as HTMLElement | undefined;
+    if (!ul || !li) return;
+    const pad = 6;
+    const x = li.getBoundingClientRect().left - ul.getBoundingClientRect().left + ul.scrollLeft;
+    const left = x - pad;
+    const right = x + li.offsetWidth + pad - ul.clientWidth;
+    const to = ul.scrollLeft > left ? left : ul.scrollLeft < right ? right : null;
+    if (to !== null) ul.scrollTo({ left: to, behavior: placed.current && !still() ? "smooth" : "auto" });
+    placed.current = true;
+  }, [series.at]);
+  return (
+    <ul ref={list} className="-mx-1.5 mt-3 flex gap-1.5 overflow-x-auto p-1.5" aria-label={`${series.name}, ${series.members.length} pieces`}>
+      {series.members.map((m, i) => (
+        <li key={m.slug} className="shrink-0">
+          <button
+            onClick={() => onPick(m)}
+            aria-current={i === series.at}
+            aria-label={m.title}
+            className={cn(
+              "block h-12 w-12 overflow-hidden rounded-md ring-offset-2 ring-offset-paper transition duration-150 ease-out active:scale-[.97]",
+              i === series.at ? "ring-2 ring-ink-900" : "opacity-80 hover:opacity-100",
+            )}
+            style={{ background: m.image.color }}
+          >
+            <img src={srcAt(m.image, m.image.widths[0])} alt="" draggable={false} className="h-full w-full object-cover" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+type DetailsProps = { design: Design } & Pick<Props, "onSearch" | "series">;
+
+function Details({ design, onSearch, series }: DetailsProps) {
+  const { makers, publication, issue, note, description, tags, palette, credit, sourceUrl, sourceText, format, subject } = design;
+  const year = formatYear(design);
+  const facts: [string, ReactNode][] = [
+    // Apart, because a piece can be printed years after it was made.
+    ["Year", year],
+    ["Published in", [publication, issue].filter(Boolean).join(", ")],
+    [
+      "Series",
+      series && (
+        <>
+          <button onClick={() => onSearch(series.name)} className="underline decoration-ink-300 underline-offset-4 hover:decoration-ink-900">
+            {series.name}
+          </button>
+          <span className="text-ink-500">, {series.at + 1} of {series.members.length}</span>
+        </>
+      ),
+    ],
+    ["Subject", subject !== design.title && subject],
+    ["Format", format && format[0].toUpperCase() + format.slice(1)],
+    ["Credit", credit],
+  ];
+  const shown = facts.filter(([, v]) => v);
+  return (
+    <div className="animate-in fade-in duration-300">
       {note && <p className="mt-5 font-body text-base leading-relaxed text-ink-900">{note}</p>}
       {/* Written for search, not reading: next to the source's text it is a second voice. Here it stands in for the picture. */}
       {description && <p className="sr-only">{description}</p>}
@@ -117,7 +184,7 @@ function Details({ design, onSearch }: { design: Design; onSearch: Props["onSear
         </blockquote>
       )}
       <dl className="mt-5 grid grid-cols-[5.75rem_minmax(0,1fr)] md:grid-cols-[6.25rem_minmax(0,1fr)] gap-y-1.5 border-t border-ink-200 pt-4 font-ui text-[0.8125rem] leading-5 md:gap-y-2 md:text-sm">
-        {facts.map(([label, value]) => (
+        {shown.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-ink-500">{label}</dt>
             <dd className="text-ink-800">{value}</dd>
@@ -160,7 +227,7 @@ function Details({ design, onSearch }: { design: Design; onSearch: Props["onSear
 }
 
 /** The words about a piece. The picture itself stays on the wall, so it is never shown twice. */
-export function Panel({ design, card, focus, onClose, onSearch }: Props) {
+export function Panel({ design, card, focus, onClose, onSearch, series, onPick }: Props) {
   // Outlives `design` by the length of the closing fade.
   const [shown, setShown] = useState(design);
   const wasOpen = useRef(false);
@@ -250,7 +317,9 @@ export function Panel({ design, card, focus, onClose, onSearch }: Props) {
         </button>
       </div>
       <div className="px-6 pb-6 md:pt-6">
-        <Details key={shown.slug} design={shown} onSearch={onSearch} />
+        <Heading key={`h:${shown.slug}`} design={shown} onSearch={onSearch} />
+        {series && <Strip key={series.name} series={series} onPick={onPick} />}
+        <Details key={`d:${shown.slug}`} design={shown} onSearch={onSearch} series={series} />
       </div>
     </aside>
   );

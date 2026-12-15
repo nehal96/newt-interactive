@@ -41,6 +41,7 @@ function read(form: HTMLFormElement): Writable {
     makers: textToMakers(String(data.get("makers") ?? "")),
     publication: text("publication"),
     issue: text("issue"),
+    series: text("series"),
     year: year ? Number(year) : null,
     circa: data.get("circa") === "on",
     format: text("format") as Format | null,
@@ -148,6 +149,9 @@ export function EditForm({ row, onSave, onRemove, onClose, position, onMove }: P
           </Field>
           <Field label="Issue">
             <input name="issue" defaultValue={row.issue ?? ""} className={INPUT} />
+          </Field>
+          <Field label="Series, the same on every piece in it" wide>
+            <input name="series" defaultValue={row.series ?? ""} className={INPUT} />
           </Field>
           <div>
             <Field label="Year">
