@@ -41,6 +41,17 @@ async function api<T>(key: string, method: string, body?: unknown, path = ""): P
   return json;
 }
 
+// A description is the last thing filled in, so its absence means nobody has looked the piece up yet.
+const isReady = (r: DesignRow) => Boolean(r.title && r.description);
+
+/** The piece to the right in the same group, or the first one after the last. */
+function nextToApprove(inbox: DesignRow[], id: string) {
+  const row = inbox.find((r) => r.id === id);
+  const group = inbox.filter((r) => row && isReady(r) === isReady(row));
+  const next = group[(group.findIndex((r) => r.id === id) + 1) % group.length];
+  return next?.id === id ? undefined : next?.id;
+}
+
 function Thumb({ row, active, onClick }: { row: DesignRow; active: boolean; onClick: () => void }) {
   return (
     <li>
@@ -150,8 +161,21 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
     return () => window.removeEventListener("paste", paste);
   }, [addFiles]);
 
+  // Each piece gets a fresh form, so focus has to be handed to the same button in the new one.
+  const settle = (button: string) =>
+    requestAnimationFrame(() => {
+      if (document.activeElement?.matches("input, textarea, select")) return;
+      form.current?.scrollIntoView({ block: "start" });
+      form.current?.querySelector<HTMLElement>(`[value=${button}]`)?.focus({ preventScroll: true });
+    });
+
   const save: Save = async (id, body) => {
+    const next = body.status === "wall" ? nextToApprove(lists.inbox, id) : undefined;
     const row = await api<DesignRow>(secret, "PATCH", { id, ...body });
+    if (body.status === "wall") {
+      setSelected((now) => (now === id ? next : now));
+      if (next) settle("place");
+    }
     await load();
     return row;
   };
@@ -175,9 +199,14 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
   if (!lists || !tab) return error ? <p className="mt-8 font-ui text-sm text-red-700">{error}</p> : null;
 
   const current = [...lists.inbox, ...lists.wall].find((r) => r.id === selected);
-  // A description is the last thing filled in, so its absence means nobody has looked the piece up yet.
-  const ready = lists.inbox.filter((r) => r.title && r.description);
-  const waiting = lists.inbox.filter((r) => !ready.includes(r));
+  const ready = lists.inbox.filter(isReady);
+  const waiting = lists.inbox.filter((r) => !isReady(r));
+  const shown = tab === "wall" ? lists.wall : [...ready, ...waiting];
+  const at = shown.findIndex((r) => r.id === selected);
+  const move = (step: 1 | -1, button: string) => {
+    setSelected(shown[(at + step + shown.length) % shown.length].id);
+    settle(button);
+  };
   const count: Record<Tab, number> = { finds: lists.finds.length, inbox: lists.inbox.length + lists.wanted.length, wall: lists.wall.length };
 
   return (
@@ -259,7 +288,7 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
       </div>
 
       <div ref={form} className="scroll-mt-20">
-        {current && <EditForm key={current.id} row={current} onSave={save} onRemove={remove} onClose={() => setSelected(undefined)} />}
+        {current && <EditForm key={current.id} row={current} onSave={save} onRemove={remove} onClose={() => setSelected(undefined)} position={at < 0 ? undefined : { at, of: shown.length }} onMove={move} />}
       </div>
 
       {tab === "inbox" && (
