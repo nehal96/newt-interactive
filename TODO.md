@@ -58,6 +58,8 @@ In the order they come due. The count that matters is pieces on the wall; it was
 
 **Around 150 pieces, from several makers: "more like this".** Image embeddings, stored with each piece, giving related works in the card and search for things nobody described. With fewer pieces, or one maker, the nearest neighbours are obvious and it adds nothing. It should light up pieces on the wall, never replace it.
 
+**Around 2,700 pieces: R2 starts to cost.** The free 10 GB holds about that many at 3.7 MB a piece, and `npm run designs -- usage` counts it. Past it, about $0.0185 a GB a month; full-size originals are three quarters of the weight and are only opened from the inbox, so moving them to Infrequent Access storage is the lever if it matters.
+
 **Around 1,000 pieces: stop fetching every record.** The wall ships a slim list and fetches the details behind it, which measured 37 kB and 284 kB compressed at 1,000. The details are what will hurt first: fetch a card's text when it opens, and give search its own smaller file.
 
 Files: [lib/designs/images.ts](lib/designs/images.ts), [lib/designs/search.ts](lib/designs/search.ts), [lib/designs/design.ts](lib/designs/design.ts), [pages/design-in-biology/\[\[...slug\]\].page.tsx](pages/design-in-biology/[[...slug]].page.tsx)

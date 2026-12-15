@@ -9,7 +9,7 @@ import { FIELDS } from "@lib/designs/schema";
 
 export const config = { maxDuration: 60 };
 
-const ADD = z.union([z.object({ upload: z.string().url() }), z.object({ imageUrl: z.string().url() })]);
+const ADD = z.union([z.object({ upload: z.string().min(1) }), z.object({ imageUrl: z.string().url() })]);
 const EDIT = z.object({ id: z.string(), fields: FIELDS.optional(), status: z.enum(["inbox", "wall"]).optional() });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

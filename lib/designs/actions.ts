@@ -2,19 +2,20 @@
 import { slugify } from "@lib/utils";
 import { WALL_PATH } from "./design";
 import { type DesignRow, type Writable, deleteDesign, getDesign, insertDesign, placeDesign, unplaceDesign, updateDesign } from "./db";
-import { UPLOAD_PREFIX, download, newId, removeImages, storeImage } from "./images";
+import { MAX_UPLOAD_BYTES, UPLOAD_PREFIX, download, newId, removeImages, storeImage } from "./images";
+import { getObject, headObject } from "./storage";
 
 // Segments under WALL_PATH that are pages, not pieces.
 const RESERVED = new Set(["inbox"]);
 
-/** A file the upload page has just put in our own Blob store. */
-export async function addUpload(blobUrl: string) {
-  const url = new URL(blobUrl);
-  if (!url.hostname.endsWith(".public.blob.vercel-storage.com") || !url.pathname.startsWith(`/${UPLOAD_PREFIX}`)) {
-    throw new Error("Not an upload.");
-  }
+/** A file the upload page has just put in the bucket, by its key. */
+export async function addUpload(key: string) {
+  if (!key.startsWith(UPLOAD_PREFIX) || key.includes("..")) throw new Error("Not an upload.");
+  const found = await headObject(key);
+  if (!found) throw new Error("The upload didn't arrive. Try again.");
+  if (found.size > MAX_UPLOAD_BYTES) throw new Error("That file is over 50 MB.");
   const id = newId();
-  return insertDesign(id, await storeImage(id, await download(blobUrl), blobUrl));
+  return insertDesign(id, await storeImage(id, await getObject(key), key));
 }
 
 export async function addFromUrl(imageUrl: string, fields: Writable = {}) {

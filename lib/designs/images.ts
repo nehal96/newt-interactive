@@ -1,13 +1,12 @@
 // Originals, resized copies and palettes for Design in Biology. Server-only.
 import crypto from "node:crypto";
 import sharp from "sharp";
-import { del, put } from "@vercel/blob";
 import type { DesignRow, StoredImage } from "./db";
+import { deleteObjects, getObject, keyOf, putObject } from "./storage";
 
 // 480 is what a wall tile needs on almost every phone and laptop, so it carries most of the page's weight.
 const WIDTHS = [320, 480, 640, 1280, 2048];
 const QUALITY = (width: number) => (width <= 480 ? 74 : 82);
-const YEAR = 60 * 60 * 24 * 365;
 const MIN_SIDE = 200;
 const KEEP_AS_IS_BYTES = 12 * 1024 * 1024;
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128 Safari/537.36";
@@ -80,19 +79,23 @@ async function toKeep(original: Buffer) {
   return sharp(original).rotate().flatten({ background: "#fff" }).toColourspace("srgb").jpeg({ quality: 92, chromaSubsampling: "4:4:4", mozjpeg: true }).toBuffer();
 }
 
-export async function storeImage(id: string, original: Buffer, originalUrl?: string): Promise<StoredImage> {
+/**
+ * Stores the original and every size, and returns keys, not URLs. Pass `uploadedKey` when the file is already in the
+ * bucket under `designs/originals/`, which is where the upload page sends it.
+ */
+export async function storeImage(id: string, original: Buffer, uploadedKey?: string): Promise<StoredImage> {
   const r = await renditions(original);
   const hash = crypto.createHash("sha1").update(original).digest("hex").slice(0, 8);
-  const options = { access: "public", addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: YEAR } as const;
-  const kept = originalUrl ? original : await toKeep(original);
+  const kept = uploadedKey ? original : await toKeep(original);
   const { format } = await sharp(kept).metadata();
-  const [master, ...sized] = await Promise.all([
-    originalUrl ? { url: originalUrl } : put(`${UPLOAD_PREFIX}${id}-${hash}.${format}`, kept, { ...options, contentType: `image/${format === "heif" ? "avif" : format}` }),
-    ...r.files.map((f) => put(`designs/${id}-${hash}-${f.w}.webp`, f.buf, { ...options, contentType: "image/webp" })),
+  const base = `designs/${id}-${hash}`;
+  const [originalKey] = await Promise.all([
+    uploadedKey ?? putObject(`${UPLOAD_PREFIX}${id}-${hash}.${format}`, kept, `image/${format === "heif" ? "avif" : format}`),
+    ...r.files.map((f) => putObject(`${base}-${f.w}.webp`, f.buf, "image/webp")),
   ]);
   return {
-    original_url: master.url,
-    image_base: sized[0].url.replace(/-\d+\.webp$/, ""),
+    original_url: originalKey,
+    image_base: base,
     image_widths: r.widths,
     image_width: r.width,
     image_height: r.height,
@@ -101,11 +104,17 @@ export async function storeImage(id: string, original: Buffer, originalUrl?: str
   };
 }
 
-export const removeImages = (row: DesignRow) => del([row.original_url, ...row.image_widths.map((w) => `${row.image_base}-${w}.webp`)]);
+export const removeImages = (row: DesignRow) => deleteObjects([row.original_url, ...row.image_widths.map((w) => `${row.image_base}-${w}.webp`)]);
+
+/** Reads a stored file straight from the bucket, so it works before the images domain is live. */
+export async function readStored(value: string) {
+  const key = keyOf(value);
+  return key === null ? download(value) : getObject(key);
+}
 
 /** A JPEG big enough for the model to read the type on it. */
 export async function preview(row: DesignRow) {
   const w = row.image_widths.find((x) => x >= 1280) ?? row.image_widths[row.image_widths.length - 1];
-  const buf = await download(`${row.image_base}-${w}.webp`);
+  const buf = await readStored(`${row.image_base}-${w}.webp`);
   return (await sharp(buf).resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer()).toString("base64");
 }

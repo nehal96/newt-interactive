@@ -1,6 +1,7 @@
 // Design in Biology storage: one `designs` table in the same Neon database as the library. Server-only.
 import { neon } from "@neondatabase/serverless";
 import type { Design, Format, Maker } from "./design";
+import { publicUrl } from "./storage";
 
 export type DesignRow = {
   id: string;
@@ -76,10 +77,13 @@ create table if not exists designs (
   check (status = 'inbox' or (slug is not null and title is not null))
 )`;
 
+// Image columns hold bucket keys; everything reading a row gets URLs. keyOf() in storage.ts maps them back.
+const withUrls = (r: DesignRow): DesignRow => ({ ...r, original_url: publicUrl(r.original_url), image_base: publicUrl(r.image_base) });
+
 async function query(text: string, params: unknown[] = []) {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  return (await neon(url).query(text, params)) as DesignRow[];
+  return ((await neon(url).query(text, params)) as DesignRow[]).map(withUrls);
 }
 
 // makers is jsonb, and the driver would otherwise send the array as a Postgres array.

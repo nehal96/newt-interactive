@@ -1,7 +1,6 @@
 import { Children, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
-import { upload } from "@vercel/blob/client";
 import { SeoHead } from "@ui/article";
 import { PageShell } from "@ui/layout";
 import { SITE_URL } from "@lib/links";
@@ -136,14 +135,10 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
       for (const file of files) {
         if (!file.type.startsWith("image/")) continue;
         add(file.name, async () => {
-          const blob = await upload(`designs/originals/${file.name}`, file, {
-            access: "public",
-            handleUploadUrl: "/api/designs/upload",
-            // Not clientPayload: that can be copied into the token sent to Vercel.
-            headers: { "x-design-key": secret },
-            contentType: file.type,
-          });
-          await api(secret, "POST", { upload: blob.url });
+          const { key, url } = await api<{ key: string; url: string }>(secret, "POST", { name: file.name, type: file.type, size: file.size }, "/upload");
+          const put = await fetch(url, { method: "PUT", body: file, headers: { "content-type": file.type } });
+          if (!put.ok) throw new Error(`The bucket refused the file (${put.status}).`);
+          await api(secret, "POST", { upload: key });
         });
       }
     },

@@ -236,8 +236,10 @@ the maps run at different scales and the chapter zoom depends on that ratio.
 
 An unlisted, endless wall of modern design in biology: covers, diagrams,
 renderings, posters. **Its data is not in the repo either.** Rows live in a
-`designs` table beside `books`; originals and resized WebPs are in the same
-public Blob store. One optional catch-all page serves the wall and every
+`designs` table beside `books`. Originals and resized WebPs are in a Cloudflare
+R2 bucket served at `IMAGES_URL` (`lib/designs/storage.ts`; setup in
+`docs/design-wall/cloudflare.md`). The library's covers stay in Vercel Blob.
+One optional catch-all page serves the wall and every
 `/design-in-biology/<slug>`, so opening a piece is a shallow route change and
 the canvas never remounts. Don't split it into two routes.
 
@@ -264,7 +266,11 @@ secret and sends it as a header, never in a URL or an upload's `clientPayload`.
 - Filtered results ripple up in place. Don't send tiles travelling between the
   wall and the results: where a tile sat on the wall is arbitrary, so the
   direction reads as noise. Typing animates only the first letter.
-- Tiles load the Blob WebPs directly, not through `next/image`: zoom changes the
+- **The database stores bucket keys, never URLs.** Rows are turned into URLs as
+  they are read, so the images domain is the one setting `IMAGES_URL`, and the
+  details cache's version hash changes with it. Rows from before R2 hold full
+  Vercel Blob URLs, which still resolve and delete.
+- Tiles load the WebPs directly, not through `next/image`: zoom changes the
   width wanted, and each new width would be a billed transformation.
 - **The page ships only `Piece`s**, what it takes to draw and place a tile. Full
   records come from `/api/designs/details?v=<version>` once the wall is up, cached
