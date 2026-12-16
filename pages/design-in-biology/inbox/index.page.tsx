@@ -9,8 +9,8 @@ import type { DesignRow } from "@lib/designs/db";
 import { WALL_PATH } from "@lib/designs/design";
 import type { Decision, Find } from "@lib/designs/finds";
 import { Latin } from "../Latin";
-import { EditForm, type Save } from "./EditForm";
 import { Finds } from "./Finds";
+import { Review, type Save } from "./Review";
 
 const metadata = {
   title: "Design inbox",
@@ -80,7 +80,7 @@ function Group({ title, note, empty, show, children }: { title: string; note?: s
       {Children.count(children) === 0 ? (
         <p className="mt-4 font-ui text-sm text-ink-500">{empty}</p>
       ) : (
-        <ul className="mt-6 grid grid-cols-3 items-end gap-x-4 gap-y-6 sm:grid-cols-5">{children}</ul>
+        <ul className="mt-6 grid grid-cols-3 items-end gap-x-4 gap-y-6 sm:grid-cols-5 lg:grid-cols-7">{children}</ul>
       )}
     </section>
   );
@@ -189,7 +189,7 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
 
   const pick = (id: string) => {
     setSelected(id);
-    requestAnimationFrame(() => form.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+    requestAnimationFrame(() => form.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
 
   if (!lists || !tab) return error ? <p className="mt-8 font-ui text-sm text-red-700">{error}</p> : null;
@@ -283,8 +283,19 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
         {error && <p className="text-red-700">{error}</p>}
       </div>
 
-      <div ref={form} className="scroll-mt-20">
-        {current && <EditForm key={current.id} row={current} onSave={save} onRemove={remove} onClose={() => setSelected(undefined)} position={at < 0 ? undefined : { at, of: shown.length }} onMove={move} />}
+      <div ref={form} className="-scroll-mt-4 mt-2">
+        {current && (
+          <Review
+            key={current.id}
+            row={current}
+            next={shown[(at + 1) % shown.length]}
+            onSave={save}
+            onRemove={remove}
+            onClose={() => setSelected(undefined)}
+            position={at < 0 ? undefined : { at, of: shown.length }}
+            onMove={move}
+          />
+        )}
       </div>
 
       {tab === "inbox" && (
@@ -341,7 +352,7 @@ export default function Inbox() {
         <meta name="robots" content="noindex" />
       </Head>
       <PageShell>
-        <div className="mx-auto w-full max-w-4xl px-5 pb-24 pt-8 sm:pt-12">
+        <div className="mx-auto w-full max-w-6xl px-5 pb-24 pt-8 sm:pt-12">
           <h1 className={secret ? "sr-only" : "font-title text-4xl text-ink-900"}>Design inbox</h1>
           {secret && <Desk secret={secret} onWrongKey={onWrongKey} />}
           {secret === null && (

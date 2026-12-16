@@ -290,6 +290,9 @@ A piece's `sourceText` is the source page's own words and is always shown with
 its credit. `description` is ours and says what the piece looks like: search and
 screen readers use it, and the card never prints it.
 
+`Card.tsx` prints a piece's words for both the wall's card and the inbox, so what
+gets approved is what goes up. Change it there, not in either one.
+
 A competition's entries go in `competition` and `award`, not `series`: a series
 is stacked into a few tiles. `details` holds label and value pairs for facts only
 some pieces have (Technique, Medium); don't add a column for one of those.

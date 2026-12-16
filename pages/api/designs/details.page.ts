@@ -1,6 +1,7 @@
 // Everything a card and the search need, which the wall fetches once it is up.
 import type { NextApiRequest, NextApiResponse } from "next";
-import { toDesign, wallDesigns } from "@lib/designs/db";
+import { wallDesigns } from "@lib/designs/db";
+import { toDesign } from "@lib/designs/design";
 import { versionOf } from "@lib/designs/version";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

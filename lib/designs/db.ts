@@ -1,6 +1,6 @@
 // Design in Biology storage: one `designs` table in the same Neon database as the library. Server-only.
 import { neon } from "@neondatabase/serverless";
-import type { Design, Detail, Format, Maker } from "./design";
+import type { Detail, Format, Maker } from "./design";
 import { publicUrl } from "./storage";
 
 export type DesignRow = {
@@ -134,28 +134,3 @@ export const unplaceDesign = async (id: string) =>
   (await query("update designs set status = 'inbox', placed_at = null, updated_at = now() where id = $1 returning *", [id]))[0];
 
 export const deleteDesign = async (id: string) => (await query("delete from designs where id = $1 returning *", [id]))[0];
-
-export const toDesign = (r: DesignRow): Design => ({
-  slug: r.slug!,
-  title: r.title!,
-  makers: r.makers,
-  publication: r.publication,
-  issue: r.issue,
-  series: r.series,
-  competition: r.competition,
-  award: r.award,
-  year: r.year,
-  circa: r.circa,
-  format: r.format,
-  subject: r.subject,
-  description: r.description,
-  note: r.note,
-  tags: r.tags,
-  details: r.details,
-  latin: r.latin,
-  credit: r.credit,
-  sourceUrl: r.source_url,
-  sourceText: r.source_text,
-  palette: r.palette,
-  image: { base: r.image_base, widths: r.image_widths, width: r.image_width, height: r.image_height, color: r.color },
-});

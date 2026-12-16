@@ -1,5 +1,7 @@
 // Design in Biology: the vocabulary, and the shape a piece has in the browser.
 
+import type { DesignRow } from "./db";
+
 export const WALL_PATH = "/design-in-biology";
 
 export const FORMATS = ["cover", "spread", "diagram", "illustration", "rendering", "poster", "chart", "book", "photograph", "object"] as const;
@@ -44,6 +46,31 @@ export type Design = {
   palette: string[];
   image: DesignImage;
 };
+
+export const toDesign = (r: DesignRow): Design => ({
+  slug: r.slug!,
+  title: r.title!,
+  makers: r.makers,
+  publication: r.publication,
+  issue: r.issue,
+  series: r.series,
+  competition: r.competition,
+  award: r.award,
+  year: r.year,
+  circa: r.circa,
+  format: r.format,
+  subject: r.subject,
+  description: r.description,
+  note: r.note,
+  tags: r.tags,
+  details: r.details,
+  latin: r.latin,
+  credit: r.credit,
+  sourceUrl: r.source_url,
+  sourceText: r.source_text,
+  palette: r.palette,
+  image: { base: r.image_base, widths: r.image_widths, width: r.image_width, height: r.image_height, color: r.color },
+});
 
 /** What the wall needs to draw a piece and place it. The rest of the record follows separately. */
 export type Piece = Pick<Design, "slug" | "title" | "year" | "circa" | "image" | "subject" | "series"> & {
