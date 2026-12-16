@@ -105,6 +105,9 @@ the wall over and checks it.
 
 ### 7. Turn DNSSEC back on
 
+Wait 48 hours after switching nameservers. Until then some DNS services still ask
+the old ones, whose unsigned answers fail once the DS record exists.
+
 Cloudflare → newtinteractive.com → DNS → Settings → Enable DNSSEC. It shows a
 DS record; Squarespace → DNSSEC → add it.
 
