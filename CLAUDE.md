@@ -294,7 +294,10 @@ screen readers use it, and the card never prints it.
 gets approved is what goes up. Change it there, not in either one.
 
 A competition's entries go in `competition` and `award`, not `series`: a series
-is stacked into a few tiles. `details` holds label and value pairs for facts only
+is stacked into a few tiles. A series made only of covers isn't stacked: each has
+its own tile, in issue order in the card. Picking another from the card swaps the
+two covers' places, so it opens where the reader is and none is on the wall
+twice. `details` holds label and value pairs for facts only
 some pieces have (Technique, Medium); don't add a column for one of those.
 `latin` lists the species and genus names in a piece's words, and `Latin.tsx` sets
 them in italics. The words stay plain text: titles also become URLs and alt text.

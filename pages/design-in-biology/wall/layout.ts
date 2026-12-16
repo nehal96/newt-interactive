@@ -30,7 +30,7 @@ const LOOK_AHEAD = 12;
 function columnsOf(designs: Piece[], count: number, { col, gapY }: Metrics, mix = false): Column[] {
   const heightOf = (d: Piece) => (col * d.image.height) / d.image.width;
   // Columns are planned with a stack's first piece, so bringing another to the front moves only what is below it.
-  const stand = (d: Piece) => d.members?.[0] ?? d;
+  const stand = (d: Piece) => d.stand ?? d;
   const plan = Array.from({ length: count }, () => ({ designs: [] as Piece[], height: 0 }));
   const queue = [...designs];
   while (queue.length) {

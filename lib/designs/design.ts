@@ -78,8 +78,13 @@ export type Piece = Pick<Design, "slug" | "title" | "year" | "circa" | "image" |
   ground: ColorName | null;
   /** Only those in the title. Absent when there are none. */
   latin?: string[];
-  /** Set when a tile is a stack of its series: which stack, and the whole series in order, which any stack can show. */
+  /** On a cover in a series: which issue it is. Such a series goes in issue order and keeps every cover on the wall. */
+  issue?: string;
+  /** Set when a tile can show any piece of its series: which tile of the series it is. */
   stack?: string;
+  /** The piece such a tile starts out with, which the wall is planned around. */
+  stand?: Piece;
+  /** Set when that tile is a stack: the size of the series, and the whole of it in order. */
   count?: number;
   members?: Piece[];
 };
@@ -97,6 +102,8 @@ export const toPiece = (d: Design): Piece => ({
   maker: d.makers[0]?.name ?? d.publication ?? "",
   ground: d.palette[0] ? colorName(d.palette[0]) : null,
   ...(latinIn(d).length ? { latin: latinIn(d) } : {}),
+  // A magazine's covers were each made to stand alone.
+  ...(d.series && d.format === "cover" ? { issue: d.issue ?? d.title } : {}),
 });
 
 /** A record with only what the wall knows, for a card opened before the rest has arrived. */

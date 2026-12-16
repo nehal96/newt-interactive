@@ -93,19 +93,21 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
   // The piece last opened in each series stays in front of its stack for the rest of the visit. It takes the front as
   // soon as it opens, so the wall reshapes around it in the same render the camera moves to it.
   const [fronts, setFronts] = useState<ReadonlyMap<string, Piece>>(new Map());
-  // The stack the open piece is in, also when it was opened from a link: picking another piece of its series changes
-  // that stack, not another.
-  const [openStack, setOpenStack] = useState<string | null>(null);
+  // The tile a piece is to open in, also when it was opened from a link: picking another piece of its series changes
+  // that tile, not another. It names the piece because the URL, and so `selected`, catches up a render later, and until
+  // then the tile must not take the piece that is being left.
+  const [opening, setOpening] = useState<{ slug: string; stack: string } | null>(null);
   const { fronts: front, stack: holder } = useMemo(
-    () => (selected ? bringToFront(selected, members, fronts, openStack) : { fronts, stack: null }),
-    [fronts, selected, members, openStack],
+    () => (selected ? bringToFront(selected, members, fronts, opening?.slug === selected.slug ? opening.stack : null) : { fronts, stack: null }),
+    [fronts, selected, members, opening],
   );
   useEffect(() => {
     if (front !== fronts) setFronts(front);
   }, [front, fronts]);
+  const held = selected?.slug;
   useEffect(() => {
-    if (holder) setOpenStack(holder);
-  }, [holder]);
+    if (holder && held) setOpening({ slug: held, stack: holder });
+  }, [holder, held]);
   const onWall = useMemo(() => arrange(pieces, members, front), [pieces, members, front]);
 
   const index = useMemo(() => designs && buildIndex(designs), [designs]);
@@ -174,7 +176,7 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
   const open = useCallback(
     (d: Piece, keyboard: boolean) => {
       clearTimeout(settle.current);
-      if (d.stack) setOpenStack(d.stack);
+      setOpening((o) => (d.stack ? { slug: d.slug, stack: d.stack } : o && { ...o, slug: d.slug }));
       setByKeyboard(keyboard);
       // Moving between pieces replaces, so Back always returns to the wall.
       go(urlFor(d.slug, filters), slug ? "replace" : "push");
