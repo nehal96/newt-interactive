@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
-import { FiArrowUpRight, FiCheck, FiX } from "react-icons/fi";
+import { FiArrowUpRight, FiCheck, FiMaximize2, FiX } from "react-icons/fi";
 import { cn } from "@lib/utils";
 import type { Decision, Find } from "@lib/designs/finds";
+import { Expanded } from "./Expanded";
 
 // Below this an opened piece looks soft on a laptop screen.
 const SOFT_BELOW = 900;
 
 type Props = { finds: Find[]; onDecide: (ids: string[], decision: Decision) => Promise<void> };
 
-function Tile({ find, picked, onToggle, onRemove }: { find: Find; picked: boolean; onToggle: () => void; onRemove: () => void }) {
+type TileProps = { find: Find; picked: boolean; onToggle: () => void; onExpand: () => void; onRemove: () => void };
+
+function Tile({ find, picked, onToggle, onExpand, onRemove }: TileProps) {
   const small = find.width && find.height ? Math.max(find.width, find.height) < SOFT_BELOW : false;
   return (
     <li className="group relative [container-type:inline-size]">
@@ -45,6 +48,15 @@ function Tile({ find, picked, onToggle, onRemove }: { find: Find; picked: boolea
       >
         <FiX aria-hidden size={14} />
       </button>
+      <button
+        onClick={onExpand}
+        data-expand={find.id}
+        aria-label={`Expand ${find.title}`}
+        title="Expand"
+        className="absolute right-1.5 top-[calc(100cqw-2.375rem)] grid h-8 w-8 scroll-my-24 place-items-center rounded-full bg-paper text-ink-700 shadow-[0_0_0_1px_rgba(26,24,37,.1)] transition duration-150 ease-out hover:text-ink-900 active:scale-95"
+      >
+        <FiMaximize2 aria-hidden size={14} />
+      </button>
       {find.source_url && (
         <a
           href={find.source_url}
@@ -68,6 +80,8 @@ export function Finds({ finds, onDecide }: Props) {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [removed, setRemoved] = useState<string[]>([]);
+  const [expanded, setExpanded] = useState<string>();
+  const open = finds.find((f) => f.id === expanded);
   const batches = [...new Set(finds.map((f) => f.batch))];
 
   const toggle = (id: string) =>
@@ -114,12 +128,21 @@ export function Finds({ finds, onDecide }: Props) {
             </h2>
             <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 xs:grid-cols-3 md:grid-cols-5">
               {inBatch.map((f) => (
-                <Tile key={f.id} find={f} picked={picked.has(f.id)} onToggle={() => toggle(f.id)} onRemove={() => remove([f.id])} />
+                <Tile key={f.id} find={f} picked={picked.has(f.id)} onToggle={() => toggle(f.id)} onExpand={() => setExpanded(f.id)} onRemove={() => remove([f.id])} />
               ))}
             </ul>
           </section>
         );
       })}
+
+      <Expanded
+        finds={finds.filter((f) => f.batch === open?.batch)}
+        id={expanded}
+        picked={expanded !== undefined && picked.has(expanded)}
+        onPick={() => expanded && toggle(expanded)}
+        onMove={setExpanded}
+        onClose={() => setExpanded(undefined)}
+      />
 
       {(picked.size > 0 || removed.length > 0) && (
         <div className="sticky bottom-4 z-20 mt-8 flex justify-center">
