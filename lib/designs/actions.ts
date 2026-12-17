@@ -36,10 +36,11 @@ export async function place(id: string) {
   return placeDesign(row.id, row.slug ?? (await freeSlug(row)));
 }
 
-export async function takeDown(id: string) {
+/** Off the wall, or between the inbox and what is set aside. */
+export async function takeDown(id: string, to: "inbox" | "later" = "inbox") {
   const row = await getDesign(id);
   if (!row) throw new Error(`No design "${id}".`);
-  return unplaceDesign(row.id);
+  return unplaceDesign(row.id, to);
 }
 
 export async function edit(id: string, fields: Writable) {

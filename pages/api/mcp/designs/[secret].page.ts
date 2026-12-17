@@ -4,7 +4,7 @@ import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 import { addFromUrl, edit, place, refresh, remove, takeDown } from "@lib/designs/actions";
 import { isOwner } from "@lib/designs/auth";
-import { type DesignRow, getDesign, inboxDesigns, wallDesigns } from "@lib/designs/db";
+import { type DesignRow, getDesign, inboxDesigns, laterDesigns, wallDesigns } from "@lib/designs/db";
 import { WALL_PATH, toDesign } from "@lib/designs/design";
 import { FIND, addFinds, closeFind, getFind, listFinds } from "@lib/designs/finds";
 import { preview } from "@lib/designs/images";
@@ -23,7 +23,7 @@ When Nehal asks you to look for images, don't research or download them yet:
 2. Nehal picks on the Finds page. list_picks returns what was picked.
 3. For each pick, work out the record as below, then add_from_url with its find_id. Do nothing for images that weren't picked.
 
-The inbox holds pieces Nehal wants, whether picked or uploaded. To catalogue one:
+The inbox holds pieces Nehal wants, whether picked or uploaded. A piece with status "later" is one Nehal has set aside to decide on; leave it there. To catalogue one:
 1. list_inbox, then view_design to see the piece. Read every word printed on it: masthead, date, issue number, signature, credit.
 2. Find the rest by searching the web: who made it and in what role, where it ran, the year. Prefer the publisher, the artist's own site or an archive to a blog or Pinterest.
 3. update_design with what you found.
@@ -96,7 +96,7 @@ function server(revalidate: (path: string) => Promise<unknown>) {
           "list_tags",
           { title: "List tags and detail labels", description: "Every tag and detail label in use, with how many pieces carry it.", inputSchema: z.object({}), annotations: { readOnlyHint: true } },
           async () => {
-            const rows = [...(await wallDesigns()), ...(await inboxDesigns())];
+            const rows = [...(await wallDesigns()), ...(await inboxDesigns()), ...(await laterDesigns())];
             const tally = (names: string[]) => {
               const counts = new Map<string, number>();
               for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1);

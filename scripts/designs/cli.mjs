@@ -165,7 +165,7 @@ const COMMANDS = {
     const db = await lib("db");
     const { storeImage, storeMotion, download, newId, readStored } = await lib("images");
     const items = JSON.parse(fs.readFileSync(batch, "utf8"));
-    const have = new Set([...(await db.inboxDesigns()), ...(await db.wallDesigns())].map((r) => r.title));
+    const have = new Set([...(await db.inboxDesigns()), ...(await db.laterDesigns()), ...(await db.wallDesigns())].map((r) => r.title));
     for (const { file, url, motion, ...fields } of items) {
       const parsed = FIELDS.parse({ tags: [], ...fields });
       const from = file ? path.resolve(path.dirname(batch), file) : url;
@@ -198,13 +198,14 @@ const COMMANDS = {
     const objects = await listObjects();
     const bytes = objects.reduce((s, o) => s + o.size, 0);
     const originals = objects.filter((o) => o.key.startsWith("designs/originals/")).reduce((s, o) => s + o.size, 0);
-    const [{ wall, inbox, legacy }] = await sql()`
+    const [{ wall, inbox, later, legacy }] = await sql()`
       select count(*) filter (where status = 'wall') as wall, count(*) filter (where status = 'inbox') as inbox,
+             count(*) filter (where status = 'later') as later,
              count(*) filter (where image_base like 'http%') as legacy from designs`;
-    const pieces = Number(wall) + Number(inbox) - Number(legacy);
+    const pieces = Number(wall) + Number(inbox) + Number(later) - Number(legacy);
     const each = pieces ? bytes / pieces : 3.7e6;
     console.log(`R2: ${objects.length} files, ${mb(bytes)} (originals ${mb(originals)}) of ${mb(FREE_BYTES)} free`);
-    console.log(`Pieces: ${wall} on the wall, ${inbox} in the inbox${Number(legacy) ? `, ${legacy} still in Vercel Blob` : ""}`);
+    console.log(`Pieces: ${wall} on the wall, ${inbox} in the inbox, ${later} to decide later${Number(legacy) ? `, ${legacy} still in Vercel Blob` : ""}`);
     console.log(`About ${mb(each)} a piece: room for ~${Math.max(0, Math.floor((FREE_BYTES - bytes) / each))} more before R2 costs anything`);
     if (bytes > FREE_BYTES) console.log(`Over the free 10 GB: about $${(((bytes - FREE_BYTES) / 1e9) * 0.0185).toFixed(2)} a month`);
   },

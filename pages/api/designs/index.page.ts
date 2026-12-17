@@ -3,14 +3,14 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { z } from "zod";
 import { addFromUrl, addUpload, edit, place, refresh, remove, takeDown } from "@lib/designs/actions";
 import { isOwner } from "@lib/designs/auth";
-import { type DesignRow, inboxDesigns, wallDesigns } from "@lib/designs/db";
+import { type DesignRow, inboxDesigns, laterDesigns, wallDesigns } from "@lib/designs/db";
 import { listFinds } from "@lib/designs/finds";
 import { FIELDS } from "@lib/designs/schema";
 
 export const config = { maxDuration: 60 };
 
 const ADD = z.union([z.object({ upload: z.string().min(1) }), z.object({ imageUrl: z.string().url() })]);
-const EDIT = z.object({ id: z.string(), fields: FIELDS.optional(), status: z.enum(["inbox", "wall"]).optional() });
+const EDIT = z.object({ id: z.string(), fields: FIELDS.optional(), status: z.enum(["inbox", "later", "wall"]).optional() });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!isOwner(req.headers["x-design-key"])) return res.status(401).json({ error: "Wrong key." });
@@ -18,8 +18,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     switch (req.method) {
       case "GET": {
-        const [finds, wanted, inbox, wall] = await Promise.all([listFinds("new"), listFinds("wanted"), inboxDesigns(), wallDesigns()]);
-        return res.json({ finds, wanted, inbox, wall: wall.reverse() });
+        const [finds, wanted, inbox, later, wall] = await Promise.all([listFinds("new"), listFinds("wanted"), inboxDesigns(), laterDesigns(), wallDesigns()]);
+        return res.json({ finds, wanted, inbox, later, wall: wall.reverse() });
       }
       case "POST": {
         const body = ADD.parse(req.body);
@@ -28,7 +28,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       case "PATCH": {
         const { id, fields, status } = EDIT.parse(req.body);
         let row = fields ? await edit(id, fields) : undefined;
-        if (status) row = await (status === "wall" ? place(id) : takeDown(id));
+        if (status) row = await (status === "wall" ? place(id) : takeDown(id, status));
         if (row?.slug) await changed(row);
         return res.json(row);
       }

@@ -174,6 +174,16 @@ export function Review({ row, next, onSave, onRemove, onClose, position, onMove 
                 Put on the wall
               </button>
             )}
+            {!onWall && (
+              <button
+                value="aside"
+                disabled={busy}
+                onClick={() => (row.status === "later" ? run("Moved to the inbox.", () => onSave(row.id, { status: "inbox" })) : run("Set aside.", () => onSave(row.id, { status: "later" })))}
+                className="rounded-full border border-ink-300 px-4 py-2 text-ink-900 disabled:opacity-50"
+              >
+                {row.status === "later" ? "Back to inbox" : "Decide later"}
+              </button>
+            )}
             <button disabled={busy} onClick={() => { setMessage(undefined); setEditing(true); }} className="rounded-full border border-ink-300 px-4 py-2 text-ink-900 disabled:opacity-50">
               Edit
             </button>

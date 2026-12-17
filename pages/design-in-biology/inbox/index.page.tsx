@@ -23,11 +23,11 @@ const KEY = "design-key";
 // No HEIC: leaving it out makes iOS hand over a JPEG, which the server can read.
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif,image/gif";
 
-type Lists = { finds: Find[]; wanted: Find[]; inbox: DesignRow[]; wall: DesignRow[] };
+type Lists = { finds: Find[]; wanted: Find[]; inbox: DesignRow[]; later: DesignRow[]; wall: DesignRow[] };
 
-const TABS = ["finds", "inbox", "wall"] as const;
+const TABS = ["finds", "inbox", "later", "wall"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_NAME: Record<Tab, string> = { finds: "Finds", inbox: "Inbox", wall: "Wall" };
+const TAB_NAME: Record<Tab, string> = { finds: "Finds", inbox: "Inbox", later: "Decide later", wall: "Wall" };
 const tabFromHash = () => TABS.find((t) => `#${t}` === window.location.hash);
 
 async function api<T>(key: string, method: string, body?: unknown, path = ""): Promise<T> {
@@ -45,9 +45,9 @@ async function api<T>(key: string, method: string, body?: unknown, path = ""): P
 const isReady = (r: DesignRow) => Boolean(r.title && r.description);
 
 /** The piece to the right in the same group, or the first one after the last. */
-function nextToApprove(inbox: DesignRow[], id: string) {
-  const row = inbox.find((r) => r.id === id);
-  const group = inbox.filter((r) => row && isReady(r) === isReady(row));
+function nextToDecide(list: DesignRow[], id: string) {
+  const row = list.find((r) => r.id === id);
+  const group = list.filter((r) => row && isReady(r) === isReady(row));
   const next = group[(group.findIndex((r) => r.id === id) + 1) % group.length];
   return next?.id === id ? undefined : next?.id;
 }
@@ -166,11 +166,13 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
     });
 
   const save: Save = async (id, body) => {
-    const next = body.status === "wall" ? nextToApprove(lists.inbox, id) : undefined;
+    // Deciding on a piece takes it out of its list, so the next one there takes its place.
+    const from = [lists.inbox, lists.later].find((list) => list.some((r) => r.id === id));
+    const next = from && nextToDecide(from, id);
     const row = await api<DesignRow>(secret, "PATCH", { id, ...body });
-    if (body.status === "wall") {
+    if (body.status && from) {
       setSelected((now) => (now === id ? next : now));
-      if (next) settle("place");
+      if (next) settle(body.status === "wall" ? "place" : "aside");
     }
     await load();
     return row;
@@ -194,16 +196,16 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
 
   if (!lists || !tab) return error ? <p className="mt-8 font-ui text-sm text-red-700">{error}</p> : null;
 
-  const current = [...lists.inbox, ...lists.wall].find((r) => r.id === selected);
+  const current = [...lists.inbox, ...lists.later, ...lists.wall].find((r) => r.id === selected);
   const ready = lists.inbox.filter(isReady);
   const waiting = lists.inbox.filter((r) => !isReady(r));
-  const shown = tab === "wall" ? lists.wall : [...ready, ...waiting];
+  const shown = tab === "wall" ? lists.wall : tab === "later" ? lists.later : [...ready, ...waiting];
   const at = shown.findIndex((r) => r.id === selected);
   const move = (step: 1 | -1, button: string) => {
     setSelected(shown[(at + step + shown.length) % shown.length].id);
     settle(button);
   };
-  const count: Record<Tab, number> = { finds: lists.finds.length, inbox: lists.inbox.length + lists.wanted.length, wall: lists.wall.length };
+  const count: Record<Tab, number> = { finds: lists.finds.length, inbox: lists.inbox.length + lists.wanted.length, later: lists.later.length, wall: lists.wall.length };
 
   return (
     <div
@@ -219,13 +221,13 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
         addFiles(e.dataTransfer.files);
       }}
     >
-      <nav aria-label="Stages" className="flex items-baseline gap-x-6">
+      <nav aria-label="Stages" className="flex flex-wrap items-baseline gap-x-5 gap-y-1 sm:gap-x-6">
         {TABS.map((t) => (
           <button
             key={t}
             aria-current={t === tab ? "page" : undefined}
             onClick={() => go(t)}
-            className={cn("flex items-baseline gap-x-1.5 font-title text-3xl transition-colors sm:text-4xl", t === tab ? "text-ink-900" : "text-ink-300 hover:text-ink-600")}
+            className={cn("flex items-baseline gap-x-1.5 whitespace-nowrap font-title text-2xl transition-colors sm:text-4xl", t === tab ? "text-ink-900" : "text-ink-300 hover:text-ink-600")}
           >
             {TAB_NAME[t]}
             <span className="font-ui text-sm tabular-nums">{count[t]}</span>
@@ -320,6 +322,14 @@ function Desk({ secret, onWrongKey }: { secret: string; onWrongKey: () => void }
             ))}
           </Group>
         </>
+      )}
+
+      {tab === "later" && (
+        <Group title="Set aside" empty="Nothing set aside. Use “Decide later” on a piece in the inbox." show>
+          {lists.later.map((r) => (
+            <Thumb key={r.id} row={r} active={r.id === selected} onClick={() => pick(r.id)} />
+          ))}
+        </Group>
       )}
 
       {tab === "wall" && (

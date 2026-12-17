@@ -7,7 +7,8 @@ export type DesignRow = {
   id: string;
   /** Set once, when the piece first goes on the wall: it is the piece's URL. */
   slug: string | null;
-  status: "inbox" | "wall";
+  /** "later" is set aside: ready or not, it waits until Nehal comes back to it. */
+  status: "inbox" | "later" | "wall";
   title: string | null;
   makers: Maker[];
   publication: string | null;
@@ -56,7 +57,7 @@ export const SCHEMA = `
 create table if not exists designs (
   id text primary key,
   slug text unique,
-  status text not null default 'inbox' check (status in ('inbox', 'wall')),
+  status text not null default 'inbox' check (status in ('inbox', 'later', 'wall')),
   title text,
   makers jsonb not null default '[]',
   publication text,
@@ -87,7 +88,7 @@ create table if not exists designs (
   placed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (status = 'inbox' or (slug is not null and title is not null))
+  check (status <> 'wall' or (slug is not null and title is not null))
 )`;
 
 // Image columns hold bucket keys; everything reading a row gets URLs. keyOf() in storage.ts maps them back.
@@ -106,6 +107,8 @@ const param = (column: string, value: unknown) => (JSONB.has(column) ? JSON.stri
 export const wallDesigns = () => query("select * from designs where status = 'wall' order by placed_at, id");
 
 export const inboxDesigns = () => query("select * from designs where status = 'inbox' order by created_at");
+
+export const laterDesigns = () => query("select * from designs where status = 'later' order by created_at");
 
 export const getDesign = async (id: string) => (await query("select * from designs where id = $1 or slug = $1", [id]))[0];
 
@@ -133,7 +136,7 @@ export const placeDesign = async (id: string, slug: string) =>
     )
   )[0];
 
-export const unplaceDesign = async (id: string) =>
-  (await query("update designs set status = 'inbox', placed_at = null, updated_at = now() where id = $1 returning *", [id]))[0];
+export const unplaceDesign = async (id: string, to: "inbox" | "later" = "inbox") =>
+  (await query("update designs set status = $2, placed_at = null, updated_at = now() where id = $1 returning *", [id, to]))[0];
 
 export const deleteDesign = async (id: string) => (await query("delete from designs where id = $1 returning *", [id]))[0];
