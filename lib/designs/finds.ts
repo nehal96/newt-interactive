@@ -14,6 +14,7 @@ export type Find = {
   thumb_url: string;
   image_url: string;
   source_url: string | null;
+  motion_url: string | null;
   width: number | null;
   height: number | null;
   decision: Decision;
@@ -25,6 +26,7 @@ export const FIND = z.object({
   thumb_url: z.string().url().describe("A small version on the source's own site, 300 to 500px"),
   image_url: z.string().url().describe("The largest version, fetched only if it is picked"),
   source_url: z.string().url().nullish(),
+  motion_url: z.string().url().nullish().describe("The moving version (MP4, WebM or GIF) when the piece is animated; the images are then stills from it"),
   width: z.number().int().positive().nullish().describe("Of the largest version"),
   height: z.number().int().positive().nullish(),
 });
@@ -38,6 +40,7 @@ create table if not exists design_finds (
   thumb_url text not null,
   image_url text not null unique,
   source_url text,
+  motion_url text,
   width int,
   height int,
   decision text not null default 'new' check (decision in ('new', 'wanted', 'skipped')),
@@ -65,9 +68,9 @@ export async function addFinds(batch: string, finds: z.infer<typeof FIND>[]) {
   const added: Find[] = [];
   for (const f of finds) {
     const rows = await query(
-      `insert into design_finds (id, batch, title, thumb_url, image_url, source_url, width, height)
-       values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict (image_url) do nothing returning *`,
-      [crypto.randomBytes(5).toString("hex"), batch, f.title, f.thumb_url, f.image_url, f.source_url ?? null, f.width ?? null, f.height ?? null],
+      `insert into design_finds (id, batch, title, thumb_url, image_url, source_url, width, height, motion_url)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9) on conflict (image_url) do nothing returning *`,
+      [crypto.randomBytes(5).toString("hex"), batch, f.title, f.thumb_url, f.image_url, f.source_url ?? null, f.width ?? null, f.height ?? null, f.motion_url ?? null],
     );
     added.push(...rows);
   }

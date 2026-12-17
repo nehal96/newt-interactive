@@ -32,6 +32,8 @@ export type DesignRow = {
   image_widths: number[];
   image_width: number;
   image_height: number;
+  /** The moving version of an animated piece, kept for when the wall can play it. The image is then a still from it. */
+  motion_url: string | null;
   color: string;
   palette: string[];
   placed_at: string | null;
@@ -48,7 +50,7 @@ export type Writable = Partial<Pick<DesignRow, (typeof WRITABLE)[number]>>;
 export type StoredImage = Pick<
   DesignRow,
   "original_url" | "image_base" | "image_widths" | "image_width" | "image_height" | "color" | "palette"
->;
+> & { motion_url?: string };
 
 export const SCHEMA = `
 create table if not exists designs (
@@ -79,6 +81,7 @@ create table if not exists designs (
   image_widths int[] not null,
   image_width int not null,
   image_height int not null,
+  motion_url text,
   color text not null,
   palette text[] not null default '{}',
   placed_at timestamptz,
@@ -88,7 +91,7 @@ create table if not exists designs (
 )`;
 
 // Image columns hold bucket keys; everything reading a row gets URLs. keyOf() in storage.ts maps them back.
-const withUrls = (r: DesignRow): DesignRow => ({ ...r, original_url: publicUrl(r.original_url), image_base: publicUrl(r.image_base) });
+const withUrls = (r: DesignRow): DesignRow => ({ ...r, original_url: publicUrl(r.original_url), image_base: publicUrl(r.image_base), motion_url: r.motion_url && publicUrl(r.motion_url) });
 
 async function query(text: string, params: unknown[] = []) {
   const url = process.env.DATABASE_URL;

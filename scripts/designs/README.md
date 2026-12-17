@@ -42,6 +42,9 @@ The other fields are `lib/designs/schema.ts`.
 ]
 ```
 
+For an animated piece, add `motion`: the MP4, WebM or GIF, as a file or a link.
+It is stored beside the still, untouched, for when the wall can play it.
+
 A piece from a competition also takes `competition` (no year) and `award`. Facts
 with no field of their own go in `details`:
 `[{ "label": "Technique", "value": "Image stacking" }]`. Reuse labels already in use. List every species or genus name the text uses in

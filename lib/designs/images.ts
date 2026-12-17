@@ -104,7 +104,24 @@ export async function storeImage(id: string, original: Buffer, uploadedKey?: str
   };
 }
 
-export const removeImages = (row: DesignRow) => deleteObjects([row.original_url, ...row.image_widths.map((w) => `${row.image_base}-${w}.webp`)]);
+const MOTION_TYPES = { mp4: "video/mp4", webm: "video/webm", gif: "image/gif" } as const;
+
+function motionKind(buf: Buffer): keyof typeof MOTION_TYPES {
+  if (buf.toString("latin1", 4, 8) === "ftyp") return "mp4";
+  if (buf.readUInt32BE(0) === 0x1a45dfa3) return "webm";
+  if (buf.toString("latin1", 0, 4) === "GIF8") return "gif";
+  throw new Error("Not an MP4, WebM or GIF.");
+}
+
+/** Keeps an animation exactly as its source serves it, and returns its key. */
+export async function storeMotion(id: string, buf: Buffer) {
+  const kind = motionKind(buf);
+  const hash = crypto.createHash("sha1").update(buf).digest("hex").slice(0, 8);
+  return putObject(`designs/motion/${id}-${hash}.${kind}`, buf, MOTION_TYPES[kind]);
+}
+
+export const removeImages = (row: DesignRow) =>
+  deleteObjects([row.original_url, ...(row.motion_url ? [row.motion_url] : []), ...row.image_widths.map((w) => `${row.image_base}-${w}.webp`)]);
 
 /** Reads a stored file straight from the bucket, so it works before the images domain is live. */
 export async function readStored(value: string) {

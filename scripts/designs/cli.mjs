@@ -156,17 +156,17 @@ const COMMANDS = {
   },
 
   /**
-   * Adds pieces from a JSON file: an array of { file or url, ...fields }. Fields follow lib/designs/schema.ts. A title
+   * Adds pieces from a JSON file: an array of { file or url, motion, ...fields }. Fields follow lib/designs/schema.ts. A title
    * already in the inbox or on the wall is skipped. --dry checks the file without storing anything.
    */
   async add(batch, flag) {
     if (!batch) throw new Error("Usage: add <batch.json> [--dry]");
     const { FIELDS } = await lib("schema");
     const db = await lib("db");
-    const { storeImage, newId, readStored } = await lib("images");
+    const { storeImage, storeMotion, download, newId, readStored } = await lib("images");
     const items = JSON.parse(fs.readFileSync(batch, "utf8"));
     const have = new Set([...(await db.inboxDesigns()), ...(await db.wallDesigns())].map((r) => r.title));
-    for (const { file, url, ...fields } of items) {
+    for (const { file, url, motion, ...fields } of items) {
       const parsed = FIELDS.parse({ tags: [], ...fields });
       const from = file ? path.resolve(path.dirname(batch), file) : url;
       if (!from) throw new Error(`"${parsed.title}" has no file or url.`);
@@ -180,9 +180,14 @@ const COMMANDS = {
       }
       const buf = file ? fs.readFileSync(from) : Buffer.from(await (await fetch(url, { headers: UA })).arrayBuffer());
       const id = newId();
-      const row = await db.insertDesign(id, await storeImage(id, buf), parsed);
+      const image = await storeImage(id, buf);
+      if (motion) {
+        const moving = /^https?:/.test(motion) ? await download(motion) : fs.readFileSync(path.resolve(path.dirname(batch), motion));
+        image.motion_url = await storeMotion(id, moving);
+      }
+      const row = await db.insertDesign(id, image, parsed);
       await readStored(`${row.image_base}-${row.image_widths[0]}.webp`);
-      console.log("added", row.title, `${row.image_width}×${row.image_height}`, row.image_widths.join("/"));
+      console.log("added", row.title, `${row.image_width}×${row.image_height}`, row.image_widths.join("/"), row.motion_url ? "+ animation" : "");
       have.add(parsed.title);
     }
   },
