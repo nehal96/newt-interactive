@@ -3,7 +3,7 @@ import { AwsClient } from "aws4fetch";
 
 function need(name: string) {
   const v = process.env[name];
-  if (!v) throw new Error(`${name} is not set. See docs/design-wall/cloudflare.md.`);
+  if (!v) throw new Error(`${name} is not set: add it to .env.development.local and to Vercel.`);
   return v;
 }
 

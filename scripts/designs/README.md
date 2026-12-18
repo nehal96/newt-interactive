@@ -5,7 +5,7 @@ npm run designs -- <command>
 ```
 
 They need Node 22.18 or later, and read `.env.development.local` for the
-database and the R2 bucket (see `docs/design-wall/cloudflare.md`). Downloads go
+database and the R2 bucket. Downloads go
 to `tmp/designs/`, which git ignores.
 
 | Command | What it does |

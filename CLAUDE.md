@@ -238,7 +238,7 @@ An unlisted, endless wall of modern design in biology: covers, diagrams,
 renderings, posters. **Its data is not in the repo either.** Rows live in a
 `designs` table beside `books`. Originals and resized WebPs are in a Cloudflare
 R2 bucket served at `IMAGES_URL` (`lib/designs/storage.ts`; setup in
-`docs/design-wall/cloudflare.md`). The library's covers stay in Vercel Blob.
+`docs/design-wall/notes/cloudflare.md`, kept out of git). The library's covers stay in Vercel Blob.
 One optional catch-all page serves the wall and every
 `/design-in-biology/<slug>`, so opening a piece is a shallow route change and
 the canvas never remounts. Don't split it into two routes. Its top-level
