@@ -305,6 +305,12 @@ field is optional. `/artists` lists them by surname (`sort_as` overrides);
 the card holds a piece, an artist, the list or the about text, and an artist's
 pieces sit in a grid beside their card (`aside` on the wall).
 
+An animated piece keeps its original (`motion_url`, untouched) and a small
+H.264 copy (`video_url`) made by `npm run designs -- videos` with ffmpeg, which
+can't run on Vercel: a piece added through the connector gets its copy only
+when that command is run. A tile plays the copy once, the first time it is in view on a visit; the open tile plays it once over the still,
+with one button for pause, play and replay; it never loops.
+
 A competition's entries go in `competition` and `award`, not `series`: a series
 is stacked into a few tiles. A series made only of covers isn't stacked: each has
 its own tile, in issue order in the card. Picking another from the card swaps the

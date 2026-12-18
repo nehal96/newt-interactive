@@ -9,6 +9,7 @@ import type { DesignRow } from "@lib/designs/db";
 import { WALL_PATH } from "@lib/designs/design";
 import type { Decision, Find } from "@lib/designs/finds";
 import { Latin } from "../Latin";
+import { MovesBadge } from "../wall/Motion";
 import { Finds } from "./Finds";
 import { Review, type Save } from "./Review";
 
@@ -56,13 +57,16 @@ function Thumb({ row, active, onClick }: { row: DesignRow; active: boolean; onCl
   return (
     <li>
       <button onClick={onClick} aria-pressed={active} className={cn("block w-full text-left", active && "outline outline-2 outline-offset-4 outline-ink-900")}>
-        <img
-          src={`${row.image_base}-${row.image_widths[0]}.webp`}
-          alt={row.title ?? "Untitled"}
-          loading="lazy"
-          className="w-full"
-          style={{ background: row.color, aspectRatio: `${row.image_width} / ${row.image_height}` }}
-        />
+        <span className="relative block">
+          <img
+            src={`${row.image_base}-${row.image_widths[0]}.webp`}
+            alt={row.title ?? "Untitled"}
+            loading="lazy"
+            className="w-full"
+            style={{ background: row.color, aspectRatio: `${row.image_width} / ${row.image_height}` }}
+          />
+          {row.motion_url && <MovesBadge className="absolute right-1.5 top-1.5" />}
+        </span>
         <span className={cn("mt-1.5 block truncate font-ui text-xs", row.title ? "text-ink-700" : "text-ink-400")}><Latin names={row.latin}>{row.title ?? "Untitled"}</Latin></span>
       </button>
     </li>

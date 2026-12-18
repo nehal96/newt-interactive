@@ -45,6 +45,8 @@ export type Design = {
   sourceText: string | null;
   palette: string[];
   image: DesignImage;
+  /** The animation the wall plays when the piece is open; the image is a still from it. */
+  video: string | null;
 };
 
 export const toDesign = (r: DesignRow): Design => ({
@@ -70,10 +72,13 @@ export const toDesign = (r: DesignRow): Design => ({
   sourceText: r.source_text,
   palette: r.palette,
   image: { base: r.image_base, widths: r.image_widths, width: r.image_width, height: r.image_height, color: r.color },
+  video: r.video_url,
 });
 
 /** What the wall needs to draw a piece and place it. The rest of the record follows separately. */
 export type Piece = Pick<Design, "slug" | "title" | "year" | "circa" | "image" | "subject" | "series"> & {
+  /** Absent when the piece doesn't move. */
+  video?: string;
   maker: string;
   ground: ColorName | null;
   /** Only those in the title. Absent when there are none. */
@@ -102,6 +107,7 @@ export const toPiece = (d: Design): Piece => ({
   maker: d.makers[0]?.name ?? d.publication ?? "",
   ground: d.palette[0] ? colorName(d.palette[0]) : null,
   ...(latinIn(d).length ? { latin: latinIn(d) } : {}),
+  ...(d.video ? { video: d.video } : {}),
   // A magazine's covers were each made to stand alone.
   ...(d.series && d.format === "cover" ? { issue: d.issue ?? d.title } : {}),
 });
@@ -111,7 +117,7 @@ export const outline = (p: Piece): Design => ({
   slug: p.slug, title: p.title, year: p.year, circa: p.circa, image: p.image, subject: p.subject, series: p.series,
   makers: [], publication: null, issue: null, competition: null, award: null, format: null, description: null, note: null, tags: [],
   details: [], latin: p.latin ?? [], credit: null,
-  sourceUrl: null, sourceText: null, palette: [],
+  sourceUrl: null, sourceText: null, palette: [], video: p.video ?? null,
 });
 
 export const formatYear = (d: Pick<Design, "year" | "circa">) => (d.year == null ? "" : `${d.circa ? "c. " : ""}${d.year}`);

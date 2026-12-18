@@ -63,6 +63,27 @@ async function sheet(items, file) {
   await sharp({ create: { width: 1800, height: Math.ceil(items.length / 3) * 450, channels: 3, background: "#fff" } }).composite(tiles).jpeg({ quality: 86 }).toFile(file);
 }
 
+// Small enough to stream on a phone: H.264 at most 1280 wide, no sound, metadata first so it starts before it has all loaded.
+const VIDEO_WIDTH = 1280;
+
+/** Makes the copy of an animation the wall plays, stores it, and returns its key. Needs ffmpeg. */
+async function makeVideo(id, motion) {
+  const crypto = await import("node:crypto");
+  const { putObject } = await lib("storage");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "design-video-"));
+  const [from, to] = [path.join(dir, "in"), path.join(dir, "out.mp4")];
+  fs.writeFileSync(from, motion);
+  execFileSync("ffmpeg", [
+    "-v", "error", "-i", from,
+    "-vf", `scale='trunc(min(${VIDEO_WIDTH},iw)/2)*2':-2:flags=lanczos,format=yuv420p`,
+    "-c:v", "libx264", "-crf", "24", "-preset", "slow", "-movflags", "+faststart", "-an", to,
+  ]);
+  const buf = fs.readFileSync(to);
+  fs.rmSync(dir, { recursive: true });
+  const hash = crypto.createHash("sha1").update(buf).digest("hex").slice(0, 8);
+  return { key: await putObject(`designs/video/${id}-${hash}.mp4`, buf, "video/mp4"), bytes: buf.length };
+}
+
 const COMMANDS = {
   /** An article's text, credits and every image in page order, at the largest size the site has, plus a contact sheet. */
   async read(url, dir) {
@@ -184,11 +205,24 @@ const COMMANDS = {
       if (motion) {
         const moving = /^https?:/.test(motion) ? await download(motion) : fs.readFileSync(path.resolve(path.dirname(batch), motion));
         image.motion_url = await storeMotion(id, moving);
+        image.video_url = (await makeVideo(id, moving)).key;
       }
       const row = await db.insertDesign(id, image, parsed);
       await readStored(`${row.image_base}-${row.image_widths[0]}.webp`);
       console.log("added", row.title, `${row.image_width}×${row.image_height}`, row.image_widths.join("/"), row.motion_url ? "+ animation" : "");
       have.add(parsed.title);
+    }
+  },
+
+  /** Makes the playable copy of every animated piece that lacks one. --again remakes them all. */
+  async videos(flag) {
+    const { readStored } = await lib("images");
+    const rows = await sql()`select id, title, motion_url, video_url from designs where motion_url is not null`;
+    for (const r of rows.filter((r) => flag === "--again" || !r.video_url)) {
+      const motion = await readStored(r.motion_url);
+      const { key, bytes } = await makeVideo(r.id, motion);
+      await sql()`update designs set video_url = ${key}, updated_at = now() where id = ${r.id}`;
+      console.log(`${mb(motion.length)} → ${mb(bytes)}  ${r.title}`);
     }
   },
 

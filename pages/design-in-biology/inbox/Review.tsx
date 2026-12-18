@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FiArrowUpRight, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { cn } from "@lib/utils";
 import type { DesignRow, Writable } from "@lib/designs/db";
 import { toDesign } from "@lib/designs/design";
 import { Details, Heading } from "../Card";
+import { MotionButton, type MotionState, MotionVideo } from "../wall/Motion";
 import { EditForm } from "./EditForm";
 
 export type Save = (id: string, body: { fields?: Writable; status?: DesignRow["status"] }) => Promise<DesignRow>;
@@ -18,19 +19,30 @@ const srcSet = (r: DesignRow) => r.image_widths.map((w) => `${r.image_base}-${w}
 /** As large as the screen allows with the buttons still in view, and never larger than the file itself. */
 function Picture({ row }: { row: DesignRow }) {
   const ratio = row.image_width / row.image_height;
+  const [motion, setMotion] = useState<MotionState>("loading");
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => setMotion("loading"), [row.id]);
   return (
     <figure
       className="mx-auto [--tallest:62svh] lg:[--tallest:calc(100svh-12.5rem)]"
       style={{ width: `min(100%, ${row.image_width}px, calc(var(--tallest) * ${ratio}))` }}
     >
-      <img
-        src={`${row.image_base}-${row.image_widths[0]}.webp`}
-        srcSet={srcSet(row)}
-        sizes={SIZES}
-        alt={row.description ?? row.title ?? "Untitled"}
-        className="w-full"
-        style={{ background: row.color, aspectRatio: `${row.image_width} / ${row.image_height}` }}
-      />
+      <div ref={frame} className="relative">
+        <img
+          src={`${row.image_base}-${row.image_widths[0]}.webp`}
+          srcSet={srcSet(row)}
+          sizes={SIZES}
+          alt={row.description ?? row.title ?? "Untitled"}
+          className="w-full"
+          style={{ background: row.color, aspectRatio: `${row.image_width} / ${row.image_height}` }}
+        />
+        {row.video_url && (
+          <>
+            <MotionVideo key={row.video_url} src={row.video_url} onState={setMotion} />
+            <MotionButton state={motion} tile={frame.current} />
+          </>
+        )}
+      </div>
       <figcaption className="mt-2 flex justify-between gap-x-4 font-ui text-xs text-ink-500">
         <span className="tabular-nums">
           {row.image_width} × {row.image_height}

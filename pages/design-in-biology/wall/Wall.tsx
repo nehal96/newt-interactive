@@ -6,6 +6,7 @@ import { cn } from "@lib/utils";
 import { type Piece, WALL_PATH, formatYear, widthFor } from "@lib/designs/design";
 import { Latin } from "../Latin";
 import type { Layout, Rect, Tile } from "./layout";
+import { MotionButton, type MotionState, MotionVideo, WallMotion } from "./Motion";
 import { SharpImage } from "./SharpImage";
 
 const MIN_ZOOM = 0.5;
@@ -145,8 +146,15 @@ const TileView = memo(
       onOpen(tile, e.detail === 0);
     };
     const rest = state === "rest";
+    const playing = state === "open" && design.video;
+    const [motion, setMotion] = useState<MotionState>("loading");
+    const wrapper = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+      if (!playing) setMotion("loading");
+    }, [playing]);
     return (
       <div
+        ref={wrapper}
         data-slug={design.slug}
         data-key={tile.key}
         className={cn("absolute left-0 top-0 transition-opacity duration-500", slide && cn("transition-[opacity,transform]", slide), state === "dim" && "opacity-25")}
@@ -188,6 +196,8 @@ const TileView = memo(
               </span>
             ))}
             <SharpImage key={design.image.base} image={design.image} px={px} alt={design.title} near={near} fill />
+            {playing && <MotionVideo key={design.video} src={design.video!} onState={setMotion} />}
+            {rest && design.video && <WallMotion key={design.video} src={design.video} />}
           </span>
           {rest && (
             <span
@@ -199,6 +209,7 @@ const TileView = memo(
             </span>
           )}
         </a>
+        {playing && <MotionButton state={motion} tile={wrapper.current} />}
       </div>
     );
   },
@@ -250,7 +261,10 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
       z,
     };
     cam.current = c;
-    if (layer.current) layer.current.style.transform = `translate3d(${w / 2 - c.x * z}px, ${h / 2 - c.y * z}px, 0) scale(${z})`;
+    if (layer.current) {
+      layer.current.style.transform = `translate3d(${w / 2 - c.x * z}px, ${h / 2 - c.y * z}px, 0) scale(${z})`;
+      layer.current.style.setProperty("--z", String(z));
+    }
     const seen = (pad: number): Rect => ({
       x: c.x - (w / 2 + pad) / z, y: c.y - (h / 2 + pad) / z, w: (w + 2 * pad) / z, h: (h + 2 * pad) / z,
     });

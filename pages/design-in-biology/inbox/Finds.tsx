@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FiArrowUpRight, FiCheck, FiMaximize2, FiX } from "react-icons/fi";
 import { cn } from "@lib/utils";
 import type { Decision, Find } from "@lib/designs/finds";
+import { MovesBadge } from "../wall/Motion";
 import { Expanded } from "./Expanded";
 
 // Below this an opened piece looks soft on a laptop screen.
@@ -23,6 +24,7 @@ function Tile({ find, picked, onToggle, onExpand, onRemove }: TileProps) {
           )}
         >
           <img src={find.thumb_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-contain" />
+          {find.motion_url && <MovesBadge className="absolute bottom-2 left-2" />}
           {picked && (
             <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-ink-900 text-paper animate-in fade-in zoom-in-95 duration-150">
               <FiCheck aria-hidden size={15} />

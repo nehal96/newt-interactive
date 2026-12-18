@@ -121,7 +121,7 @@ export async function storeMotion(id: string, buf: Buffer) {
 }
 
 export const removeImages = (row: DesignRow) =>
-  deleteObjects([row.original_url, ...(row.motion_url ? [row.motion_url] : []), ...row.image_widths.map((w) => `${row.image_base}-${w}.webp`)]);
+  deleteObjects([row.original_url, ...(row.motion_url ? [row.motion_url] : []), ...(row.video_url ? [row.video_url] : []), ...row.image_widths.map((w) => `${row.image_base}-${w}.webp`)]);
 
 /** Reads a stored file straight from the bucket, so it works before the images domain is live. */
 export async function readStored(value: string) {
