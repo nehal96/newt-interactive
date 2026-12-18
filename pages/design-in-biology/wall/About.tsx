@@ -1,8 +1,8 @@
-import { EMAIL_ADDRESS, TWITTER_URL } from "@lib/links";
+import { TWITTER_URL, WALL_EMAIL } from "@lib/links";
 import { WALL_PATH } from "@lib/designs/design";
 import { LINK, WallLink } from "../Card";
 
-const write = (subject: string) => `mailto:${EMAIL_ADDRESS}?subject=${encodeURIComponent(subject)}`;
+const write = (subject: string) => `mailto:${WALL_EMAIL}?subject=${encodeURIComponent(subject)}`;
 
 export function AboutCard({ count, artists, onArtists }: { count: number; artists: number; onArtists: () => void }) {
   return (
