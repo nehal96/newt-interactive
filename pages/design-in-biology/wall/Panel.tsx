@@ -1,8 +1,23 @@
 import { type PointerEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { FiX } from "react-icons/fi";
 import { cn } from "@lib/utils";
+import { type Artist, type ArtistInfo, artistSlug } from "@lib/designs/artists";
 import { type Design, type Piece, srcAt } from "@lib/designs/design";
 import { Details, Heading, OUT, isSheet, still } from "../Card";
+import { ArtistCard } from "./Artist";
+import { ArtistList } from "./Artists";
+import { AboutCard } from "./About";
+
+/** What the card shows when no piece is open: one artist, or the list of them. */
+export type View =
+  | { kind: "artist"; artist: Artist; info: ArtistInfo | null }
+  | { kind: "artists"; artists: Artist[]; info: ReadonlyMap<string, ArtistInfo> }
+  | { kind: "about"; count: number; artists: number };
+
+type Shown = { kind: "piece"; design: Design } | View;
+
+const keyOf = (s: Shown) => (s.kind === "piece" ? `piece:${s.design.slug}` : s.kind === "artist" ? `artist:${s.artist.slug}` : s.kind);
+const labelOf = (s: Shown) => (s.kind === "piece" ? s.design.title : s.kind === "artist" ? s.artist.name : s.kind === "artists" ? "Artists" : "About");
 
 // The curve iOS sheets use.
 const SHEET = "cubic-bezier(0.32, 0.72, 0, 1)";
@@ -10,11 +25,15 @@ const FLING_CLOSED = 0.5;
 
 type Props = {
   design: Design | null;
+  /** Shown when no piece is open. */
+  view: View | null;
   card: RefObject<HTMLElement | null>;
   /** Opened from the keyboard, so focus should follow. */
   focus: boolean;
   onClose: () => void;
   onSearch: (q: string) => void;
+  onArtist: (slug: string) => void;
+  onList: () => void;
   /** The open piece's series, when it has one: its pieces in order, and where this one falls. */
   series: { name: string; at: number; members: Piece[] } | null;
   onPick: (piece: Piece) => void;
@@ -61,19 +80,22 @@ function Strip({ series, onPick }: StripProps) {
 }
 
 /** The words about a piece. The picture itself stays on the wall, so it is never shown twice. */
-export function Panel({ design, card, focus, onClose, onSearch, series, onPick }: Props) {
-  // Outlives `design` by the length of the closing fade.
-  const [shown, setShown] = useState(design);
+export function Panel({ design, view, card, focus, onClose, onSearch, onArtist, onList, series, onPick }: Props) {
+  const now: Shown | null = design ? { kind: "piece", design } : view;
+  // Outlives what it shows by the length of the closing fade.
+  const [shown, setShown] = useState(now);
   const wasOpen = useRef(false);
   const returnTo = useRef<HTMLElement | null>(null);
 
-  if (design && design !== shown) setShown(design);
+  if (now && (!shown || keyOf(now) !== keyOf(shown) || (now.kind === "piece" ? now.design !== (shown as typeof now).design : now !== shown))) setShown(now);
+  const open = Boolean(now);
+  const key = now && keyOf(now);
 
   useLayoutEffect(() => {
     const el = card.current;
     if (!el) return;
     const away = isSheet() ? "translateY(calc(100% + 1rem))" : "translateY(8px) scale(.98)";
-    if (!design) {
+    if (!open) {
       const from = getComputedStyle(el);
       const out = el.animate(
         [{ opacity: from.opacity, transform: from.transform }, { opacity: 0, transform: still() ? "none" : away }],
@@ -96,7 +118,7 @@ export function Panel({ design, card, focus, onClose, onSearch, series, onPick }
       });
     }
     if (focus) el.focus({ preventScroll: true });
-  }, [design, card, focus]);
+  }, [open, key, card, focus]);
 
   // On a phone, pulling the top of the card down closes it.
   const pull = useRef<{ y: number; t: number } | null>(null);
@@ -125,11 +147,12 @@ export function Panel({ design, card, focus, onClose, onSearch, series, onPick }
     <aside
       ref={card}
       tabIndex={-1}
-      aria-label={shown.title}
+      aria-label={labelOf(shown)}
       className={cn(
         "absolute z-20 overflow-y-auto overscroll-contain rounded-3xl bg-paper outline-none",
         "shadow-[0_0_0_1px_rgba(26,24,37,.06),0_20px_50px_-20px_rgba(26,24,37,.35)]",
-        "inset-x-2 bottom-2 max-h-[44vh] md:inset-x-auto md:bottom-auto md:right-4 md:top-[4.75rem] md:max-h-[calc(100%-5.75rem)] md:w-[22.5rem] md:origin-top",
+        shown.kind === "artists" ? "max-h-[72vh]" : "max-h-[44vh]",
+        "inset-x-2 bottom-2 md:inset-x-auto md:bottom-auto md:right-4 md:top-[4.75rem] md:max-h-[calc(100%-5.75rem)] md:w-[22.5rem] md:origin-top",
       )}
     >
       <div
@@ -151,14 +174,21 @@ export function Panel({ design, card, focus, onClose, onSearch, series, onPick }
         </button>
       </div>
       <div className="px-6 pb-6 md:pt-6">
-        <Heading key={`h:${shown.slug}`} design={shown} onSearch={onSearch} />
-        {series && <Strip key={series.name} series={series} onPick={onPick} />}
-        <Details
-          key={`d:${shown.slug}`}
-          design={shown}
-          onSearch={onSearch}
-          series={series && { name: series.name, place: `${series.at + 1} of ${series.members.length}` }}
-        />
+        {shown.kind === "piece" && (
+          <>
+            <Heading key={`h:${shown.design.slug}`} design={shown.design} onArtist={(name) => onArtist(artistSlug(name))} />
+            {series && <Strip key={series.name} series={series} onPick={onPick} />}
+            <Details
+              key={`d:${shown.design.slug}`}
+              design={shown.design}
+              onSearch={onSearch}
+              series={series && { name: series.name, place: `${series.at + 1} of ${series.members.length}` }}
+            />
+          </>
+        )}
+        {shown.kind === "artist" && <ArtistCard key={shown.artist.slug} artist={shown.artist} info={shown.info} onSearch={onSearch} />}
+        {shown.kind === "artists" && <ArtistList artists={shown.artists} info={shown.info} onArtist={onArtist} />}
+        {shown.kind === "about" && <AboutCard count={shown.count} artists={shown.artists} onArtists={onList} />}
       </div>
     </aside>
   );

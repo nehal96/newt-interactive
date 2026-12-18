@@ -3,7 +3,8 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { FiArrowUpRight, FiChevronDown } from "react-icons/fi";
 import { cn } from "@lib/utils";
-import { type Design, formatYear, roundOf } from "@lib/designs/design";
+import { artistSlug } from "@lib/designs/artists";
+import { type Design, WALL_PATH, formatYear, roundOf } from "@lib/designs/design";
 import { Latin } from "./Latin";
 
 export const OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
@@ -12,14 +13,35 @@ export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matche
 export const isSheet = () => !matchMedia("(min-width: 768px)").matches;
 
 type Search = {
-  /** Makes names, tags and sets into searches of the wall. Left out, they are plain text. */
+  /** Makes tags and sets into searches of the wall. Left out, they are plain text. */
   onSearch?: (q: string) => void;
+  /** Makes each maker's name a link to their page on the wall. */
+  onArtist?: (name: string) => void;
 };
+
+export const LINK = "text-left underline decoration-ink-300 underline-offset-4 hover:decoration-ink-900";
+
+/** A real link, so it can be opened in a new tab or shared, that otherwise moves the wall in place. */
+export function WallLink({ href, onGo, children, className }: { href: string; onGo: () => void; children: ReactNode; className?: string }) {
+  return (
+    <a
+      href={href}
+      className={className ?? LINK}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        onGo();
+      }}
+    >
+      {children}
+    </a>
+  );
+}
 
 function Searchable({ q, onSearch, children }: Search & { q: string; children: ReactNode }) {
   if (!onSearch) return <>{children}</>;
   return (
-    <button onClick={() => onSearch(q)} className="text-left underline decoration-ink-300 underline-offset-4 hover:decoration-ink-900">
+    <button onClick={() => onSearch(q)} className={LINK}>
       {children}
     </button>
   );
@@ -29,7 +51,7 @@ function Searchable({ q, onSearch, children }: Search & { q: string; children: R
 const LINES = { card: 7, sheet: 4 };
 
 /** Text that folds when it is long. One line over the limit isn't worth a button, so that shows in full. */
-function Foldable({ children, credit, latin }: { children: string; credit?: string; latin: string[] }) {
+export function Foldable({ children, credit, latin }: { children: string; credit?: string; latin: string[] }) {
   const text = useRef<HTMLParagraphElement>(null);
   const [lines, setLines] = useState(LINES.card);
   const [long, setLong] = useState(false);
@@ -84,7 +106,7 @@ function Foldable({ children, credit, latin }: { children: string; credit?: stri
   );
 }
 
-export function Heading({ design, onSearch }: Search & { design: Design }) {
+export function Heading({ design, onArtist }: Search & { design: Design }) {
   const { makers } = design;
   return (
     <div className="animate-in fade-in duration-300">
@@ -95,7 +117,11 @@ export function Heading({ design, onSearch }: Search & { design: Design }) {
         <ul className="mt-2 font-ui text-sm text-ink-700">
           {makers.map((m) => (
             <li key={m.name + m.role}>
-              <Searchable q={m.name} onSearch={onSearch}>{m.name}</Searchable>
+              {onArtist ? (
+                <WallLink href={`${WALL_PATH}/artists/${artistSlug(m.name)}`} onGo={() => onArtist(m.name)}>{m.name}</WallLink>
+              ) : (
+                m.name
+              )}
               {m.role && <span className="text-ink-500">, {m.role}</span>}
             </li>
           ))}

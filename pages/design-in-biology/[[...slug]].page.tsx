@@ -9,28 +9,60 @@ import { SeoHead } from "@ui/article";
 import { SITE_URL } from "@lib/links";
 import { cn } from "@lib/utils";
 import { wallDesigns } from "@lib/designs/db";
+import { getArtistInfo } from "@lib/designs/artist-info";
+import { type Artist, type ArtistInfo, artistsOf } from "@lib/designs/artists";
 import { COLORS, type Design, FORMATS, type Piece, WALL_PATH, outline, srcAt, toDesign, toPiece, widthFor } from "@lib/designs/design";
 import { spread } from "@lib/designs/spread";
 import { versionOf } from "@lib/designs/version";
 import { type Filters, NO_FILTERS, buildIndex, facets, isFiltered, search } from "@lib/designs/search";
-import { Panel } from "./wall/Panel";
+import { Panel, type View } from "./wall/Panel";
 import { SearchBar } from "./wall/SearchBar";
 import { Wall, type WallHandle } from "./wall/Wall";
 import { layoutFor } from "./wall/layout";
 import { arrange, bringToFront, seriesOf } from "./wall/series";
 import { useDetails } from "./wall/use-details";
+import { WallLink } from "./Card";
 
 const metadata = {
   title: "Design in Biology",
   description: "Covers, diagrams, renderings and other design from biology.",
   url: `${SITE_URL}${WALL_PATH}`,
-  ogImage: `${SITE_URL}/logo-banner.png`,
+  ogImage: `${SITE_URL}/images/og/design-in-biology.png`,
   ogType: "website" as const,
 };
+
+const PAGE_LINK = "font-ui text-sm leading-none text-ink-600 transition-colors duration-150 hover:text-ink-900";
+
+function metaFor(selected: Design | null, artist: Artist | null, info: ArtistInfo | null, list: boolean, about: boolean, pieces: Piece[]) {
+  if (selected)
+    return {
+      ...metadata,
+      title: `${selected.title} / ${metadata.title}`,
+      description: selected.description ?? metadata.description,
+      url: `${metadata.url}/${selected.slug}`,
+      ogImage: srcAt(selected.image, widthFor(selected.image, 1280)),
+    };
+  if (artist) {
+    const first = pieces.find((p) => p.slug === artist.slugs[0]);
+    const count = artist.slugs.length;
+    return {
+      ...metadata,
+      title: `${artist.name} / ${metadata.title}`,
+      description: info?.about ?? `${count} ${count === 1 ? "piece" : "pieces"} by ${artist.name} on the Design in Biology wall.`,
+      url: `${metadata.url}/${ARTISTS}/${artist.slug}`,
+      ...(first ? { ogImage: srcAt(first.image, widthFor(first.image, 1280)) } : {}),
+    };
+  }
+  if (list) return { ...metadata, title: `Artists / ${metadata.title}`, url: `${metadata.url}/${ARTISTS}` };
+  if (about) return { ...metadata, title: `About / ${metadata.title}`, url: `${metadata.url}/${ABOUT}` };
+  return metadata;
+}
 
 const FLOAT = "bg-paper/90 shadow-[0_0_0_1px_rgba(26,24,37,.06),0_8px_24px_-10px_rgba(26,24,37,.3)] backdrop-blur-xl";
 const WIDE = { col: 240, gapX: 32, gapY: 44 };
 const NARROW = { col: 158, gapX: 16, gapY: 18 };
+// The card's width and its margins, which an artist's grid leaves free.
+const CARD_ROOM = 360 + 16 + 32;
 
 type Props = {
   pieces: Piece[];
@@ -38,7 +70,17 @@ type Props = {
   version: string;
   /** The piece this page's link is for, in full. */
   linked: Design | null;
+  /** The artist this page's link is for. */
+  linkedArtist: { artist: Artist; info: ArtistInfo | null } | null;
+  /** On the list of artists' and the about card's own links: everyone, so the names are in the page before the details arrive. */
+  linkedList: Artist[] | null;
+  /** The path this page was built for, which stands in for the router's until it is ready. */
+  at: string[];
 };
+
+const ARTISTS = "artists";
+const ABOUT = "about";
+type Page = typeof ARTISTS | typeof ABOUT;
 
 const NO_OPTIONS: ReturnType<typeof facets> = { formats: new Set(), decades: [], colors: new Set() };
 
@@ -51,9 +93,20 @@ const REFRESH_SECONDS = 60;
 export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
   const path = (params?.slug as string[] | undefined) ?? [];
   const designs = (await wallDesigns()).map(toDesign);
+  const missing = { notFound: true, revalidate: REFRESH_SECONDS } as const;
+  const base = { pieces: spread(designs.map(toPiece)), version: versionOf(designs), linked: null, linkedArtist: null, linkedList: null, at: path };
+  if (path[0] === ABOUT) return path.length > 1 ? missing : { props: { ...base, linkedList: [...artistsOf(designs).values()] }, revalidate: REFRESH_SECONDS };
+  if (path[0] === ARTISTS) {
+    if (path.length > 2) return missing;
+    const artists = artistsOf(designs);
+    if (!path[1]) return { props: { ...base, linkedList: [...artists.values()] }, revalidate: REFRESH_SECONDS };
+    const artist = artists.get(path[1]);
+    if (!artist) return missing;
+    return { props: { ...base, linkedArtist: { artist, info: await getArtistInfo(artist.slug) } }, revalidate: REFRESH_SECONDS };
+  }
   const linked = designs.find((d) => d.slug === path[0]) ?? null;
-  if (path.length > 1 || (path[0] && !linked)) return { notFound: true, revalidate: REFRESH_SECONDS };
-  return { props: { pieces: spread(designs.map(toPiece)), version: versionOf(designs), linked }, revalidate: REFRESH_SECONDS };
+  if (path.length > 1 || (path[0] && !linked)) return missing;
+  return { props: { ...base, linked }, revalidate: REFRESH_SECONDS };
 };
 
 const one = <T extends string>(v: unknown, allowed: readonly T[]) => (allowed.includes(v as T) ? (v as T) : null);
@@ -65,14 +118,35 @@ const filtersFrom = (p: URLSearchParams): Filters => ({
   color: one(p.get("color"), COLORS),
 });
 
-function urlFor(slug: string | null, f: Filters) {
+/** `by` is the artist whose pieces the wall is showing; `page` opens the list of artists or the about card. */
+function urlFor(slug: string | null, f: Filters, by: string | null = null, page: Page | null = null) {
   const p = new URLSearchParams();
   for (const k of ["q", "format", "decade", "color"] as const) if (f[k]?.trim()) p.set(k, f[k]!.trim());
+  if (slug && by) p.set("by", by);
   const query = p.toString();
-  return `${WALL_PATH}${slug ? `/${slug}` : ""}${query ? `?${query}` : ""}`;
+  const path = slug ? `/${slug}` : by ? `/${ARTISTS}/${by}` : page ? `/${page}` : "";
+  return `${WALL_PATH}${path}${query ? `?${query}` : ""}`;
 }
 
-export default function DesignInBiology({ pieces, version, linked }: Props) {
+let artistInfo: Promise<ArtistInfo[]> | undefined;
+
+/** What we hold about each artist, fetched once per visit. */
+function useArtistInfo(seed: ArtistInfo | null) {
+  const [got, setGot] = useState<ReadonlyMap<string, ArtistInfo>>(() => new Map(seed ? [[seed.slug, seed]] : []));
+  useEffect(() => {
+    let live = true;
+    artistInfo ??= fetch("/api/designs/artists", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => []);
+    artistInfo.then((rows) => live && rows.length && setGot(new Map(rows.map((r) => [r.slug, r]))));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return got;
+}
+
+export default function DesignInBiology({ pieces, version, linked, linkedArtist, linkedList, at }: Props) {
   const router = useRouter();
   const wide = useMediaQuery("(min-width: 768px)");
   const [width, setWidth] = useState(0);
@@ -85,7 +159,12 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
 
   const { details, designs, settled } = useDetails(pieces, version);
   const members = useMemo(() => seriesOf(pieces), [pieces]);
-  const slug = router.isReady ? ((router.query.slug as string[] | undefined)?.[0] ?? null) : (linked?.slug ?? null);
+  const path = router.isReady ? ((router.query.slug as string[] | undefined) ?? []) : at;
+  const onArtists = path[0] === ARTISTS;
+  const aboutOpen = path[0] === ABOUT;
+  const slug = onArtists || aboutOpen ? null : (path[0] ?? null);
+  const by = onArtists ? (path[1] ?? null) : router.isReady && slug && typeof router.query.by === "string" ? router.query.by : null;
+  const listOpen = (onArtists && !path[1]) || aboutOpen;
   const selected = useMemo(() => {
     const piece = pieces.find((p) => p.slug === slug);
     return piece ? (details?.get(piece.slug) ?? (linked?.slug === piece.slug ? linked : outline(piece))) : null;
@@ -110,6 +189,22 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
   }, [holder, held]);
   const onWall = useMemo(() => arrange(pieces, members, front), [pieces, members, front]);
 
+  const info = useArtistInfo(linkedArtist?.info ?? null);
+  const artists = useMemo(() => {
+    if (designs) return artistsOf(designs);
+    const seed = new Map<string, Artist>();
+    if (linkedArtist) seed.set(linkedArtist.artist.slug, linkedArtist.artist);
+    for (const a of linkedList ?? []) seed.set(a.slug, a);
+    return seed;
+  }, [designs, linkedArtist, linkedList]);
+  const artist = by ? (artists.get(by) ?? null) : null;
+  const view = useMemo<View | null>(() => {
+    if (artist && !slug) return { kind: "artist", artist, info: info.get(artist.slug) ?? null };
+    if (aboutOpen) return { kind: "about", count: pieces.length, artists: artists.size };
+    if (listOpen && artists.size) return { kind: "artists", artists: [...artists.values()], info };
+    return null;
+  }, [artist, slug, listOpen, aboutOpen, artists, info, pieces.length]);
+
   const index = useMemo(() => designs && buildIndex(designs), [designs]);
   const options = useMemo(() => (index ? facets(index) : NO_OPTIONS), [index]);
   const filtered = isFiltered(filters);
@@ -117,20 +212,24 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
 
   // Two queries with the same results share a layout, so typing a word out doesn't reshuffle the wall at each letter.
   const results = useMemo(() => {
-    if (!found) return onWall;
     const bySlug = new Map(pieces.map((p) => [p.slug, p]));
+    if (artist) return artist.slugs.flatMap((s) => bySlug.get(s) ?? []);
+    if (!found) return onWall;
     return found.designs.map((d) => bySlug.get(d.slug)!);
-  }, [found, pieces, onWall]);
+  }, [found, pieces, onWall, artist]);
+  const grid = Boolean(found || artist);
   const resultKey = results.map((d) => d.slug).join("|");
   // The same tiles in the same order, whichever piece of each stack is in front: a change within it is a reshape.
-  const group = `${found ? "found" : "wall"}|${results.map((d) => (d.stack ? `stack:${d.stack}` : d.slug)).join("|")}`;
+  const group = `${artist ? `by:${artist.slug}` : found ? "found" : "wall"}|${results.map((d) => (d.stack ? `stack:${d.stack}` : d.slug)).join("|")}`;
+  // An artist's card stays open beside their pieces, so on a wide screen they fill only the room left of it.
+  const aside = Boolean(artist);
   // A link to a search waits for the details instead of flashing the whole wall first.
   const started = useRef(false);
-  const hold = filtered && !found && !settled && !started.current;
+  const hold = ((filtered && !found) || (by && !artist)) && !settled && !started.current;
   const layout = useMemo(
-    () => (width && !hold ? layoutFor(results, wide ? WIDE : NARROW, width, Boolean(found)) : null),
+    () => (width && !hold ? layoutFor(results, wide ? WIDE : NARROW, aside && wide ? width - CARD_ROOM : width, grid) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- resultKey stands in for results
-    [resultKey, wide, width, hold, Boolean(found)],
+    [resultKey, wide, width, hold, grid, aside],
   );
   if (layout) started.current = true;
 
@@ -166,11 +265,11 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
       if (f.q === filters.q || !f.q.trim() || !filters.q.trim()) wall.current?.snapshot();
       setFilters(f);
       clearTimeout(settle.current);
-      // Searching is about the wall, so it puts an open piece back.
-      if (slug) go(urlFor(null, f), "push");
+      // Searching is about the wall, so it puts an open piece back and leaves an artist's page.
+      if (slug || by || listOpen) go(urlFor(null, f), "push");
       else settle.current = setTimeout(() => go(urlFor(null, f), "replace"), 300);
     },
-    [go, slug, filters.q],
+    [go, slug, by, listOpen, filters.q],
   );
 
   const open = useCallback(
@@ -179,23 +278,35 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
       setOpening((o) => (d.stack ? { slug: d.slug, stack: d.stack } : o && { ...o, slug: d.slug }));
       setByKeyboard(keyboard);
       // Moving between pieces replaces, so Back always returns to the wall.
-      go(urlFor(d.slug, filters), slug ? "replace" : "push");
+      go(urlFor(d.slug, filters, by), slug ? "replace" : "push");
     },
-    [go, filters, slug],
+    [go, filters, slug, by],
   );
 
+  // A piece opened from an artist's page closes back to it; their page closes to the wall.
   const close = useCallback(() => {
-    if (!slug) return;
+    if (!slug && !by && !listOpen) return;
     clearTimeout(settle.current);
-    go(urlFor(null, filters), "push");
-  }, [go, filters, slug]);
+    go(urlFor(null, filters, slug ? by : null), "push");
+  }, [go, filters, slug, by, listOpen]);
+
+  const openArtist = useCallback(
+    (a: string) => {
+      clearTimeout(settle.current);
+      if (filtered) setFilters(NO_FILTERS);
+      go(urlFor(null, NO_FILTERS, a), "push");
+    },
+    [go, filtered],
+  );
+  const openList = useCallback(() => go(urlFor(null, NO_FILTERS, null, ARTISTS), "push"), [go]);
+  const openAbout = useCallback(() => go(urlFor(null, NO_FILTERS, null, ABOUT), "push"), [go]);
 
   const searchFor = useCallback((q: string) => change({ ...NO_FILTERS, q }), [change]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest("input, textarea, select");
-      if (e.key === "Escape") slug ? close() : filtered && change(NO_FILTERS);
+      if (e.key === "Escape") slug || by || listOpen ? close() : filtered && change(NO_FILTERS);
       if (e.key === "/" && !typing) {
         e.preventDefault();
         input.current?.focus();
@@ -204,7 +315,7 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [slug, close, change, filtered]);
+  }, [slug, by, listOpen, close, change, filtered]);
 
   const series = useMemo(() => {
     const list = selected?.series ? members.get(selected.series) : undefined;
@@ -216,26 +327,24 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
 
   return (
     <>
-      <SeoHead
-        metadata={
-          selected
-            ? {
-                ...metadata,
-                title: `${selected.title} / ${metadata.title}`,
-                description: selected.description ?? metadata.description,
-                url: `${metadata.url}/${selected.slug}`,
-                ogImage: srcAt(selected.image, widthFor(selected.image, 1280)),
-              }
-            : metadata
-        }
-      />
+      <SeoHead metadata={metaFor(selected, artist, info.get(artist?.slug ?? "") ?? null, onArtists && !artist, aboutOpen, pieces)} />
       <Head>
-        <meta name="robots" content="noindex" />
         <meta key="theme-color" name="theme-color" content="#FBFAF7" />
       </Head>
       <main className="fixed inset-0 overflow-hidden overscroll-none">
         {/* Before the wall: refs attach in tree order, and the wall measures this card to fit a piece beside it. */}
-        <Panel design={selected} card={card} focus={byKeyboard} onClose={close} onSearch={searchFor} series={series} onPick={pick} />
+        <Panel
+          design={selected}
+          view={view}
+          card={card}
+          focus={byKeyboard}
+          onClose={close}
+          onSearch={searchFor}
+          onArtist={openArtist}
+          onList={openList}
+          series={series}
+          onPick={pick}
+        />
         {pieces.length === 0 ? (
           <p className="grid h-full place-items-center font-ui text-ink-500">Nothing on the wall yet.</p>
         ) : (
@@ -246,6 +355,7 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
               selected={selected?.slug ?? null}
               group={group}
               card={card}
+              aside={aside}
               step={wide ? WIDE.col + WIDE.gapX : NARROW.col + NARROW.gapX}
               onOpen={open}
               onDismiss={close}
@@ -266,6 +376,13 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
             </Link>
             <span aria-hidden className="h-4 w-px bg-ink-200" />
             <h1 className="whitespace-nowrap font-title text-base leading-none text-ink-900">{metadata.title}</h1>
+            <span aria-hidden className="h-4 w-px bg-ink-200 max-md:hidden" />
+            <WallLink href={`${WALL_PATH}/${ARTISTS}`} onGo={openList} className={cn(PAGE_LINK, "max-md:hidden", onArtists && !artist && "text-ink-900")}>
+              Artists
+            </WallLink>
+            <WallLink href={`${WALL_PATH}/${ABOUT}`} onGo={openAbout} className={cn(PAGE_LINK, "ml-1 max-md:hidden", aboutOpen && "text-ink-900")}>
+              About
+            </WallLink>
           </header>
           <SearchBar
             ref={input}
@@ -283,6 +400,14 @@ export default function DesignInBiology({ pieces, version, linked }: Props) {
         <p role="status" className="pointer-events-none absolute inset-x-0 top-[4.5rem] z-10 text-center font-ui text-sm">
           {notice && <span className={cn(FLOAT, "inline-block rounded-full px-4 py-2 text-ink-700")}>{notice}</span>}
         </p>
+
+        {!slug && !view && (
+          <nav className={cn(FLOAT, "absolute bottom-4 left-4 z-20 flex h-11 items-center gap-4 rounded-full px-5 md:hidden")}>
+            <WallLink href={`${WALL_PATH}/${ARTISTS}`} onGo={openList} className={PAGE_LINK}>Artists</WallLink>
+            <span aria-hidden className="h-4 w-px bg-ink-200" />
+            <WallLink href={`${WALL_PATH}/${ABOUT}`} onGo={openAbout} className={PAGE_LINK}>About</WallLink>
+          </nav>
+        )}
 
         <div className={cn(FLOAT, "absolute bottom-4 left-4 z-20 hidden rounded-full text-ink-700 [@media(hover:hover)]:flex", selected && "max-md:!hidden")}>
           <button aria-label="Zoom out" onClick={() => wall.current?.zoomBy(1 / 1.4)} className="grid h-10 w-10 place-items-center transition-transform duration-150 ease-out hover:text-ink-900 active:scale-95">

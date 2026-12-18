@@ -1,0 +1,129 @@
+// The card for one artist, while the wall shows only their pieces.
+import type { ComponentType, ReactNode } from "react";
+import { FiArrowUpRight } from "react-icons/fi";
+import { SiArtstation, SiBehance, SiDribbble, SiEtsy, SiInstagram, SiLinkedin, SiPatreon, SiSubstack, SiThreads, SiTumblr, SiVimeo, SiX, SiYoutube } from "react-icons/si";
+import { type Artist, type ArtistInfo, yearsOf } from "@lib/designs/artists";
+import { Foldable, LINK } from "../Card";
+
+const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+
+const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+// Matched on the link's host, so a label like "Biogenetic Blooms (Substack)" still finds its icon.
+const SOCIAL: [RegExp, string, ComponentType<{ size?: number }>][] = [
+  [/(^|\.)instagram\.com$/, "Instagram", SiInstagram],
+  [/(^|\.)behance\.net$/, "Behance", SiBehance],
+  [/(^|\.)dribbble\.com$/, "Dribbble", SiDribbble],
+  [/(^|\.)(x|twitter)\.com$/, "X", SiX],
+  [/(^|\.)linkedin\.com$/, "LinkedIn", SiLinkedin],
+  [/(^|\.)threads\.net$/, "Threads", SiThreads],
+  [/(^|\.)vimeo\.com$/, "Vimeo", SiVimeo],
+  [/(^|\.)(youtube\.com|youtu\.be)$/, "YouTube", SiYoutube],
+  [/(^|\.)substack\.com$/, "Substack", SiSubstack],
+  [/(^|\.)patreon\.com$/, "Patreon", SiPatreon],
+  [/(^|\.)etsy\.com$/, "Etsy", SiEtsy],
+  [/(^|\.)artstation\.com$/, "ArtStation", SiArtstation],
+  [/(^|\.)tumblr\.com$/, "Tumblr", SiTumblr],
+];
+
+const socialOf = (url: string) => SOCIAL.find(([host]) => host.test(hostOf(url)));
+
+type Props = {
+  artist: Artist;
+  info: ArtistInfo | null;
+  onSearch: (q: string) => void;
+};
+
+export function ArtistCard({ artist, info, onSearch }: Props) {
+  const count = artist.slugs.length;
+  const years = yearsOf(artist);
+  const roles = artist.roles.slice(0, 3);
+  const links = info?.links ?? [];
+  const icons = links.flatMap((l) => {
+    const s = socialOf(l.url);
+    return s ? [{ ...l, name: s[1], Icon: s[2] }] : [];
+  });
+  const others = links.filter((l) => !socialOf(l.url));
+  const facts: [string, ReactNode][] = [
+    ["On the wall", `${count} ${count === 1 ? "piece" : "pieces"}${years ? `, ${years}` : ""}`],
+  ];
+  if (artist.publications.length > 0)
+    facts.push([
+      "Published in",
+      <ul>
+        {artist.publications.slice(0, 6).map((p) => (
+          <li key={p}>
+            <button onClick={() => onSearch(p)} className={LINK}>{p}</button>
+          </li>
+        ))}
+      </ul>,
+    ]);
+
+  return (
+    <div className="animate-in fade-in duration-300">
+      <h2 className="pr-10 font-title text-3xl leading-tight text-ink-900 [text-wrap:balance]">{artist.name}</h2>
+      {(roles.length > 0 || info?.lived) && (
+        <p className="mt-1.5 font-ui text-sm text-ink-600">
+          {roles.length > 0 && capital(roles.join(", "))}
+          {info?.lived && <span className="text-ink-500">{roles.length > 0 ? ", " : ""}{info.lived}</span>}
+        </p>
+      )}
+
+      {(info?.website || icons.length > 0) && (
+        <div className="mt-4 flex flex-wrap items-center">
+          {info?.website && (
+            <a
+              href={info.website}
+              target="_blank"
+              rel="noreferrer"
+              className="mr-2 inline-flex h-9 items-center gap-1.5 rounded-full bg-ink-900 px-4 font-ui text-sm text-paper transition duration-150 ease-out hover:bg-ink-700 active:scale-[.97]"
+            >
+              Website <FiArrowUpRight aria-hidden />
+            </a>
+          )}
+          {icons.map(({ url, name, Icon }) => (
+            <a
+              key={url}
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={name}
+              title={name}
+              className="grid h-8 w-8 place-items-center rounded-[10px] text-ink-500 transition duration-150 ease-out hover:bg-ink-100 hover:text-ink-900 active:scale-95"
+            >
+              <Icon size={16} />
+            </a>
+          ))}
+        </div>
+      )}
+
+      {info?.note && <p className="mt-5 font-body text-base leading-relaxed text-ink-900">{info.note}</p>}
+      {info?.about && info.aboutUrl && (
+        <div className="mt-5">
+          <Foldable latin={[]} credit={`${info.aboutAdapted ? "Adapted from" : "From"} ${hostOf(info.aboutUrl)}`}>{info.about}</Foldable>
+        </div>
+      )}
+
+      <dl className="mt-5 grid grid-cols-[5.75rem_minmax(0,1fr)] gap-y-2 border-t border-ink-200 pt-4 font-ui text-[0.8125rem] leading-5 md:grid-cols-[6.25rem_minmax(0,1fr)] md:text-sm">
+        {facts.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-ink-500">{label}</dt>
+            <dd className="text-ink-800">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {others.length > 0 && (
+        <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
+          {others.map((l) => (
+            <li key={l.url}>
+              <a href={l.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-ui text-sm text-ink-700 underline decoration-ink-300 underline-offset-4 hover:text-ink-900 hover:decoration-ink-900">
+                {l.label} <FiArrowUpRight aria-hidden />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

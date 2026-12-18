@@ -44,6 +44,8 @@ type Props = {
   group: string;
   /** The floating card, so an open piece can be fitted into the space beside or above it. */
   card: RefObject<HTMLElement | null>;
+  /** The card stays open beside the grid, so the grid centres in the space left of it. */
+  aside?: boolean;
   step: number;
   onOpen: (design: Piece, keyboard: boolean) => void;
   onDismiss: () => void;
@@ -206,7 +208,9 @@ const TileView = memo(
     a.moving === b.moving && a.onOpen === b.onOpen,
 );
 
-export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, selected, group, card, step, onOpen, onDismiss }, ref) {
+export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, selected, group, card, aside = false, step, onOpen, onDismiss }, ref) {
+  const asideRef = useRef(aside);
+  asideRef.current = aside;
   const view = useRef<HTMLDivElement>(null);
   // Holds the layer, so the whole wall can be copied and faded without touching the camera's transform.
   const stage = useRef<HTMLDivElement>(null);
@@ -402,12 +406,17 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
     [glideTo, zoomAt],
   );
 
-  const home = useCallback((l: Layout): Camera => {
-    if (!l.bounds) return { x: 0, y: 0, z: 1 };
-    const { h } = size.current;
-    const { y, h: tall } = l.bounds;
-    return { x: 0, y: tall + 2 * TOP <= h ? y + tall / 2 : y + h / 2 - TOP, z: 1 };
-  }, []);
+  const home = useCallback(
+    (l: Layout): Camera => {
+      if (!l.bounds) return { x: 0, y: 0, z: 1 };
+      const { w, h } = size.current;
+      const { y, h: tall } = l.bounds;
+      if (!asideRef.current) return { x: 0, y: tall + 2 * TOP <= h ? y + tall / 2 : y + h / 2 - TOP, z: 1 };
+      const f = free();
+      return { x: w / 2 - (f.x + f.w / 2), y: tall <= f.h ? y + tall / 2 + h / 2 - (f.y + f.h / 2) : y + h / 2 - f.y, z: 1 };
+    },
+    [free],
+  );
 
   useLayoutEffect(() => {
     const el = view.current!;

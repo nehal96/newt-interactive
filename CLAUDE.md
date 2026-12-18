@@ -294,6 +294,17 @@ screen readers use it, and the card never prints it.
 `Card.tsx` prints a piece's words for both the wall's card and the inbox, so what
 gets approved is what goes up. Change it there, not in either one.
 
+**Artists** are derived, not stored: `lib/designs/artists.ts` groups the wall's
+pieces by maker name, and a name's slug is its page,
+`/design-in-biology/artists/<slug>`. So one person spelled two ways is two
+artists: keep a maker's name identical on every piece. What we add about them
+(website, their own words with its source, links, Nehal's note) is in the
+`artists` table (`lib/designs/artist-info.ts`), keyed by that slug, and every
+field is optional. `/artists` lists them by surname (`sort_as` overrides);
+`/about` is the about card. All of these are views of the same catch-all page:
+the card holds a piece, an artist, the list or the about text, and an artist's
+pieces sit in a grid beside their card (`aside` on the wall).
+
 A competition's entries go in `competition` and `award`, not `series`: a series
 is stacked into a few tiles. A series made only of covers isn't stacked: each has
 its own tile, in issue order in the card. Picking another from the card swaps the
