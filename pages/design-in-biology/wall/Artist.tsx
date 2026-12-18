@@ -3,9 +3,7 @@ import type { ComponentType, ReactNode } from "react";
 import { FiArrowUpRight, FiShoppingBag } from "react-icons/fi";
 import { SiArtstation, SiBehance, SiBluesky, SiDribbble, SiEtsy, SiInstagram, SiPatreon, SiSubstack, SiThreads, SiTumblr, SiVimeo, SiX, SiYoutube } from "react-icons/si";
 import { type Artist, type ArtistInfo, type LinkKind, yearsOf } from "@lib/designs/artists";
-import { Foldable, LINK } from "../Card";
-
-const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+import { Foldable, LINK, hostOf } from "../Card";
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -26,7 +24,10 @@ const SOCIAL: [RegExp, string, ComponentType<{ size?: number }>][] = [
   [/(^|\.)tumblr\.com$/, "Tumblr", SiTumblr],
 ];
 
-const socialOf = (url: string) => SOCIAL.find(([host]) => host.test(hostOf(url)));
+const socialOf = (url: string) => {
+  const host = hostOf(url);
+  return host === null ? undefined : SOCIAL.find(([pattern]) => pattern.test(host));
+};
 
 // The links that read better as a labelled fact than as an icon. An untagged link that isn't a profile counts as more work.
 const ROWS: [Exclude<LinkKind, "shop">, string][] = [
@@ -54,6 +55,7 @@ export function ArtistCard({ artist, info, onSearch }: Props) {
   const years = yearsOf(artist);
   const roles = artist.roles.slice(0, 3);
   const links = info?.links ?? [];
+  const aboutHost = info?.aboutUrl ? hostOf(info.aboutUrl) : null;
   // Profiles first, then shops.
   const icons = [
     ...links.flatMap((l) => {
@@ -134,7 +136,7 @@ export function ArtistCard({ artist, info, onSearch }: Props) {
       {info?.note && <p className="mt-5 font-body text-base leading-relaxed text-ink-900">{info.note}</p>}
       {info?.about && info.aboutUrl && (
         <div className="mt-5">
-          <Foldable latin={[]} credit={`${info.aboutAdapted ? "Adapted from" : "From"} ${hostOf(info.aboutUrl)}`}>{info.about}</Foldable>
+          <Foldable latin={[]} credit={aboutHost ? `${info.aboutAdapted ? "Adapted from" : "From"} ${aboutHost}` : undefined}>{info.about}</Foldable>
         </div>
       )}
 

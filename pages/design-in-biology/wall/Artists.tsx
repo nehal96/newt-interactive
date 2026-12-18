@@ -1,7 +1,8 @@
 // Everyone whose work is on the wall, filed by surname like the index of a book.
 import { useMemo, useState } from "react";
 import { type Artist, type ArtistInfo, sortKeyOf } from "@lib/designs/artists";
-import { WALL_PATH } from "@lib/designs/design";
+import { artistPath } from "@lib/designs/design";
+import { fold } from "@lib/designs/search";
 import { WallLink } from "../Card";
 
 type Props = {
@@ -9,8 +10,6 @@ type Props = {
   info: ReadonlyMap<string, ArtistInfo>;
   onArtist: (slug: string) => void;
 };
-
-const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function ArtistList({ artists, info, onArtist }: Props) {
   const [q, setQ] = useState("");
@@ -49,7 +48,7 @@ export function ArtistList({ artists, info, onArtist }: Props) {
             {list.map((a) => (
               <li key={a.slug}>
                 <WallLink
-                  href={`${WALL_PATH}/artists/${a.slug}`}
+                  href={artistPath(a.slug)}
                   onGo={() => onArtist(a.slug)}
                   className="-mx-2 flex items-baseline justify-between gap-3 rounded-lg px-2 py-1 font-ui text-sm text-ink-800 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-900"
                 >

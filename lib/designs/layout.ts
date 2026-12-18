@@ -1,6 +1,6 @@
 // Where every tile sits, in world pixels. Pure, so the wall can ask for any rectangle at any time.
-import type { Piece } from "@lib/designs/design";
-import { alike } from "@lib/designs/spread";
+import type { Piece } from "./design";
+import { alike } from "./spread";
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Tile = Rect & { key: string; design: Piece };
@@ -108,8 +108,11 @@ function finite(designs: Piece[], m: Metrics, width: number): Layout {
   };
 }
 
+/** Whether the layout has edges, and so is fitted to a width. */
+export const isBounded = (count: number, filtered: boolean) => filtered || count < ENOUGH_TO_REPEAT;
+
 export const layoutFor = (designs: Piece[], m: Metrics, width: number, filtered: boolean) =>
-  filtered || designs.length < ENOUGH_TO_REPEAT ? finite(designs, m, width) : endless(designs, m);
+  isBounded(designs.length, filtered) ? finite(designs, m, width) : endless(designs, m);
 
 /** The wall's tile sizes: wide from 768px up. */
 export const METRICS = { wide: { col: 240, gapX: 32, gapY: 44 }, narrow: { col: 158, gapX: 16, gapY: 18 } } as const;

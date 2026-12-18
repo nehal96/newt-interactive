@@ -2,7 +2,8 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
-import { serveMcp } from "@lib/mcp";
+import { isOwner } from "@lib/designs/auth";
+import { image, serveMcp, text } from "@lib/mcp";
 import { type BookRow, type Writable, deleteBook, findByIsbn, genres, getBook, insertBook, searchBooks, updateBook } from "@lib/library/db";
 import {
   COVER_SOURCES, SHARP_HEIGHT, type Candidate, bestCover, coverFromUrl, findCovers, lookupDetails, normalizeIsbn, preview, slugify, storeCover,
@@ -52,8 +53,6 @@ const editable = {
   read_status: z.enum(["read", "reading", "unread"]).nullable(),
 };
 
-const text = (value: unknown) => ({ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value, null, 2) });
-const image = (base64: string) => ({ type: "image" as const, data: base64, mimeType: "image/jpeg" });
 const fail = (message: string) => ({ content: [text(message)], isError: true });
 
 const summary = (b: BookRow) => ({
@@ -278,7 +277,6 @@ function server(origin: string) {
 export const config = { api: { bodyParser: false } };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const expected = process.env.LIBRARY_MCP_SECRET;
-  if (!expected || req.query.secret !== expected) return res.status(404).end();
+  if (!isOwner(req.query.secret)) return res.status(404).end();
   return serveMcp(req, res, server);
 }

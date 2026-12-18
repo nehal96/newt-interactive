@@ -1,6 +1,6 @@
 // A series shows on the wall as stacks, about one for every three pieces, each holding the whole series. A run of covers
 // shows every piece instead, one to a tile.
-import type { Piece } from "@lib/designs/design";
+import type { Piece } from "./design";
 
 const isApart = (set: Piece[]) => set.every((p) => p.issue !== undefined);
 const byText = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });

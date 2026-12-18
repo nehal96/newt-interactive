@@ -232,14 +232,13 @@ const COMMANDS = {
     const objects = await listObjects();
     const bytes = objects.reduce((s, o) => s + o.size, 0);
     const originals = objects.filter((o) => o.key.startsWith("designs/originals/")).reduce((s, o) => s + o.size, 0);
-    const [{ wall, inbox, later, legacy }] = await sql()`
+    const [{ wall, inbox, later }] = await sql()`
       select count(*) filter (where status = 'wall') as wall, count(*) filter (where status = 'inbox') as inbox,
-             count(*) filter (where status = 'later') as later,
-             count(*) filter (where image_base like 'http%') as legacy from designs`;
-    const pieces = Number(wall) + Number(inbox) + Number(later) - Number(legacy);
+             count(*) filter (where status = 'later') as later from designs`;
+    const pieces = Number(wall) + Number(inbox) + Number(later);
     const each = pieces ? bytes / pieces : 3.7e6;
     console.log(`R2: ${objects.length} files, ${mb(bytes)} (originals ${mb(originals)}) of ${mb(FREE_BYTES)} free`);
-    console.log(`Pieces: ${wall} on the wall, ${inbox} in the inbox, ${later} to decide later${Number(legacy) ? `, ${legacy} still in Vercel Blob` : ""}`);
+    console.log(`Pieces: ${wall} on the wall, ${inbox} in the inbox, ${later} to decide later`);
     console.log(`About ${mb(each)} a piece: room for ~${Math.max(0, Math.floor((FREE_BYTES - bytes) / each))} more before R2 costs anything`);
     if (bytes > FREE_BYTES) console.log(`Over the free 10 GB: about $${(((bytes - FREE_BYTES) / 1e9) * 0.0185).toFixed(2)} a month`);
   },
@@ -262,65 +261,6 @@ const COMMANDS = {
     const rows = { designs: await db`select * from designs order by created_at`, finds: await db`select * from design_finds order by created_at` };
     fs.writeFileSync(path.join(dir, `database-${stamp}.json`), JSON.stringify(rows, null, 1));
     console.log(`${dir}: ${objects.length} images (${fetched} new), ${rows.designs.length} pieces and ${rows.finds.length} finds saved`);
-  },
-
-  /**
-   * Moves pieces stored before R2 from Vercel Blob. Run plain to copy and verify every file, then with --switch to
-   * point the database at R2, then with --clean once the wall is checked, to delete the Vercel copies.
-   */
-  async migrate(flag) {
-    const { headObject, putObject } = await lib("storage");
-    const db = sql();
-    const rows = await db`select id, title, original_url, image_base, image_widths from designs`;
-    const legacy = rows.filter((r) => r.image_base.startsWith("http"));
-    const pathOf = (u) => decodeURIComponent(new URL(u).pathname.slice(1));
-    const filesOf = (r) => [r.original_url, ...r.image_widths.map((w) => `${r.image_base}-${w}.webp`)];
-    console.log(`${legacy.length} of ${rows.length} pieces still in Vercel Blob`);
-
-    if (flag === "--clean") {
-      const { del, list } = createRequire(`${ROOT}/`)("@vercel/blob");
-      const referenced = new Set(legacy.flatMap(filesOf));
-      const blobs = [];
-      let cursor;
-      do {
-        const page = await list({ prefix: "designs/", cursor, limit: 1000 });
-        blobs.push(...page.blobs);
-        cursor = page.hasMore ? page.cursor : undefined;
-      } while (cursor);
-      const gone = blobs.filter((b) => !referenced.has(b.url));
-      for (let i = 0; i < gone.length; i += 500) await del(gone.slice(i, i + 500).map((b) => b.url));
-      console.log(`Deleted ${gone.length} Vercel copies (${mb(gone.reduce((s, b) => s + b.size, 0))}); kept ${blobs.length - gone.length} still in use`);
-      return;
-    }
-
-    let copied = 0;
-    let ready = 0;
-    for (const r of legacy) {
-      let all = true;
-      for (const u of filesOf(r)) {
-        const key = pathOf(u);
-        if (await headObject(key)) continue;
-        const res = await fetch(u);
-        if (!res.ok) {
-          console.log(`  missing in Vercel: ${u}`);
-          all = false;
-          continue;
-        }
-        const buf = Buffer.from(await res.arrayBuffer());
-        await putObject(key, buf, res.headers.get("content-type") ?? "application/octet-stream");
-        copied++;
-        if ((await headObject(key))?.size !== buf.length) all = false;
-      }
-      if (!all) {
-        console.log(`  not ready: ${r.title ?? r.id}`);
-        continue;
-      }
-      ready++;
-      if (flag === "--switch") {
-        await db`update designs set original_url = ${pathOf(r.original_url)}, image_base = ${pathOf(r.image_base)} where id = ${r.id}`;
-      }
-    }
-    console.log(`Copied ${copied} files; ${ready} of ${legacy.length} pieces verified in R2${flag === "--switch" ? " and switched" : ""}`);
   },
 };
 

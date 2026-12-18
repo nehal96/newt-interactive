@@ -10,7 +10,7 @@ import { FIND, addFinds, closeFind, getFind, listFinds } from "@lib/designs/find
 import { preview } from "@lib/designs/images";
 import { FIELDS } from "@lib/designs/schema";
 import { NO_FILTERS, buildIndex, search } from "@lib/designs/search";
-import { serveMcp } from "@lib/mcp";
+import { image, serveMcp, text } from "@lib/mcp";
 
 export const config = { api: { bodyParser: false }, maxDuration: 60 };
 
@@ -44,8 +44,6 @@ The inbox holds pieces Nehal wants, whether picked or uploaded. A piece with sta
 
 add_from_url brings in an image Nehal has linked to. Use the largest version the source offers. Never delete a piece unless Nehal explicitly asks.`;
 
-const text = (value: unknown) => ({ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value, null, 2) });
-const image = (base64: string) => ({ type: "image" as const, data: base64, mimeType: "image/jpeg" });
 const fail = (e: unknown) => ({ content: [text((e as Error).message)], isError: true });
 
 const summary = (r: DesignRow) => ({

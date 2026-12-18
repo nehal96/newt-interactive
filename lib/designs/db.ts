@@ -33,7 +33,7 @@ export type DesignRow = {
   image_widths: number[];
   image_width: number;
   image_height: number;
-  /** The moving version of an animated piece, kept for when the wall can play it. The image is then a still from it. */
+  /** The moving version of an animated piece, kept as its source served it. The image is then a still from it. */
   motion_url: string | null;
   /** A small H.264 copy of the animation that the wall plays. Made from motion_url by `npm run designs -- videos`. */
   video_url: string | null;
@@ -94,7 +94,7 @@ create table if not exists designs (
   check (status <> 'wall' or (slug is not null and title is not null))
 )`;
 
-// Image columns hold bucket keys; everything reading a row gets URLs. keyOf() in storage.ts maps them back.
+// Image columns hold bucket keys; everything reading a row gets URLs.
 const withUrls = (r: DesignRow): DesignRow => ({ ...r, original_url: publicUrl(r.original_url), image_base: publicUrl(r.image_base), motion_url: r.motion_url && publicUrl(r.motion_url), video_url: r.video_url && publicUrl(r.video_url) });
 
 async function query(text: string, params: unknown[] = []) {

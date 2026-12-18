@@ -3,4 +3,3 @@
 
 export { default as Footer } from "./Footer";
 export { default as Navbar } from "./Navbar";
-export { Microscope, type LensTile, type LensView, type MicroscopeHandle } from "./Microscope";

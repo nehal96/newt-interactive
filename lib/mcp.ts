@@ -3,6 +3,9 @@ import type { NextApiRequest, NextApiResponse } from "next";
 
 type WebHandler = (req: Request) => Promise<Response>;
 
+export const text = (value: unknown) => ({ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value, null, 2) });
+export const image = (base64: string) => ({ type: "image" as const, data: base64, mimeType: "image/jpeg" });
+
 async function readBody(req: NextApiRequest) {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);

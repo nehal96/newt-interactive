@@ -241,7 +241,9 @@ R2 bucket served at `IMAGES_URL` (`lib/designs/storage.ts`; setup in
 `docs/design-wall/cloudflare.md`). The library's covers stay in Vercel Blob.
 One optional catch-all page serves the wall and every
 `/design-in-biology/<slug>`, so opening a piece is a shallow route change and
-the canvas never remounts. Don't split it into two routes.
+the canvas never remounts. Don't split it into two routes. Its top-level
+segments `inbox`, `artists` and `about` are pages (`RESERVED` in
+`lib/designs/design.ts`), so no piece takes those slugs.
 
 A piece moves through stages, the tabs of `/design-in-biology/inbox`.
 **Finds** are research results in their own `design_finds` table, links and
@@ -252,7 +254,7 @@ from the inbox (status `later`): leave them there. **Wall** is public. Cleared f
 their row, so the same image is never offered twice. The MCP
 connector at `/api/mcp/designs/<LIBRARY_MCP_SECRET>` lets Claude catalogue them;
 its `INSTRUCTIONS` hold the cataloguing rules. The inbox asks for the same
-secret and sends it as a header, never in a URL or an upload's `clientPayload`.
+secret and sends it as a header, never in a URL.
 
 - `lib/designs/layout.ts` is pure. Each column loops at its own height, so there is no
   seam. `lib/designs/spread.ts` deals each maker's pieces evenly through the order
@@ -263,7 +265,7 @@ secret and sends it as a header, never in a URL or an upload's `clientPayload`.
   `lib/designs/handoff.ts` passes the wall its starting camera and the images
   already decoded. Anything that changes the wall's first view (order, stacks,
   `METRICS`, the home camera) changes both, or the swap jumps.
-- **One microscope lens serves both pages** (`ui/site/Microscope.tsx`): the
+- **One microscope lens serves both pages** (`ui/site/WallWindow/Microscope.tsx`): the
   homepage window and the wall's button. It draws its own magnified copies of
   the tiles under it from whatever it floats over (`tilesIn`, and the wall's
   camera each frame), so it never touches the wall's tiles.
@@ -278,17 +280,13 @@ secret and sends it as a header, never in a URL or an upload's `clientPayload`.
   direction reads as noise. Typing animates only the first letter.
 - **The database stores bucket keys, never URLs.** Rows are turned into URLs as
   they are read, so the images domain is the one setting `IMAGES_URL`, and the
-  details cache's version hash changes with it. Rows from before R2 hold full
-  Vercel Blob URLs, which still resolve and delete.
+  details cache's version hash changes with it.
 - Tiles load the WebPs directly, not through `next/image`: zoom changes the
   width wanted, and each new width would be a billed transformation.
 - **The page ships only `Piece`s**, what it takes to draw and place a tile. Full
   records come from `/api/designs/details?v=<version>` once the wall is up, cached
   for good under a hash of the collection. Add a field to `Piece` only if the wall
   itself needs it before then.
-- Images are nearly all the page's weight. The 480px size is what a tile needs on
-  phones and laptops; tiles out of view wait, load at low priority, and drop the
-  download if they leave first.
 - Search is in the browser (`lib/designs/search.ts`), so a piece's `description`
   is what makes it findable by look.
 

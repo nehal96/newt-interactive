@@ -1,10 +1,9 @@
 // Originals, resized copies and palettes for Design in Biology. Server-only.
 import crypto from "node:crypto";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import type { DesignRow, StoredImage } from "./db";
 import { deleteObjects, getObject, keyOf, putObject } from "./storage";
 
-// 480 is what a wall tile needs on almost every phone and laptop, so it carries most of the page's weight.
 const WIDTHS = [320, 480, 640, 1280, 2048];
 const QUALITY = (width: number) => (width <= 480 ? 74 : 82);
 const MIN_SIDE = 200;
@@ -17,17 +16,29 @@ export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 export const newId = () => crypto.randomBytes(5).toString("hex");
 
+const DOWNLOAD_MS = 30_000;
+const MAX_DOWNLOAD_BYTES = 120 * 1024 * 1024;
+
 export async function download(url: string): Promise<Buffer> {
-  const res = await fetch(url, { headers: { "User-Agent": UA }, redirect: "follow" }).catch(() => null);
-  if (!res?.ok) throw new Error(`Couldn't fetch ${url}${res ? ` (${res.status})` : ""}.`);
-  return Buffer.from(await res.arrayBuffer());
+  if (!/^https:\/\//i.test(url)) throw new Error(`Only https URLs can be fetched: ${url}`);
+  const res = await fetch(url, { headers: { "User-Agent": UA }, redirect: "follow", signal: AbortSignal.timeout(DOWNLOAD_MS) }).catch(() => null);
+  if (!res?.ok || !res.body) throw new Error(`Couldn't fetch ${url}${res ? ` (${res.status})` : ""}.`);
+  if (Number(res.headers.get("content-length")) > MAX_DOWNLOAD_BYTES) throw new Error(`Too big to fetch: ${url}`);
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+    size += chunk.length;
+    if (size > MAX_DOWNLOAD_BYTES) throw new Error(`Too big to fetch: ${url}`);
+    chunks.push(Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks);
 }
 
 const toHex = (rgb: number[]) => "#" + rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("");
 
 /** The four colours covering the most area, then up to two vivid accents too small to make that list. */
-export async function paletteOf(buf: Buffer): Promise<string[]> {
-  const { data } = await sharp(buf).flatten({ background: "#fff" }).resize(96, 96, { fit: "fill" }).toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
+async function paletteOf(img: Sharp): Promise<string[]> {
+  const { data } = await img.clone().flatten({ background: "#fff" }).resize(96, 96, { fit: "fill" }).toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
   const bins = new Map<number, { n: number; sum: number[] }>();
   for (let i = 0; i < data.length; i += 3) {
     const key = ((data[i] >> 5) << 10) | ((data[i + 1] >> 5) << 5) | (data[i + 2] >> 5);
@@ -55,24 +66,24 @@ export async function paletteOf(buf: Buffer): Promise<string[]> {
 }
 
 /** Every size the wall needs, in memory. */
-export async function renditions(original: Buffer) {
-  // rotate() bakes in the camera's orientation, so width and height are the ones a viewer sees.
-  const upright = await sharp(original).rotate().toBuffer();
-  const { width = 0, height = 0 } = await sharp(upright).metadata();
+async function renditions(original: Buffer) {
+  const meta = await sharp(original).metadata();
+  // EXIF orientations 5 to 8 turn the picture on its side, so the width a viewer sees is the stored height.
+  const sideways = (meta.orientation ?? 1) >= 5;
+  const width = (sideways ? meta.height : meta.width) ?? 0;
+  const height = (sideways ? meta.width : meta.height) ?? 0;
   if (Math.min(width, height) < MIN_SIDE) throw new Error(`Too small to show: ${width}×${height}.`);
+  const upright = sharp(original).rotate();
   const widths = WIDTHS.filter((w) => w < width);
   if (widths.length < WIDTHS.length) widths.push(width);
   const files = await Promise.all(
-    widths.map(async (w) => ({ w, buf: await sharp(upright).resize({ width: w }).webp({ quality: QUALITY(w), effort: 6 }).toBuffer() })),
+    widths.map(async (w) => ({ w, buf: await upright.clone().resize({ width: w }).webp({ quality: QUALITY(w), effort: 6 }).toBuffer() })),
   );
-  const { dominant } = await sharp(upright).stats();
+  const { dominant } = await upright.clone().stats();
   return { width, height, widths, files, color: toHex([dominant.r, dominant.g, dominant.b]), palette: await paletteOf(upright) };
 }
 
-/**
- * The copy to keep. Museum scans run to 90 MB each and would fill the store within a few dozen pieces, and browsers
- * can't open a TIFF, so both are kept as a full-size JPEG instead.
- */
+/** The copy to keep: a TIFF (which browsers can't open) or anything over KEEP_AS_IS_BYTES becomes a full-size JPEG. */
 async function toKeep(original: Buffer) {
   const { format } = await sharp(original).metadata();
   if (format !== "tiff" && original.length <= KEEP_AS_IS_BYTES) return original;
@@ -89,10 +100,17 @@ export async function storeImage(id: string, original: Buffer, uploadedKey?: str
   const kept = uploadedKey ? original : await toKeep(original);
   const { format } = await sharp(kept).metadata();
   const base = `designs/${id}-${hash}`;
-  const [originalKey] = await Promise.all([
+  const puts = await Promise.allSettled([
     uploadedKey ?? putObject(`${UPLOAD_PREFIX}${id}-${hash}.${format}`, kept, `image/${format === "heif" ? "avif" : format}`),
     ...r.files.map((f) => putObject(`${base}-${f.w}.webp`, f.buf, "image/webp")),
   ]);
+  const failed = puts.find((p): p is PromiseRejectedResult => p.status === "rejected");
+  if (failed) {
+    const stored = puts.flatMap((p) => (p.status === "fulfilled" && p.value !== uploadedKey ? [p.value] : []));
+    await deleteObjects(stored).catch(() => null);
+    throw failed.reason;
+  }
+  const originalKey = (puts[0] as PromiseFulfilledResult<string>).value;
   return {
     original_url: originalKey,
     image_base: base,
@@ -123,11 +141,8 @@ export async function storeMotion(id: string, buf: Buffer) {
 export const removeImages = (row: DesignRow) =>
   deleteObjects([row.original_url, ...(row.motion_url ? [row.motion_url] : []), ...(row.video_url ? [row.video_url] : []), ...row.image_widths.map((w) => `${row.image_base}-${w}.webp`)]);
 
-/** Reads a stored file straight from the bucket, so it works before the images domain is live. */
-export async function readStored(value: string) {
-  const key = keyOf(value);
-  return key === null ? download(value) : getObject(key);
-}
+/** Reads a stored file straight from the bucket rather than through the images domain. */
+export const readStored = (value: string) => getObject(keyOf(value));
 
 /** A JPEG big enough for the model to read the type on it. */
 export async function preview(row: DesignRow) {

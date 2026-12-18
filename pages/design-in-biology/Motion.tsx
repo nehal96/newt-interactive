@@ -2,10 +2,9 @@
 import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { FiPause, FiPlay, FiRotateCcw } from "react-icons/fi";
 import { cn } from "@lib/utils";
+import { still } from "@lib/spring";
 
 type State = "loading" | "playing" | "paused" | "ended";
-
-const still = () => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Sits inside the open tile, so it is sized and placed by the wall's camera. */
 export function MotionVideo({ src, onState }: { src: string; onState: (s: State) => void }) {

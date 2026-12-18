@@ -9,7 +9,7 @@ import type { DesignRow } from "@lib/designs/db";
 import { WALL_PATH } from "@lib/designs/design";
 import type { Decision, Find } from "@lib/designs/finds";
 import { Latin } from "../Latin";
-import { MovesBadge } from "../wall/Motion";
+import { MovesBadge } from "../Motion";
 import { Finds } from "./Finds";
 import { Review, type Save } from "./Review";
 

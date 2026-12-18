@@ -15,12 +15,8 @@ import { WALL_PATH, srcAt, widthFor } from "@lib/designs/design";
 import { arriveAt, decoded } from "@lib/designs/handoff";
 import type { WindowTile, WindowTiles } from "@lib/designs/window";
 import { LiquidGlass, canRefract } from "./LiquidGlass";
-import { springEasing, springOr } from "@lib/spring";
-import {
-  type LensTile,
-  Microscope,
-  type MicroscopeHandle,
-} from "../Microscope";
+import { springEasing, springOr, still } from "@lib/spring";
+import { type LensTile, Microscope, type MicroscopeHandle } from "./Microscope";
 
 type Point = { x: number; y: number };
 type Rect = Point & { w: number; h: number };
@@ -62,7 +58,6 @@ const SPRING = springEasing(GROW_MS);
 
 const insetOf = ([t, r, b, l]: number[], radius: number) =>
   `inset(${t}px ${r}px ${b}px ${l}px round ${radius}px)`;
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function TileImage({ tile, dpr }: { tile: WindowTile; dpr: number }) {
   const width = widthFor(tile.image, tile.w * dpr);
@@ -193,7 +188,6 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
 
   const prime = () => {
     if (primed || !box.current) return;
-    // Only now: the wall's data is a cost no visitor who never reaches for the window should pay.
     router.prefetch(WALL_PATH);
     const r = box.current.getBoundingClientRect();
     const centre = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -215,6 +209,14 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
   useEffect(() => {
     if (!size || opening) return;
     const calm = still() || step === "still";
+    const placeAtClock = () => {
+      const c = clock.current;
+      place({
+        x: drift.x * Math.sin((2 * Math.PI * c) / PERIOD.x),
+        y: drift.y * Math.sin((2 * Math.PI * c) / PERIOD.y),
+      });
+    };
+    if (calm && step !== "microscope") return placeAtClock();
     let frame = 0;
     let warm = 0;
     let last: number | null = null;
@@ -225,11 +227,7 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
       last = now;
       if (!calm) clock.current += Math.min(50, dt);
       warm += Math.min(50, dt);
-      const c = clock.current;
-      place({
-        x: drift.x * Math.sin((2 * Math.PI * c) / PERIOD.x),
-        y: drift.y * Math.sin((2 * Math.PI * c) / PERIOD.y),
-      });
+      placeAtClock();
       scope.current?.frame({ ...cam.current, z: 1 }, Math.min(50, dt));
       // Images decoding in the first moments stutter any device, so judging starts after them, and needs two bad runs.
       if (!calm && warm > 1500 && dt > 0 && dt < 250) {

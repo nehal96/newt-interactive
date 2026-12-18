@@ -1,4 +1,4 @@
-// What a caller may write to a design. The upload page and the connector both validate against this.
+// What a caller may write to a design.
 import { z } from "zod";
 import { FORMATS } from "./design";
 

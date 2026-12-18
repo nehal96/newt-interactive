@@ -30,3 +30,8 @@ export const springOr = (easing: string) =>
   CSS.supports("transition-timing-function", easing)
     ? easing
     : "cubic-bezier(.22, 1, .36, 1)";
+
+/** The visitor asked for reduced motion. False on the server. */
+export const still = () =>
+  typeof window !== "undefined" &&
+  matchMedia("(prefers-reduced-motion: reduce)").matches;

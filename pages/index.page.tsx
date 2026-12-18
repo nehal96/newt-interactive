@@ -2,7 +2,7 @@ import type { GetStaticProps } from "next";
 import { SeoHead, SubscribeForm } from "@ui/article";
 import { PageShell } from "@ui/layout";
 import { ArchiveRow, FeaturedPiece, PieceRow } from "@ui/site/Homepage";
-import { WallWindow } from "@ui/site/Homepage/WallWindow";
+import { WallWindow } from "@ui/site/WallWindow/WallWindow";
 import { archivedPieces, featuredPiece, restOfPieces } from "@lib/content";
 import { EMAIL_HREF, TWITTER_URL } from "@lib/links";
 import { type WindowTiles, windowTiles } from "@lib/designs/window";

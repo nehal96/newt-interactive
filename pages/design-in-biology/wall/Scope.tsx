@@ -9,9 +9,9 @@ import {
 } from "react";
 import { PiMicroscope } from "react-icons/pi";
 import { cn } from "@lib/utils";
-import { springEasing, springOr } from "@lib/spring";
+import { springEasing, springOr, still } from "@lib/spring";
 import type { Layout, Rect } from "@lib/designs/layout";
-import { type LensTile, Microscope, type MicroscopeHandle } from "@ui/site";
+import { type LensTile, Microscope, type MicroscopeHandle } from "@ui/site/WallWindow/Microscope";
 import type { WallHandle } from "./Wall";
 
 type State = "in" | "growing" | "out" | "returning";
@@ -20,10 +20,6 @@ const SLOT = 44;
 // Once the lens has settled in the middle: Put back appears where the button was.
 const OUT_AFTER_MS = 520;
 const STRETCH = springEasing(480, 1, 14);
-
-const still = () =>
-  typeof window !== "undefined" &&
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function useScope(
   wall: RefObject<WallHandle | null>,

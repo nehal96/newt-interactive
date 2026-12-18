@@ -3,6 +3,11 @@
 import type { DesignRow } from "./db";
 
 export const WALL_PATH = "/design-in-biology";
+export const ARTISTS = "artists";
+export const ABOUT = "about";
+/** Top-level wall segments that are pages, never a piece's slug. */
+export const RESERVED = new Set(["inbox", ARTISTS, ABOUT]);
+export const artistPath = (slug: string) => `${WALL_PATH}/${ARTISTS}/${slug}`;
 
 export const FORMATS = ["cover", "spread", "diagram", "illustration", "rendering", "poster", "chart", "book", "photograph", "object"] as const;
 export type Format = (typeof FORMATS)[number];
@@ -108,7 +113,6 @@ export const toPiece = (d: Design): Piece => ({
   ground: d.palette[0] ? colorName(d.palette[0]) : null,
   ...(latinIn(d).length ? { latin: latinIn(d) } : {}),
   ...(d.video ? { video: d.video } : {}),
-  // A magazine's covers were each made to stand alone.
   ...(d.series && d.format === "cover" ? { issue: d.issue ?? d.title } : {}),
 });
 

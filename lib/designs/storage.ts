@@ -1,10 +1,5 @@
 // The design wall's image bucket: Cloudflare R2, reached through its S3 API. Server-only.
 import { AwsClient } from "aws4fetch";
-import { del as delBlob } from "@vercel/blob";
-
-// The database stores keys ("designs/ab12-480.webp"). Pieces stored before the move hold full Vercel Blob URLs, which
-// still resolve and delete correctly, so a row is never wrong in either form.
-const isUrl = (v: string) => /^https?:\/\//.test(v);
 
 function need(name: string) {
   const v = process.env[name];
@@ -12,16 +7,15 @@ function need(name: string) {
   return v;
 }
 
-/** Where visitors load images from. Changing this one setting moves the whole wall to another domain. */
 const imagesUrl = () => need("IMAGES_URL").replace(/\/+$/, "");
 
-export const publicUrl = (stored: string) => (isUrl(stored) ? stored : `${imagesUrl()}/${stored}`);
+/** The database stores bucket keys ("designs/ab12-480.webp"); visitors load them from IMAGES_URL. */
+export const publicUrl = (key: string) => `${imagesUrl()}/${key}`;
 
-/** The key behind a stored value or a public URL, or null for a file still in Vercel Blob. */
+/** The key behind a stored key or a public URL. */
 export function keyOf(value: string) {
-  if (!isUrl(value)) return value;
-  const base = process.env.IMAGES_URL?.replace(/\/+$/, "");
-  return base && value.startsWith(`${base}/`) ? value.slice(base.length + 1) : null;
+  const base = imagesUrl();
+  return value.startsWith(`${base}/`) ? value.slice(base.length + 1) : value;
 }
 
 let client: AwsClient | undefined;
@@ -57,17 +51,13 @@ export async function headObject(key: string) {
   return { size: Number(res.headers.get("content-length")), type: res.headers.get("content-type") ?? "" };
 }
 
-/** Removes files whether they live in R2 or, from before the move, in Vercel Blob. Deleting is free in both. */
 export async function deleteObjects(values: string[]) {
-  const blobs = values.filter((v) => keyOf(v) === null);
-  const keys = values.map(keyOf).filter((k): k is string => k !== null);
-  await Promise.all([
-    blobs.length ? delBlob(blobs) : null,
-    ...keys.map(async (k) => {
+  await Promise.all(
+    values.map(keyOf).map(async (k) => {
       const res = await r2().fetch(endpoint(k), { method: "DELETE" });
       if (res.status !== 404) await ok(res, `delete of ${k}`);
     }),
-  ]);
+  );
 }
 
 /** A URL the browser can PUT one file to, for ten minutes. The bucket's CORS policy must allow the page's origin. */
@@ -78,7 +68,7 @@ export async function uploadUrl(key: string, contentType: string) {
   return signed.url;
 }
 
-export type Listed = { key: string; size: number; modified: string };
+type Listed = { key: string; size: number; modified: string };
 
 export async function listObjects(prefix = "") {
   const out: Listed[] = [];

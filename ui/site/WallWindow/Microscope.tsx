@@ -19,7 +19,7 @@ type Rect = Point & { w: number; h: number };
 
 export type LensTile = Rect & { key: string; image: DesignImage };
 /** The wall point at the middle of the box the lens lives in, and how far the wall is zoomed. */
-export type LensView = Point & { z: number };
+type LensView = Point & { z: number };
 
 export type MicroscopeHandle = {
   /** One frame: where the wall is, and the time since the last frame. */
@@ -31,7 +31,7 @@ export type MicroscopeHandle = {
 };
 
 const POWER = 2;
-// Time for the lens to close 63% of the gap to the pointer: a little weight, like a stage being moved.
+// Time for the lens to close 63% of the gap to the pointer.
 const FOLLOW_MS = 55;
 // Screen pixels mounted beyond the field on each side, so a moving lens rarely waits for a tile.
 const SPARE = 160;
@@ -42,10 +42,11 @@ const MORPH = springEasing(MORPH_MS, 1, 13);
 const CLEARS = [0.06, 0.32];
 const CLOUDS = [0.5, 0.8];
 // Pushing past the edge: how far past it reaches full speed, that speed as a share of the screen per second, and how
-// long the speed takes to catch up, so the wall eases into moving and out of it.
+// long the speed takes to catch up.
 const PUSH_RAMP = 90;
 const PUSH_SPEED = 0.5;
 const PUSH_EASE_MS = 140;
+const BADGE_PX = 20;
 
 type Props = {
   tilesIn: (r: Rect) => LensTile[];
@@ -58,8 +59,6 @@ type Props = {
   onWheel?: (e: WheelEvent) => void;
   /** What the button shows, sized in `1em`: the lens carries it away as it leaves and brings it back. */
   badge?: ReactNode;
-  /** The badge's size on the button, in pixels. */
-  badgePx?: number;
   /** The lens is held against the box's edge: move what is under it by this much, in screen pixels. */
   onEdge?: (dx: number, dy: number) => void;
 };
@@ -120,7 +119,6 @@ export const Microscope = forwardRef<MicroscopeHandle, Props>(
       still,
       onWheel,
       badge,
-      badgePx = 20,
       onEdge,
     },
     ref,
@@ -197,10 +195,10 @@ export const Microscope = forwardRef<MicroscopeHandle, Props>(
       return () => el.removeEventListener("wheel", wheel);
     }, [onWheel]);
 
-    // The badge scales with the lens, so it is drawn at whatever size makes it `badgePx` when the lens is on the button.
+    // The badge scales with the lens, so it is drawn at whatever size makes it BADGE_PX when the lens is on the button.
     const fitBadge = (on: Rect) => {
       if (mark.current)
-        mark.current.style.fontSize = `${(badgePx * (diameter + 2 * RIM)) / on.w}px`;
+        mark.current.style.fontSize = `${(BADGE_PX * (diameter + 2 * RIM)) / on.w}px`;
     };
 
     // From a rectangle in the box to the transform that puts the whole lens, rim and all, over it.

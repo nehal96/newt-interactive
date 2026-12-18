@@ -1,5 +1,5 @@
 import { TWITTER_URL, WALL_EMAIL } from "@lib/links";
-import { WALL_PATH } from "@lib/designs/design";
+import { ARTISTS, WALL_PATH } from "@lib/designs/design";
 import { LINK, WallLink } from "../Card";
 
 const write = (subject: string) => `mailto:${WALL_EMAIL}?subject=${encodeURIComponent(subject)}`;
@@ -12,7 +12,7 @@ export function AboutCard({ count, artists, onArtists }: { count: number; artist
         I made this design wall of artwork and imagery primarily from biology at its smallest scales (molecules, cells and microbes) because I love
         noticing it in articles and websites, and feel like it&rsquo;s underrepresented in the art world. So I&rsquo;ve found and collected
         covers, diagrams, renderings, illustrations, posters, animations and more from far and wide, and displayed them on this wall. There are{" "}
-        {count} pieces by <WallLink href={`${WALL_PATH}/artists`} onGo={onArtists}>{artists} artists</WallLink>{" "}so far, and I&rsquo;ll keep
+        {count} pieces by <WallLink href={`${WALL_PATH}/${ARTISTS}`} onGo={onArtists}>{artists} artists</WallLink>{" "}so far, and I&rsquo;ll keep
         adding more as I come across them.
       </p>
       <p className="mt-4">

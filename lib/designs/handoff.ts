@@ -1,4 +1,4 @@
-// What one page leaves for the wall to pick up within a visit: no React, so the homepage and the wall can share it.
+// What one page leaves for the wall to pick up within a visit.
 
 /** Widest file decoded so far, per image, so a tile already seen starts sharp instead of from its flat colour. */
 export const decoded = new Map<string, number>();

@@ -1,9 +1,10 @@
 import { type PointerEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { FiChevronLeft, FiX } from "react-icons/fi";
 import { cn } from "@lib/utils";
+import { still } from "@lib/spring";
 import { type Artist, type ArtistInfo, artistSlug } from "@lib/designs/artists";
 import { type Design, type Piece, srcAt } from "@lib/designs/design";
-import { Details, Heading, OUT, isSheet, still } from "../Card";
+import { Details, Heading, OUT, isSheet } from "../Card";
 import { ArtistCard } from "./Artist";
 import { ArtistList } from "./Artists";
 import { AboutCard } from "./About";
@@ -19,7 +20,6 @@ type Shown = { kind: "piece"; design: Design } | View;
 const keyOf = (s: Shown) => (s.kind === "piece" ? `piece:${s.design.slug}` : s.kind === "artist" ? `artist:${s.artist.slug}` : s.kind);
 const labelOf = (s: Shown) => (s.kind === "piece" ? s.design.title : s.kind === "artist" ? s.artist.name : s.kind === "artists" ? "Artists" : "About");
 
-// The curve iOS sheets use.
 const SHEET = "cubic-bezier(0.32, 0.72, 0, 1)";
 const FLING_CLOSED = 0.5;
 

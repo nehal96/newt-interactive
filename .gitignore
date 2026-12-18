@@ -51,3 +51,6 @@ public/images/books/covers/
 
 # research downloads from npm run designs
 /tmp/
+
+# Working notes for the design wall: research lists, bookmarklets
+/docs/design-wall/notes/

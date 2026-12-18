@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { FiArrowUpRight, FiCheck, FiMaximize2, FiX } from "react-icons/fi";
 import { cn } from "@lib/utils";
 import type { Decision, Find } from "@lib/designs/finds";
-import { MovesBadge } from "../wall/Motion";
+import { MovesBadge } from "../Motion";
 import { Expanded } from "./Expanded";
 
 // Below this an opened piece looks soft on a laptop screen.

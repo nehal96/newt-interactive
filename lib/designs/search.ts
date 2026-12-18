@@ -15,7 +15,7 @@ const SYNONYMS = [
   ["neuron", "neurone", "nerve cell"],
 ];
 
-const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+export const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const words = (s: string) => fold(s).match(/[a-z0-9]+/g) ?? [];
 
 type Entry = { design: Design; fields: { weight: number; words: number[] }[]; colors: Set<ColorName> };

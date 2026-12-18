@@ -11,14 +11,14 @@ import { cn } from "@lib/utils";
 import { wallDesigns } from "@lib/designs/db";
 import { getArtistInfo } from "@lib/designs/artist-info";
 import { type Artist, type ArtistInfo, artistsOf } from "@lib/designs/artists";
-import { COLORS, type Design, FORMATS, type Piece, WALL_PATH, outline, srcAt, toDesign, toPiece, widthFor } from "@lib/designs/design";
+import { ABOUT, ARTISTS, COLORS, type Design, FORMATS, type Piece, WALL_PATH, artistPath, outline, srcAt, toDesign, toPiece, widthFor } from "@lib/designs/design";
 import { spread } from "@lib/designs/spread";
 import { versionOf } from "@lib/designs/version";
 import { type Filters, NO_FILTERS, buildIndex, facets, isFiltered, search } from "@lib/designs/search";
 import { Panel, type View } from "./wall/Panel";
 import { SearchBar } from "./wall/SearchBar";
 import { Wall, type WallHandle } from "./wall/Wall";
-import { METRICS, layoutFor } from "@lib/designs/layout";
+import { METRICS, isBounded, layoutFor } from "@lib/designs/layout";
 import { takeArrival } from "@lib/designs/handoff";
 import { arrange, bringToFront, seriesOf } from "@lib/designs/series";
 import { useDetails } from "./wall/use-details";
@@ -29,7 +29,7 @@ const metadata = {
   title: "Design in Biology",
   description: "Covers, diagrams, renderings and other design from biology.",
   url: `${SITE_URL}${WALL_PATH}`,
-  ogImage: `${SITE_URL}/images/og/design-in-biology.png`,
+  ogImage: `${SITE_URL}/images/og/design-in-biology.jpg`,
   ogType: "website" as const,
 };
 
@@ -51,7 +51,7 @@ function metaFor(selected: Design | null, artist: Artist | null, info: ArtistInf
       ...metadata,
       title: `${artist.name} / ${metadata.title}`,
       description: info?.about ?? `${count} ${count === 1 ? "piece" : "pieces"} by ${artist.name} on the Design in Biology wall.`,
-      url: `${metadata.url}/${ARTISTS}/${artist.slug}`,
+      url: `${SITE_URL}${artistPath(artist.slug)}`,
       ...(first ? { ogImage: srcAt(first.image, widthFor(first.image, 1280)) } : {}),
     };
   }
@@ -79,8 +79,6 @@ type Props = {
   at: string[];
 };
 
-const ARTISTS = "artists";
-const ABOUT = "about";
 type Page = typeof ARTISTS | typeof ABOUT;
 
 const NO_OPTIONS: ReturnType<typeof facets> = { formats: new Set(), decades: [], colors: new Set() };
@@ -88,7 +86,6 @@ const NO_OPTIONS: ReturnType<typeof facets> = { formats: new Set(), decades: [],
 export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: "blocking" });
 
 // An edit refreshes the site it was made on at once. Other deployments share the data but only catch up after this long.
-// TODO: raise to 3600 once the first batch of pieces is in.
 const REFRESH_SECONDS = 60;
 
 export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
@@ -137,8 +134,11 @@ function useArtistInfo(seed: ArtistInfo | null) {
   useEffect(() => {
     let live = true;
     artistInfo ??= fetch("/api/designs/artists", { cache: "no-cache" })
-      .then((r) => (r.ok ? r.json() : []))
-      .catch(() => []);
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .catch(() => {
+        artistInfo = undefined;
+        return [];
+      });
     artistInfo.then((rows) => live && rows.length && setGot(new Map(rows.map((r) => [r.slug, r]))));
     return () => {
       live = false;
@@ -223,16 +223,19 @@ export default function DesignInBiology({ pieces, version, linked, linkedArtist,
   const grid = Boolean(found || artist);
   const resultKey = results.map((d) => d.slug).join("|");
   // The same tiles in the same order, whichever piece of each stack is in front: a change within it is a reshape.
-  const group = `${artist ? `by:${artist.slug}` : found ? "found" : "wall"}|${results.map((d) => (d.stack ? `stack:${d.stack}` : d.slug)).join("|")}`;
+  const group = `${wide ? "wide" : "narrow"}|${artist ? `by:${artist.slug}` : found ? "found" : "wall"}|${results.map((d) => (d.stack ? `stack:${d.stack}` : d.slug)).join("|")}`;
   // An artist's card stays open beside their pieces, so on a wide screen they fill only the room left of it.
   const aside = Boolean(artist);
   // A link to a search waits for the details instead of flashing the whole wall first.
   const started = useRef(false);
   const hold = ((filtered && !found) || (by && !artist)) && !settled && !started.current;
+  const measured = width > 0;
+  // Only a bounded layout reads the width: rebuilding the endless wall on every resize would animate every tile.
+  const fitTo = isBounded(results.length, grid) ? (aside && wide ? width - CARD_ROOM : width) : 0;
   const layout = useMemo(
-    () => (width && !hold ? layoutFor(results, wide ? WIDE : NARROW, aside && wide ? width - CARD_ROOM : width, grid) : null),
+    () => (measured && !hold ? layoutFor(results, wide ? WIDE : NARROW, fitTo, grid) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- resultKey stands in for results
-    [resultKey, wide, width, hold, grid, aside],
+    [resultKey, wide, measured, fitTo, hold, grid],
   );
   if (layout) started.current = true;
   const scope = useScope(wall, layout);
@@ -434,7 +437,7 @@ export default function DesignInBiology({ pieces, version, linked, linkedArtist,
 
         {!wide && <ScopeButton scope={scope} className={cn(FLOAT, "absolute bottom-4 right-4 z-20", selected && "hidden")} />}
 
-        <div className={cn(FLOAT, "absolute bottom-4 left-4 z-20 hidden rounded-full text-ink-700 [@media(hover:hover)]:flex", selected && "max-md:!hidden")}>
+        <div className={cn(FLOAT, "absolute bottom-4 left-4 z-20 hidden rounded-full text-ink-700 [@media(hover:hover)]:flex max-md:!hidden")}>
           <button aria-label="Zoom out" onClick={() => wall.current?.zoomBy(1 / 1.4)} className="grid h-10 w-10 place-items-center transition-transform duration-150 ease-out hover:text-ink-900 active:scale-95">
             <FiMinus aria-hidden size={15} />
           </button>

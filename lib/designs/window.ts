@@ -8,10 +8,9 @@ import { spread } from "./spread";
 export type WindowTile = { key: string; x: number; y: number; w: number; h: number; image: DesignImage };
 export type WindowTiles = { wide: WindowTile[]; narrow: WindowTile[] };
 
-// Around the wall's centre: the window drifts within this, and opening it fills the screen from wherever it sits.
-// A hundredth of a pixel is far below what the handoff can show, and the page carries a third fewer bytes.
 const round = (v: number) => Math.round(v * 100) / 100;
 
+// Around the wall's centre: the window drifts within this, and opening it fills the screen from wherever it sits.
 const REACH = { wide: { x: 1500, y: 1800 }, narrow: { x: 620, y: 1350 } };
 
 export async function windowTiles(): Promise<WindowTiles> {

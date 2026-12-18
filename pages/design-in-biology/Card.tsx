@@ -3,13 +3,13 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { FiArrowUpRight, FiChevronDown } from "react-icons/fi";
 import { cn } from "@lib/utils";
+import { still } from "@lib/spring";
 import { artistSlug } from "@lib/designs/artists";
-import { type Design, WALL_PATH, formatYear, roundOf } from "@lib/designs/design";
+import { type Design, artistPath, formatYear, roundOf } from "@lib/designs/design";
 import { Latin } from "./Latin";
 
 export const OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 
-export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const isSheet = () => !matchMedia("(min-width: 768px)").matches;
 
 type Search = {
@@ -20,6 +20,14 @@ type Search = {
 };
 
 export const LINK = "text-left underline decoration-ink-300 underline-offset-4 hover:decoration-ink-900";
+
+export const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+};
 
 /** A real link, so it can be opened in a new tab or shared, that otherwise moves the wall in place. */
 export function WallLink({ href, onGo, children, className }: { href: string; onGo: () => void; children: ReactNode; className?: string }) {
@@ -47,7 +55,6 @@ function Searchable({ q, onSearch, children }: Search & { q: string; children: R
   );
 }
 
-// Long enough for most descriptions whole; the rest fold here. Phones fold sooner, to keep the facts in view.
 const LINES = { card: 7, sheet: 4 };
 
 /** Text that folds when it is long. One line over the limit isn't worth a button, so that shows in full. */
@@ -118,7 +125,7 @@ export function Heading({ design, onArtist }: Search & { design: Design }) {
           {makers.map((m) => (
             <li key={m.name + m.role}>
               {onArtist ? (
-                <WallLink href={`${WALL_PATH}/artists/${artistSlug(m.name)}`} onGo={() => onArtist(m.name)}>{m.name}</WallLink>
+                <WallLink href={artistPath(artistSlug(m.name))} onGo={() => onArtist(m.name)}>{m.name}</WallLink>
               ) : (
                 m.name
               )}
@@ -140,11 +147,11 @@ type DetailsProps = Search & {
 };
 
 export function Details({ design, onSearch, series }: DetailsProps) {
-  const { makers, publication, issue, note, description, tags, details, latin, palette, credit, sourceUrl, sourceText, format, subject, award } = design;
+  const { publication, issue, note, description, tags, details, latin, palette, credit, sourceUrl, sourceText, format, subject, award } = design;
   const year = formatYear(design);
   const round = roundOf(design);
+  const source = sourceUrl ? hostOf(sourceUrl) : null;
   const facts: [string, ReactNode][] = [
-    // Apart, because a piece can be printed years after it was made.
     ["Year", year],
     ["Published in", [publication, issue].filter(Boolean).join(", ")],
     [
@@ -174,11 +181,10 @@ export function Details({ design, onSearch, series }: DetailsProps) {
   return (
     <div className="animate-in fade-in duration-300">
       {note && <p className="mt-5 font-body text-base leading-relaxed text-ink-900"><Latin names={latin}>{note}</Latin></p>}
-      {/* Written for search, not reading: next to the source's text it is a second voice. Here it stands in for the picture. */}
       {description && <p className="sr-only">{description}</p>}
       {sourceText && (
         <blockquote className="mt-4">
-          <Foldable latin={latin} credit={sourceUrl ? `From ${new URL(sourceUrl).hostname.replace(/^www\./, "")}` : undefined}>
+          <Foldable latin={latin} credit={source ? `From ${source}` : undefined}>
             {sourceText}
           </Foldable>
         </blockquote>

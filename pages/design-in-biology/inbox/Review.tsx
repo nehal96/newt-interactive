@@ -4,7 +4,7 @@ import { cn } from "@lib/utils";
 import type { DesignRow, Writable } from "@lib/designs/db";
 import { toDesign } from "@lib/designs/design";
 import { Details, Heading } from "../Card";
-import { MotionButton, type MotionState, MotionVideo } from "../wall/Motion";
+import { MotionButton, type MotionState, MotionVideo } from "../Motion";
 import { EditForm } from "./EditForm";
 
 export type Save = (id: string, body: { fields?: Writable; status?: DesignRow["status"] }) => Promise<DesignRow>;

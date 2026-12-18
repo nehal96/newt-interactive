@@ -3,10 +3,12 @@ import {
   useState,
 } from "react";
 import { cn } from "@lib/utils";
+import { still } from "@lib/spring";
 import { type Piece, WALL_PATH, formatYear, widthFor } from "@lib/designs/design";
+import { OUT } from "../Card";
 import { Latin } from "../Latin";
 import type { Layout, Rect, Tile } from "@lib/designs/layout";
-import { MotionButton, type MotionState, MotionVideo, WallMotion } from "./Motion";
+import { MotionButton, type MotionState, MotionVideo, WallMotion } from "../Motion";
 import { SharpImage } from "./SharpImage";
 
 const MIN_ZOOM = 0.5;
@@ -16,7 +18,7 @@ const DRAG_THRESHOLD = 5;
 const GLIDE_MS = 325;
 const STOP_SPEED = 0.02;
 const MAX_SPEED = 3.5;
-// Screen pixels kept mounted beyond each edge. Every 100 here is about 15 more tiles and their images.
+// Screen pixels kept mounted beyond each edge.
 const MARGIN = 320;
 // Clear of the floating title and search.
 const TOP = 80;
@@ -26,7 +28,6 @@ const CLOSE_MS = 400;
 const RESHAPE_MS = 240;
 // On a wide screen an open piece keeps some wall around it; a phone has none to spare.
 const ROOMY = 0.84;
-const OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 
 type Camera = { x: number; y: number; z: number };
 type Win = { layout: Layout; rect: Rect; z: number };
@@ -62,10 +63,8 @@ type Props = {
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-const prefersStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const contains = (a: Rect, b: Rect) => a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h;
 
-// A reshape's curve, near enough the cubic-bezier(0.23, 1, 0.32, 1) the neighbouring tiles slide on.
 const easeOutQuint = (t: number) => 1 - (1 - t) ** 5;
 
 /**
@@ -113,10 +112,9 @@ const SWING = ["translate(10px, -4px) rotate(4deg)", "translate(-10px, -6px) rot
 
 /** Fans a stack's pieces out and back once, so the front piece is soon alone again. */
 function swing(behind: (HTMLElement | null)[]) {
-  if (prefersStill()) return;
+  if (still()) return;
   behind.forEach((el, i) => {
     if (!el || el.getAnimations().length) return;
-    // Each step eases on its own: out quickly, hold, back gently.
     el.animate(
       [
         { transform: "none", easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
@@ -186,7 +184,6 @@ const TileView = memo(
             className={cn(
               "relative isolate block ring-ink-900 ring-offset-4 ring-offset-paper transition-transform duration-300 ease-out group-focus-visible:ring-2",
               rest && "motion-safe:[@media(hover:hover)]:group-hover:-translate-y-1",
-              // The open tile's height is driven frame by frame with the camera instead.
               slide && state !== "open" && cn("transition-[transform,height]", slide),
             )}
             style={{ height: tile.h }}
@@ -245,6 +242,8 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
   const given = useRef(layout);
   const nudges = useRef(new Map<number, number>());
   const frame = useRef(0);
+  // Lands an animation that is cut short where it was headed.
+  const finish = useRef<() => void>();
   const moved = useRef(false);
   const beforeSearch = useRef<Camera>();
   const beforeOpen = useRef<Camera>();
@@ -256,6 +255,8 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
   const [moving, setMoving] = useState(false);
   const settled = useRef<ReturnType<typeof setTimeout>>();
   const openTile = useRef<Tile>();
+  // Where on screen, and at what zoom, the open piece was last fitted.
+  const aim = useRef<Camera>();
   const snap = useRef<{ ghost: HTMLElement; from: Layout }>();
 
   // Moves the layer, and remounts tiles only when the view leaves the mounted rectangle.
@@ -283,12 +284,16 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
     setWin(winRef.current);
   }, []);
 
-  const stop = useCallback(() => cancelAnimationFrame(frame.current), []);
+  const stop = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    finish.current?.();
+    finish.current = undefined;
+  }, []);
 
   const glideTo = useCallback(
     (to: Camera, ms = 260) => {
       stop();
-      if (prefersStill()) return apply(to);
+      if (still()) return apply(to);
       const from = cam.current;
       const start = performance.now();
       const tick = (now: number) => {
@@ -319,7 +324,7 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
         const s = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
         apply({ x: p.x - (s.x - size.current.w / 2) / now, y: p.y - (s.y - size.current.h / 2) / now, z: now });
       };
-      if (prefersStill() || ms === 0) return at(1);
+      if (still() || ms === 0) return at(1);
       const start = performance.now();
       const tick = (now: number) => {
         const t = clamp((now - start) / ms, 0, 1);
@@ -343,27 +348,32 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
       const c = cam.current;
       const start = { top: toScreen({ x: from.x + from.w / 2, y: from.y }), h: from.h * c.z };
       const end = { top, h: to.h * z };
+      let written = "";
       const at = (e: number) => {
         const world = from.h + (to.h - from.h) * e;
         const screen = start.h + (end.h - start.h) * e;
         const now = screen / world;
         const sx = start.top.x + (end.top.x - start.top.x) * e;
         const sy = start.top.y + (end.top.y - start.top.y) * e;
-        if (el) el.style.height = `${world}px`;
+        if (el) el.style.height = written = `${world}px`;
         apply({ x: to.x + to.w / 2 - (sx - size.current.w / 2) / now, y: to.y - (sy - size.current.h / 2) / now, z: now });
       };
-      if (prefersStill()) return at(1);
+      if (still()) return at(1);
       // The tiles re-render once more before the frame is drawn and would set the new height, so the start is set again
       // after that.
       at(0);
+      // A height a render has set since stands.
+      const done = () => el && el.style.height === written && (el.style.height = `${to.h}px`);
+      finish.current = done;
       // The clock starts on the first frame drawn, so a slow render after the click can't eat the animation.
       let begin: number | undefined;
-      queueMicrotask(() => begin === undefined && at(0));
+      queueMicrotask(() => begin === undefined && finish.current === done && at(0));
       const tick = (t: number) => {
         begin ??= t;
         const p = clamp((t - begin) / RESHAPE_MS, 0, 1);
         at(easeOutQuint(p));
         if (p < 1) frame.current = requestAnimationFrame(tick);
+        else finish.current = undefined;
       };
       frame.current = requestAnimationFrame(tick);
     },
@@ -426,6 +436,7 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
         ghost.style.pointerEvents = "none";
         // A copied element restarts its CSS animations, which would blank every image for a moment.
         ghost.querySelectorAll<HTMLElement>("img, a").forEach((el) => (el.style.animation = "none"));
+        ghost.querySelectorAll("video").forEach((v) => v.remove());
         ghost.setAttribute("aria-hidden", "true");
         ghost.inert = true;
         ghost.dataset.ghost = "";
@@ -479,7 +490,7 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
         }
       }
       // Same tiles, one stack a new shape: stay put and let the tiles slide. Any camera move comes from the open piece.
-      if (!prefersStill()) {
+      if (!still()) {
         setMoving(true);
         clearTimeout(settled.current);
         settled.current = setTimeout(() => setMoving(false), RESHAPE_MS + 50);
@@ -499,11 +510,12 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
     const onArrival = !arrived.current;
     arrived.current = true;
 
-    if (!selected) {
+    const close = () => {
       const tile = openTile.current;
       const back = beforeOpen.current;
       openTile.current = undefined;
       beforeOpen.current = undefined;
+      aim.current = undefined;
       setOpenKey(null);
       if (!tile || !back) return;
       if (touched.current) glideTo(zoomAt({ x: size.current.w / 2, y: size.current.h / 2 }, back.z), CLOSE_MS);
@@ -511,8 +523,8 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
         const { w, h } = size.current;
         glideTile(tile, { x: (tile.x + tile.w / 2 - back.x) * back.z + w / 2, y: (tile.y + tile.h / 2 - back.y) * back.z + h / 2 }, back.z, CLOSE_MS);
       }
-      return;
-    }
+    };
+    if (!selected) return close();
 
     const c = cam.current;
     const near = layoutRef.current.tilesIn({ x: c.x - 3000, y: c.y - 3000, w: 6000, h: 6000 }).filter((t) => t.design.slug === selected);
@@ -522,7 +534,7 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
         ? clicked.current
         : (near.sort((a, b) => distance(a) - distance(b))[0] ?? layoutRef.current.find(selected));
     clicked.current = undefined;
-    if (!tile) return;
+    if (!tile) return close();
     // Another piece of the stack that is already open: the tile only changes shape, so the camera keeps pace with it.
     const was = openTile.current;
     const reshaping = was?.key === tile.key;
@@ -531,10 +543,28 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
     setOpenKey(tile.key);
 
     const { x, y, z } = fit(tile);
+    aim.current = { x, y, z };
     beforeOpen.current ??= onArrival ? { x: tile.x + tile.w / 2, y: tile.y + tile.h / 2, z: 1 } : c;
     if (reshaping && was) return reshapeTo(was, tile, { x, y: y - (tile.h * z) / 2 }, z);
     glideTile(tile, { x, y }, z, onArrival ? 0 : OPEN_MS);
   }, [selected, fit, glideTile, glideTo, zoomAt, reshapeTo]);
+
+  // Re-fits the open piece when the card changes size, as a phone's sheet does when the details arrive.
+  useEffect(() => {
+    const el = card.current;
+    if (!openKey || !el) return;
+    const ro = new ResizeObserver(() => {
+      const tile = openTile.current;
+      const a = aim.current;
+      if (!tile || !a || touched.current) return;
+      const next = fit(tile);
+      if (Math.abs(next.x - a.x) < 1 && Math.abs(next.y - a.y) < 1 && Math.abs(next.z - a.z) < 1e-3) return;
+      aim.current = next;
+      glideTile(tile, next, next.z);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [openKey, card, fit, glideTile]);
 
   const openRef = useRef({ onOpen, onDismiss, selected });
   openRef.current = { onOpen, onDismiss, selected };
@@ -544,7 +574,6 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
     openRef.current.onOpen(tile.design, keyboard);
   }, []);
 
-  // Results ripple up from the top middle. Nothing travels from its old place: that direction would mean nothing.
   useLayoutEffect(() => {
     const s = snap.current;
     if (!s || !win || !stage.current || !layer.current || win.layout === s.from) return;
@@ -554,7 +583,7 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
     s.ghost
       .animate([{}, { opacity: 0 }], { duration: 120, easing: OUT, fill: "forwards" })
       .finished.then(() => s.ghost.remove(), () => {});
-    if (prefersStill()) {
+    if (still()) {
       stage.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: OUT });
       return;
     }
@@ -647,7 +676,6 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
   const onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0) return;
     stop();
-    if (pointers.current.size === 0) moved.current = false;
     pointers.current.set(e.pointerId, local(e));
     trail.current = [];
   };
@@ -688,7 +716,7 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
     delete view.current!.dataset.dragging;
     const points = trail.current.filter((p) => e.timeStamp - p.t < 90);
     const [a, b] = [points[0], points[points.length - 1]];
-    if (!a || b.t === a.t || prefersStill()) return;
+    if (!a || b.t === a.t || still()) return;
     const [dx, dy, dt] = [b.x - a.x, b.y - a.y, b.t - a.t];
     const limit = Math.min(1, (MAX_SPEED * dt) / Math.max(1, Math.hypot(dx, dy)));
     let vx = (dx / dt) * limit;
@@ -721,12 +749,15 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
   return (
     <div
       ref={view}
+      // Capture, so a press on something that stops its own pointerdown still ends the last drag.
+      onPointerDownCapture={() => pointers.current.size === 0 && (moved.current = false)}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onClickCapture={(e) => {
-        if (!moved.current) return;
+        // A click from the keyboard is never the end of a drag.
+        if (!moved.current || e.detail === 0) return;
         e.preventDefault();
         e.stopPropagation();
       }}

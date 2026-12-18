@@ -1,21 +1,24 @@
-// What the upload page and the connector can do to a design. Server-only.
+// What can be done to a design. Server-only.
 import { slugify } from "@lib/utils";
-import { WALL_PATH } from "./design";
+import { artistSlug } from "./artists";
+import { ABOUT, ARTISTS, RESERVED, WALL_PATH, artistPath } from "./design";
 import { type DesignRow, type Writable, deleteDesign, getDesign, insertDesign, placeDesign, unplaceDesign, updateDesign } from "./db";
 import { MAX_UPLOAD_BYTES, UPLOAD_PREFIX, download, newId, removeImages, storeImage } from "./images";
-import { getObject, headObject } from "./storage";
-
-// Segments under WALL_PATH that are pages, not pieces.
-const RESERVED = new Set(["inbox"]);
+import { deleteObjects, getObject, headObject } from "./storage";
 
 /** A file the upload page has just put in the bucket, by its key. */
 export async function addUpload(key: string) {
   if (!key.startsWith(UPLOAD_PREFIX) || key.includes("..")) throw new Error("Not an upload.");
   const found = await headObject(key);
   if (!found) throw new Error("The upload didn't arrive. Try again.");
-  if (found.size > MAX_UPLOAD_BYTES) throw new Error("That file is over 50 MB.");
-  const id = newId();
-  return insertDesign(id, await storeImage(id, await getObject(key), key));
+  try {
+    if (found.size > MAX_UPLOAD_BYTES) throw new Error("That file is over 50 MB.");
+    const id = newId();
+    return await insertDesign(id, await storeImage(id, await getObject(key), key));
+  } catch (e) {
+    await deleteObjects([key]).catch(() => null);
+    throw e;
+  }
 }
 
 export async function addFromUrl(imageUrl: string, fields: Writable = {}) {
@@ -58,8 +61,9 @@ export async function remove(id: string) {
   return row;
 }
 
-/** Rebuild the wall, the homepage's window onto it, and the piece's own page when it has one. */
+/** Rebuild the wall, the homepage's window onto it, its list pages, and the piece's own and its makers' pages. */
 export async function refresh(revalidate: (path: string) => Promise<unknown>, row?: DesignRow) {
-  const paths = [WALL_PATH, "/", ...(row?.slug ? [`${WALL_PATH}/${row.slug}`] : [])];
+  const makers = (row?.makers ?? []).map((m) => artistSlug(m.name)).filter(Boolean);
+  const paths = [WALL_PATH, "/", `${WALL_PATH}/${ARTISTS}`, `${WALL_PATH}/${ABOUT}`, ...(row?.slug ? [`${WALL_PATH}/${row.slug}`] : []), ...makers.map(artistPath)];
   await Promise.all(paths.map((p) => revalidate(p).catch(() => null)));
 }
