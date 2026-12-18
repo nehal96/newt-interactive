@@ -263,6 +263,10 @@ secret and sends it as a header, never in a URL or an upload's `clientPayload`.
   `lib/designs/handoff.ts` passes the wall its starting camera and the images
   already decoded. Anything that changes the wall's first view (order, stacks,
   `METRICS`, the home camera) changes both, or the swap jumps.
+- **One microscope lens serves both pages** (`ui/site/Microscope.tsx`): the
+  homepage window and the wall's button. It draws its own magnified copies of
+  the tiles under it from whatever it floats over (`tilesIn`, and the wall's
+  camera each frame), so it never touches the wall's tiles.
 - `wall/Wall.tsx` moves the layer by writing its transform directly. React
   re-renders only when the view leaves the mounted rectangle, so keep camera
   state out of `useState`.

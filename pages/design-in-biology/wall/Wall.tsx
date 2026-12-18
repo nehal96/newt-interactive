@@ -36,6 +36,11 @@ export type WallHandle = {
   /** Call just before the results change, to animate the change. Without it they swap at once. */
   snapshot: () => void;
   zoomBy: (factor: number) => void;
+  /** Where the camera is and how big the view is, for something drawn over the wall in step with it. */
+  view: () => Camera & { w: number; h: number };
+  tilesIn: (r: Rect) => Tile[];
+  /** A wheel turned over something floating on the wall, handled as if over the wall itself. */
+  wheel: (e: WheelEvent) => void;
 };
 
 type Props = {
@@ -399,6 +404,9 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
   useImperativeHandle(
     ref,
     () => ({
+      view: () => ({ ...cam.current, ...size.current }),
+      tilesIn: (r) => layoutRef.current.tilesIn(r),
+      wheel: (e) => view.current?.dispatchEvent(new WheelEvent(e.type, e)),
       zoomBy: (factor) => {
         const { w, h } = size.current;
         glideTo(zoomAt({ x: w / 2, y: h / 2 }, cam.current.z * factor));

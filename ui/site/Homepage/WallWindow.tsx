@@ -15,7 +15,12 @@ import { WALL_PATH, srcAt, widthFor } from "@lib/designs/design";
 import { arriveAt, decoded } from "@lib/designs/handoff";
 import type { WindowTile, WindowTiles } from "@lib/designs/window";
 import { LiquidGlass, canRefract } from "./LiquidGlass";
-import { Microscope, type MicroscopeHandle } from "./Microscope";
+import { springEasing, springOr } from "@lib/spring";
+import {
+  type LensTile,
+  Microscope,
+  type MicroscopeHandle,
+} from "../Microscope";
 
 type Point = { x: number; y: number };
 type Rect = Point & { w: number; h: number };
@@ -53,20 +58,7 @@ const PRESS_MS = 110;
 const PRESS = 6;
 const GROW_MS = 720;
 
-/** A damped spring as a CSS easing: it reaches the screen's edges at about 60% of the time and barely overshoots them. */
-function spring(damping = 0.8, stiffness = 10, steps = 48) {
-  const wd = stiffness * Math.sqrt(1 - damping ** 2);
-  const at = (t: number) =>
-    1 -
-    Math.exp(-damping * stiffness * t) *
-      (Math.cos(wd * t) + ((damping * stiffness) / wd) * Math.sin(wd * t));
-  const points = Array.from({ length: steps + 1 }, (_, i) =>
-    at(((i / steps) * GROW_MS) / 1000).toFixed(4),
-  );
-  points[steps] = "1";
-  return `linear(${points.join(", ")})`;
-}
-const SPRING = spring();
+const SPRING = springEasing(GROW_MS);
 
 const insetOf = ([t, r, b, l]: number[], radius: number) =>
   `inset(${t}px ${r}px ${b}px ${l}px round ${radius}px)`;
@@ -187,6 +179,18 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
     );
   }, [set, size, opening, drift, primed]);
 
+  const lensTiles = useCallback(
+    (r: Rect): LensTile[] =>
+      shown.filter(
+        (t) =>
+          t.x < r.x + r.w &&
+          t.x + t.w > r.x &&
+          t.y < r.y + r.h &&
+          t.y + t.h > r.y,
+      ),
+    [shown],
+  );
+
   const prime = () => {
     if (primed || !box.current) return;
     // Only now: the wall's data is a cost no visitor who never reaches for the window should pay.
@@ -226,7 +230,7 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
         x: drift.x * Math.sin((2 * Math.PI * c) / PERIOD.x),
         y: drift.y * Math.sin((2 * Math.PI * c) / PERIOD.y),
       });
-      scope.current?.frame(cam.current, Math.min(50, dt));
+      scope.current?.frame({ ...cam.current, z: 1 }, Math.min(50, dt));
       // Images decoding in the first moments stutter any device, so judging starts after them, and needs two bad runs.
       if (!calm && warm > 1500 && dt > 0 && dt < 250) {
         seen.push(dt);
@@ -297,9 +301,7 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
         {
           clipPath: insetOf(pressed, RADIUS + 4),
           offset: PRESS_MS / (PRESS_MS + GROW_MS),
-          easing: CSS.supports("transition-timing-function", SPRING)
-            ? SPRING
-            : "cubic-bezier(.22, 1, .36, 1)",
+          easing: springOr(SPRING),
         },
         { clipPath: insetOf([0, 0, 0, 0], 0) },
       ],
@@ -350,9 +352,13 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
               {size && (
                 <Microscope
                   ref={scope}
-                  tiles={shown}
+                  tilesIn={lensTiles}
                   box={size}
                   diameter={size.wide ? 270 : 190}
+                  start={{
+                    x: size.w / 2,
+                    y: size.h / 2 - (size.h > 420 ? 24 : 36),
+                  }}
                   still={still()}
                 />
               )}

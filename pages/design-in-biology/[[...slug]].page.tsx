@@ -22,6 +22,7 @@ import { METRICS, layoutFor } from "@lib/designs/layout";
 import { takeArrival } from "@lib/designs/handoff";
 import { arrange, bringToFront, seriesOf } from "@lib/designs/series";
 import { useDetails } from "./wall/use-details";
+import { ScopeButton, WallLens, useScope } from "./wall/Scope";
 import { WallLink } from "./Card";
 
 const metadata = {
@@ -234,6 +235,7 @@ export default function DesignInBiology({ pieces, version, linked, linkedArtist,
     [resultKey, wide, width, hold, grid, aside],
   );
   if (layout) started.current = true;
+  const scope = useScope(wall, layout);
 
   useEffect(() => {
     const measure = () => setWidth(document.documentElement.clientWidth);
@@ -374,6 +376,8 @@ export default function DesignInBiology({ pieces, version, linked, linkedArtist,
           )
         )}
 
+        <WallLens scope={scope} wide={wide} />
+
         <div
           className={cn(
             "pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 p-3 md:p-4",
@@ -400,6 +404,8 @@ export default function DesignInBiology({ pieces, version, linked, linkedArtist,
               About
             </WallLink>
           </header>
+          <div className="flex items-start gap-2">
+          {wide && <ScopeButton scope={scope} className={FLOAT} />}
           <SearchBar
             ref={input}
             className={FLOAT}
@@ -411,6 +417,7 @@ export default function DesignInBiology({ pieces, version, linked, linkedArtist,
             onExpand={setSearching}
             onChange={change}
           />
+          </div>
         </div>
 
         <p role="status" className="pointer-events-none absolute inset-x-0 top-[4.5rem] z-10 text-center font-ui text-sm">
@@ -424,6 +431,8 @@ export default function DesignInBiology({ pieces, version, linked, linkedArtist,
             <WallLink href={`${WALL_PATH}/${ABOUT}`} onGo={openAbout} className={PAGE_LINK}>About</WallLink>
           </nav>
         )}
+
+        {!wide && <ScopeButton scope={scope} className={cn(FLOAT, "absolute bottom-4 right-4 z-20", selected && "hidden")} />}
 
         <div className={cn(FLOAT, "absolute bottom-4 left-4 z-20 hidden rounded-full text-ink-700 [@media(hover:hover)]:flex", selected && "max-md:!hidden")}>
           <button aria-label="Zoom out" onClick={() => wall.current?.zoomBy(1 / 1.4)} className="grid h-10 w-10 place-items-center transition-transform duration-150 ease-out hover:text-ink-900 active:scale-95">
