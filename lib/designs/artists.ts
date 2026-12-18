@@ -1,6 +1,9 @@
 // The people and studios behind the pieces, as the wall's own records describe them. Pure: the server and browser share it.
 import type { Design } from "./design";
 
+export const LINK_KINDS = ["shop", "agent", "studio", "work", "more"] as const;
+export type LinkKind = (typeof LINK_KINDS)[number];
+
 /** What we hold about an artist beyond their pieces. Everything is optional: a page works with none of it. */
 export type ArtistInfo = {
   slug: string;
@@ -10,7 +13,8 @@ export type ArtistInfo = {
   /** Put into the third person, or made to stand on its own: the meaning is the source's, the wording isn't quite. */
   aboutAdapted: boolean;
   website: string | null;
-  links: { label: string; url: string }[];
+  /** Social profiles carry no kind: their host picks the icon. */
+  links: { label: string; url: string; kind?: LinkKind }[];
   /** Why Nehal admires the work, in Nehal's own words. */
   note: string | null;
   /** For someone no longer working: "1904–1985". */

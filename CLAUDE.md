@@ -300,7 +300,9 @@ pieces by maker name, and a name's slug is its page,
 artists: keep a maker's name identical on every piece. What we add about them
 (website, their own words with its source, links, Nehal's note) is in the
 `artists` table (`lib/designs/artist-info.ts`), keyed by that slug, and every
-field is optional. `/artists` lists them by surname (`sort_as` overrides);
+field is optional. A link carries a `kind` (shop, agent, studio, work, more) unless
+it is a social profile: profiles and shops become icons, the rest rows in the
+card's facts. `/artists` lists them by surname (`sort_as` overrides);
 `/about` is the about card. All of these are views of the same catch-all page:
 the card holds a piece, an artist, the list or the about text, and an artist's
 pieces sit in a grid beside their card (`aside` on the wall).

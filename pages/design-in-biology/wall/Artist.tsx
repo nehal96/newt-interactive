@@ -1,8 +1,8 @@
 // The card for one artist, while the wall shows only their pieces.
 import type { ComponentType, ReactNode } from "react";
-import { FiArrowUpRight } from "react-icons/fi";
-import { SiArtstation, SiBehance, SiDribbble, SiEtsy, SiInstagram, SiLinkedin, SiPatreon, SiSubstack, SiThreads, SiTumblr, SiVimeo, SiX, SiYoutube } from "react-icons/si";
-import { type Artist, type ArtistInfo, yearsOf } from "@lib/designs/artists";
+import { FiArrowUpRight, FiShoppingBag } from "react-icons/fi";
+import { SiArtstation, SiBehance, SiBluesky, SiDribbble, SiEtsy, SiInstagram, SiPatreon, SiSubstack, SiThreads, SiTumblr, SiVimeo, SiX, SiYoutube } from "react-icons/si";
+import { type Artist, type ArtistInfo, type LinkKind, yearsOf } from "@lib/designs/artists";
 import { Foldable, LINK } from "../Card";
 
 const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
@@ -15,7 +15,7 @@ const SOCIAL: [RegExp, string, ComponentType<{ size?: number }>][] = [
   [/(^|\.)behance\.net$/, "Behance", SiBehance],
   [/(^|\.)dribbble\.com$/, "Dribbble", SiDribbble],
   [/(^|\.)(x|twitter)\.com$/, "X", SiX],
-  [/(^|\.)linkedin\.com$/, "LinkedIn", SiLinkedin],
+  [/(^|\.)bsky\.app$/, "Bluesky", SiBluesky],
   [/(^|\.)threads\.net$/, "Threads", SiThreads],
   [/(^|\.)vimeo\.com$/, "Vimeo", SiVimeo],
   [/(^|\.)(youtube\.com|youtu\.be)$/, "YouTube", SiYoutube],
@@ -28,6 +28,21 @@ const SOCIAL: [RegExp, string, ComponentType<{ size?: number }>][] = [
 
 const socialOf = (url: string) => SOCIAL.find(([host]) => host.test(hostOf(url)));
 
+// The links that read better as a labelled fact than as an icon. An untagged link that isn't a profile counts as more work.
+const ROWS: [Exclude<LinkKind, "shop">, string][] = [
+  ["agent", "Agent"],
+  ["studio", "Studio"],
+  ["work", "Works at"],
+  ["more", "More work"],
+];
+
+const External = ({ href, children }: { href: string; children: ReactNode }) => (
+  <a href={href} target="_blank" rel="noreferrer" className={LINK}>
+    {children}
+    <FiArrowUpRight aria-hidden className="ml-0.5 inline align-[-0.1em] text-ink-400" />
+  </a>
+);
+
 type Props = {
   artist: Artist;
   info: ArtistInfo | null;
@@ -39,11 +54,15 @@ export function ArtistCard({ artist, info, onSearch }: Props) {
   const years = yearsOf(artist);
   const roles = artist.roles.slice(0, 3);
   const links = info?.links ?? [];
-  const icons = links.flatMap((l) => {
-    const s = socialOf(l.url);
-    return s ? [{ ...l, name: s[1], Icon: s[2] }] : [];
-  });
-  const others = links.filter((l) => !socialOf(l.url));
+  // Profiles first, then shops.
+  const icons = [
+    ...links.flatMap((l) => {
+      const s = !l.kind && socialOf(l.url);
+      return s ? [{ ...l, name: s[1], Icon: s[2] }] : [];
+    }),
+    ...links.filter((l) => l.kind === "shop").map((l) => ({ ...l, name: l.label, Icon: FiShoppingBag as ComponentType<{ size?: number }> })),
+  ];
+  const kindOf = (l: (typeof links)[number]): LinkKind | null => l.kind ?? (socialOf(l.url) ? null : "more");
   const facts: [string, ReactNode][] = [
     ["On the wall", `${count} ${count === 1 ? "piece" : "pieces"}${years ? `, ${years}` : ""}`],
   ];
@@ -58,6 +77,21 @@ export function ArtistCard({ artist, info, onSearch }: Props) {
         ))}
       </ul>,
     ]);
+
+  for (const [kind, label] of ROWS) {
+    const these = links.filter((l) => kindOf(l) === kind);
+    if (these.length)
+      facts.push([
+        label,
+        <ul>
+          {these.map((l) => (
+            <li key={l.url}>
+              <External href={l.url}>{l.label}</External>
+            </li>
+          ))}
+        </ul>,
+      ]);
+  }
 
   return (
     <div className="animate-in fade-in duration-300">
@@ -112,18 +146,6 @@ export function ArtistCard({ artist, info, onSearch }: Props) {
           </div>
         ))}
       </dl>
-
-      {others.length > 0 && (
-        <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
-          {others.map((l) => (
-            <li key={l.url}>
-              <a href={l.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-ui text-sm text-ink-700 underline decoration-ink-300 underline-offset-4 hover:text-ink-900 hover:decoration-ink-900">
-                {l.label} <FiArrowUpRight aria-hidden />
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
