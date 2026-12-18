@@ -14,16 +14,21 @@ import { cn } from "@lib/utils";
 import { WALL_PATH, srcAt, widthFor } from "@lib/designs/design";
 import { arriveAt, decoded } from "@lib/designs/handoff";
 import type { WindowTile, WindowTiles } from "@lib/designs/window";
-import { LiquidGlass, canRefract } from "./LiquidGlass";
+import { FiX } from "react-icons/fi";
+import { LiquidGlass } from "./LiquidGlass";
 import { springEasing, springOr, still } from "@lib/spring";
 import { type LensTile, Microscope, type MicroscopeHandle } from "./Microscope";
 
 type Point = { x: number; y: number };
 type Rect = Point & { w: number; h: number };
-// What a device that drops frames steps down through, cheapest last: the lens is the costliest, a still wall the least.
-const STEPS = ["microscope", "liquid", "frosted", "still"] as const;
+// What a reader on a slow device can step down to, cheapest last. Only ever on their say-so.
+const STEPS = ["microscope", "frosted", "still"] as const;
 type Step = (typeof STEPS)[number];
 const STEP_KEY = "newt:window-step";
+const DECLINED_KEY = "newt:window-slow-declined";
+// Load, decoding and scrolling stutter any device, so frames are judged only after this, and not while the page moves.
+const WARM_MS = 4000;
+const SCROLL_QUIET_MS = 400;
 
 /**
  * Under 25 fps, or too many frames well over the display's own pace. The quickest tenth of frames stands in for that
@@ -103,15 +108,19 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
     const saved = sessionStorage.getItem(STEP_KEY) as Step | null;
     if (saved && STEPS.includes(saved)) setStep(saved);
   }, []);
-  const stepDown = useCallback(() => {
+  const [slow, setSlow] = useState(false);
+  const stepDown = () => {
+    setSlow(false);
     setStep((s) => {
-      let next = STEPS[Math.min(STEPS.indexOf(s) + 1, STEPS.length - 1)];
-      // Where the glass can't bend, liquid and frosted look the same: skip straight past it.
-      if (next === "liquid" && !canRefract()) next = "frosted";
+      const next = STEPS[Math.min(STEPS.indexOf(s) + 1, STEPS.length - 1)];
       sessionStorage.setItem(STEP_KEY, next);
       return next;
     });
-  }, []);
+  };
+  const keep = () => {
+    setSlow(false);
+    sessionStorage.setItem(DECLINED_KEY, "1");
+  };
   const clock = useRef(0);
   const [size, setSize] = useState<{
     wide: boolean;
@@ -222,6 +231,10 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
     let last: number | null = null;
     let seen: number[] = [];
     let strikes = 0;
+    let scrolled = 0;
+    const judge = !calm && !sessionStorage.getItem(DECLINED_KEY);
+    const onScroll = () => (scrolled = performance.now());
+    addEventListener("scroll", onScroll, { passive: true });
     const tick = (now: number) => {
       const dt = last === null ? 0 : now - last;
       last = now;
@@ -229,13 +242,12 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
       warm += Math.min(50, dt);
       placeAtClock();
       scope.current?.frame({ ...cam.current, z: 1 }, Math.min(50, dt));
-      // Images decoding in the first moments stutter any device, so judging starts after them, and needs two bad runs.
-      if (!calm && warm > 1500 && dt > 0 && dt < 250) {
+      if (judge && strikes < 3 && warm > WARM_MS && dt > 0 && dt < 250 && now - scrolled > SCROLL_QUIET_MS) {
         seen.push(dt);
         if (seen.length === 90) {
           strikes = struggling(seen) ? strikes + 1 : 0;
           seen = [];
-          if (strikes === 2) stepDown();
+          if (strikes === 3) setSlow(true);
         }
       }
       frame = requestAnimationFrame(tick);
@@ -248,9 +260,10 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
     io.observe(box.current!);
     return () => {
       io.disconnect();
+      removeEventListener("scroll", onScroll);
       cancelAnimationFrame(frame);
     };
-  }, [size, opening, drift, place, step, stepDown]);
+  }, [size, opening, drift, place, step]);
 
   const open = (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
@@ -380,7 +393,7 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
             <div className="grid h-full place-items-center p-6">
               <LiquidGlass
                 radius={30}
-                refract={step === "liquid"}
+                refract={false}
                 className="pointer-events-auto flex flex-col items-center px-8 pb-6 pt-5 text-center md:px-10 md:pb-7 md:pt-6"
               >
                 <h2
@@ -391,6 +404,22 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
                 </h2>
                 <WallButton onOpen={open} />
               </LiquidGlass>
+            </div>
+          )}
+          {slow && !opening && (
+            <div
+              role="status"
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="pointer-events-auto absolute right-3 top-3 flex items-center gap-1 rounded-full bg-paper/90 py-1 pl-3.5 pr-1 font-ui text-xs text-ink-700 shadow-[0_0_0_1px_rgba(26,24,37,.06),0_8px_24px_-10px_rgba(26,24,37,.3)] backdrop-blur-xl animate-in fade-in slide-in-from-top-1 duration-300 md:right-4 md:top-4"
+            >
+              Running slowly?
+              <button onClick={stepDown} className="ml-1 rounded-full bg-ink-900 px-3 py-1.5 text-paper transition duration-150 ease-out hover:bg-ink-700 active:scale-[.97]">
+                Simpler view
+              </button>
+              <button onClick={keep} aria-label="Keep this view" className="grid h-7 w-7 place-items-center rounded-full text-ink-500 transition duration-150 ease-out hover:bg-ink-100 hover:text-ink-900 active:scale-95">
+                <FiX aria-hidden size={13} />
+              </button>
             </div>
           )}
         </div>
