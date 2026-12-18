@@ -9,6 +9,8 @@ import { type Design, artistPath, formatYear, roundOf } from "@lib/designs/desig
 import { Latin } from "./Latin";
 
 export const OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
+/** The frosted surface every control floating over the wall or the inbox sits on. */
+export const FLOAT = "bg-paper/90 shadow-[0_0_0_1px_rgba(26,24,37,.06),0_8px_24px_-10px_rgba(26,24,37,.3)] backdrop-blur-xl";
 
 export const isSheet = () => !matchMedia("(min-width: 768px)").matches;
 

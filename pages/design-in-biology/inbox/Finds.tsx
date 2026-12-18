@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { FiArrowUpRight, FiCheck, FiMaximize2, FiX } from "react-icons/fi";
 import { cn } from "@lib/utils";
 import type { Decision, Find } from "@lib/designs/finds";
+import { FLOAT } from "../Card";
 import { MovesBadge } from "../Motion";
 import { Expanded } from "./Expanded";
+import { Empty, GroupHeading } from "./Heading";
+import { Masonry } from "./Masonry";
 
 // Below this an opened piece looks soft on a laptop screen.
 const SOFT_BELOW = 900;
@@ -15,23 +18,24 @@ type TileProps = { find: Find; picked: boolean; onToggle: () => void; onExpand: 
 function Tile({ find, picked, onToggle, onExpand, onRemove }: TileProps) {
   const small = find.width && find.height ? Math.max(find.width, find.height) < SOFT_BELOW : false;
   return (
-    <li className="group relative [container-type:inline-size]">
+    <div className="group relative">
       <button onClick={onToggle} aria-pressed={picked} className="block w-full text-left transition-transform duration-150 ease-out active:scale-[.98]">
         <span
           className={cn(
-            "relative block aspect-square overflow-hidden bg-white p-2 ring-1 ring-ink-200 transition-shadow duration-150",
-            picked ? "ring-2 ring-ink-900" : "hover:ring-ink-400",
+            "relative block ring-offset-4 ring-offset-paper transition-shadow duration-150",
+            picked ? "ring-2 ring-ink-900" : "group-hover:ring-1 group-hover:ring-ink-300",
           )}
+          style={find.width && find.height ? { aspectRatio: `${find.width} / ${find.height}` } : undefined}
         >
-          <img src={find.thumb_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-contain" />
+          <img src={find.thumb_url} alt="" loading="lazy" referrerPolicy="no-referrer" className={cn("block h-full w-full bg-ink-100/60 object-contain transition-opacity duration-150", picked && "opacity-90")} />
           {find.motion_url && <MovesBadge className="absolute bottom-2 left-2" />}
           {picked && (
-            <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-ink-900 text-paper animate-in fade-in zoom-in-95 duration-150">
+            <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-ink-900 text-paper shadow-sm animate-in fade-in zoom-in-75 duration-150">
               <FiCheck aria-hidden size={15} />
             </span>
           )}
         </span>
-        <span className="mt-2 line-clamp-2 pr-6 font-ui text-sm leading-snug text-ink-900">{find.title}</span>
+        <span className="mt-2 line-clamp-2 pr-7 font-ui text-[0.8125rem] leading-snug text-ink-800">{find.title}</span>
         {find.width && find.height && (
           <span className={cn("mt-0.5 block font-ui text-xs tabular-nums", small ? "text-red-700" : "text-ink-500")}>
             {find.width} × {find.height}
@@ -39,38 +43,38 @@ function Tile({ find, picked, onToggle, onExpand, onRemove }: TileProps) {
           </span>
         )}
       </button>
-      <button
-        onClick={onRemove}
-        aria-label={`Remove ${find.title}`}
-        title="Remove"
-        className={cn(
-          "absolute left-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-paper text-ink-500 shadow-[0_0_0_1px_rgba(26,24,37,.1)] transition duration-150 ease-out hover:text-ink-900 active:scale-95",
-          "focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100",
-        )}
-      >
-        <FiX aria-hidden size={14} />
-      </button>
-      <button
-        onClick={onExpand}
-        data-expand={find.id}
-        aria-label={`Expand ${find.title}`}
-        title="Expand"
-        className="absolute right-1.5 top-[calc(100cqw-2.375rem)] grid h-8 w-8 scroll-my-24 place-items-center rounded-full bg-paper text-ink-700 shadow-[0_0_0_1px_rgba(26,24,37,.1)] transition duration-150 ease-out hover:text-ink-900 active:scale-95"
-      >
-        <FiMaximize2 aria-hidden size={14} />
-      </button>
+      <span className="pointer-events-none absolute inset-x-2 top-2 flex justify-between opacity-100 transition-opacity duration-150 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
+        <button
+          onClick={onRemove}
+          aria-label={`Remove ${find.title}`}
+          title="Remove"
+          className={cn(FLOAT, "pointer-events-auto grid h-7 w-7 place-items-center rounded-full text-ink-600 transition duration-150 ease-out hover:text-ink-900 active:scale-95")}
+        >
+          <FiX aria-hidden size={14} />
+        </button>
+        <button
+          onClick={onExpand}
+          data-expand={find.id}
+          aria-label={`Expand ${find.title}`}
+          title="Expand"
+          className={cn(FLOAT, "pointer-events-auto grid h-7 w-7 scroll-my-24 place-items-center rounded-full text-ink-700 transition duration-150 ease-out hover:text-ink-900 active:scale-95", picked && "invisible")}
+        >
+          <FiMaximize2 aria-hidden size={13} />
+        </button>
+      </span>
       {find.source_url && (
         <a
           href={find.source_url}
           target="_blank"
           rel="noreferrer"
           aria-label={`Source of ${find.title}`}
-          className="absolute right-0 top-[calc(100cqw+0.25rem)] grid h-7 w-7 place-items-center text-ink-400 hover:text-ink-900"
+          title="Source"
+          className="absolute bottom-[1.125rem] right-0 grid h-7 w-7 translate-y-full place-items-center text-ink-400 hover:text-ink-900"
         >
           <FiArrowUpRight aria-hidden size={15} />
         </a>
       )}
-    </li>
+    </div>
   );
 }
 
@@ -115,7 +119,7 @@ export function Finds({ finds, onDecide }: Props) {
   }, [removed]);
 
   if (finds.length === 0 && removed.length === 0) {
-    return <p className="mt-8 font-ui text-ink-500">Nothing to pick from. Ask Claude to look for something.</p>;
+    return <Empty>Nothing to pick from. Ask Claude to look for something.</Empty>;
   }
 
   return (
@@ -123,16 +127,17 @@ export function Finds({ finds, onDecide }: Props) {
       {batches.map((batch) => {
         const inBatch = finds.filter((f) => f.batch === batch);
         return (
-          <section key={batch} className="mt-8">
-            <h2 className="flex items-baseline gap-x-3 border-b border-ink-200 pb-2 font-title text-xl text-ink-900">
-              {batch}
-              <span className="font-ui text-sm tabular-nums text-ink-500">{inBatch.length}</span>
-            </h2>
-            <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 xs:grid-cols-3 md:grid-cols-5">
-              {inBatch.map((f) => (
-                <Tile key={f.id} find={f} picked={picked.has(f.id)} onToggle={() => toggle(f.id)} onExpand={() => setExpanded(f.id)} onRemove={() => remove([f.id])} />
-              ))}
-            </ul>
+          <section key={batch} className="mt-2 pb-10">
+            <GroupHeading title={batch} count={inBatch.length} />
+            <Masonry
+              min={210}
+              className="mt-5"
+              items={inBatch.map((f) => ({
+                key: f.id,
+                ratio: f.width && f.height ? f.width / f.height : 1,
+                node: <Tile find={f} picked={picked.has(f.id)} onToggle={() => toggle(f.id)} onExpand={() => setExpanded(f.id)} onRemove={() => remove([f.id])} />,
+              }))}
+            />
           </section>
         );
       })}
@@ -147,10 +152,10 @@ export function Finds({ finds, onDecide }: Props) {
       />
 
       {(picked.size > 0 || removed.length > 0) && (
-        <div className="sticky bottom-4 z-20 mt-8 flex justify-center">
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center px-3">
           <div
             role="status"
-            className="flex items-center gap-1 rounded-full bg-paper py-2 pl-5 pr-2 font-ui text-sm shadow-[0_0_0_1px_rgba(26,24,37,.08),0_12px_32px_-12px_rgba(26,24,37,.4)] animate-in fade-in slide-in-from-bottom-2 duration-200"
+            className={cn(FLOAT, "pointer-events-auto flex items-center gap-1 rounded-full py-1.5 pl-5 pr-1.5 font-ui text-sm animate-in fade-in slide-in-from-bottom-2 duration-200")}
           >
             {picked.size > 0 ? (
               <>

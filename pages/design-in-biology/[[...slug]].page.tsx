@@ -23,7 +23,7 @@ import { takeArrival } from "@lib/designs/handoff";
 import { arrange, bringToFront, seriesOf } from "@lib/designs/series";
 import { useDetails } from "./wall/use-details";
 import { ScopeButton, WallLens, useScope } from "./wall/Scope";
-import { WallLink } from "./Card";
+import { WallLink, FLOAT } from "./Card";
 
 const metadata = {
   title: "Design in Biology",
@@ -60,7 +60,6 @@ function metaFor(selected: Design | null, artist: Artist | null, info: ArtistInf
   return metadata;
 }
 
-const FLOAT = "bg-paper/90 shadow-[0_0_0_1px_rgba(26,24,37,.06),0_8px_24px_-10px_rgba(26,24,37,.3)] backdrop-blur-xl";
 const { wide: WIDE, narrow: NARROW } = METRICS;
 // The card's width and its margins, which an artist's grid leaves free.
 const CARD_ROOM = 360 + 16 + 32;
