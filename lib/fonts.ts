@@ -36,6 +36,16 @@ const logo = Righteous({
   variable: "--font-logo",
 });
 
+// Apart from `title` so that only text using it fetches it.
+const titleItalic = DM_Serif_Display({
+  subsets: ["latin"],
+  weight: "400",
+  style: "italic",
+  display: "swap",
+  variable: "--font-title-italic",
+  preload: false,
+});
+
 // `preload: false` — every face loaded here is otherwise preloaded on every page.
 const quote = Libre_Baskerville({
   subsets: ["latin"],
@@ -62,6 +72,6 @@ const campaign = IM_Fell_English({
   preload: false,
 });
 
-export const fontVariables = [ui, title, mono, logo, quote, evangelion, campaign]
+export const fontVariables = [ui, title, titleItalic, mono, logo, quote, evangelion, campaign]
   .map((font) => font.variable)
   .join(" ");

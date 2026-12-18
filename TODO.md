@@ -42,11 +42,27 @@ Files: [ui/controls/TippyTooltip/index.tsx](ui/controls/TippyTooltip/index.tsx),
 
 `@react-three/fiber` 9 peers on `react: >=19 <19.3` and `drei` 10 on `^19`, so React 18 → 19, fiber 8 → 9, drei 9 → 10 and `three` 0.170 → 0.185 are one coupled change rather than four. Verify it by loading the pages, not by reading the build — this is the `ssr:false` blast radius `CLAUDE.md` describes, where a broken lazy 3D figure still compiles clean.
 
-Three bumps are independent of it and can land whenever: `react-icons` 4 → 5 (its peer is `react: *`), `zustand` 4 → 5 (one store), `@vercel/analytics` 1 → 2.
+Two bumps are independent of it and can land whenever: `zustand` 4 → 5 (one store), `@vercel/analytics` 1 → 2.
 
 Two must not move alone: `tailwind-merge` 3 targets Tailwind CSS v4, so it pairs with `tailwindcss` 3 → 4 or stays where it is. That upgrade also lands on the browserslist floor, so read that part of `CLAUDE.md` before starting.
 
 Files: [package.json](package.json), [pages/essays/hemoglobin/figures/Lazy3DFigure.tsx](pages/essays/hemoglobin/figures/Lazy3DFigure.tsx), [pages/blocks/c1-ffl/figures/store/store.ts](pages/blocks/c1-ffl/figures/store/store.ts)
+
+## Design in Biology: colour and search, and when each is worth doing
+
+In the order they come due. The count that matters is pieces on the wall: 840, by a few hundred makers, on 18 December 2026.
+
+**Make colour ignore backgrounds.** A palette is whatever covers the most area, so the archive board behind a scan or the paper around a cover counts as the artwork's colour, and black and white match most of the wall. Find the plain border or ground and leave it out, save each colour's share beside its hex, and put the pieces with the most of a colour first when filtering. Originals are kept, so existing pieces can be recomputed by a script; waiting costs a wrong filter, not lost data.
+
+**Describe what each piece looks like.** Search only knows words, and `description` is the field for composition, colour and technique. The connector's instructions already ask for it. Pieces added without one want a pass.
+
+**Due now: "more like this".** Image embeddings, stored with each piece, giving related works in the card and search for things nobody described. With fewer pieces, or one maker, the nearest neighbours are obvious and it adds nothing. Worth doing now the wall is past 150 pieces from many makers. It should light up pieces on the wall, never replace it.
+
+**Around 2,700 pieces: R2 starts to cost.** The free 10 GB holds about that many at 3.7 MB a piece, and `npm run designs -- usage` counts it. Past it, about $0.0185 a GB a month; full-size originals are three quarters of the weight and are only opened from the inbox, so moving them to Infrequent Access storage is the lever if it matters.
+
+**Around 1,000 pieces: stop fetching every record.** The wall ships a slim list and fetches the details behind it, which measured 37 kB and 284 kB compressed at 1,000. The details are what will hurt first: fetch a card's text when it opens, and give search its own smaller file.
+
+Files: [lib/designs/images.ts](lib/designs/images.ts), [lib/designs/search.ts](lib/designs/search.ts), [lib/designs/design.ts](lib/designs/design.ts), [pages/design-in-biology/\[\[...slug\]\].page.tsx](pages/design-in-biology/[[...slug]].page.tsx)
 
 ## Post-publish: share the project's work-in-progress material
 

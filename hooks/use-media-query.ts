@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 
-export function useMediaQuery(query: string) {
-  const [value, setValue] = useState(false);
+export function useMediaQuery(query: string, initial = false) {
+  const [value, setValue] = useState(initial);
 
   useEffect(() => {
     function onChange(event: MediaQueryListEvent) {

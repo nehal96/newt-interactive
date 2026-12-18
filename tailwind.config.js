@@ -67,6 +67,7 @@ module.exports = {
           "monospace",
         ],
         title: ["var(--font-title)", "Georgia", "serif"],
+        "title-italic": ["var(--font-title-italic)", "Georgia", "serif"],
         logo: ["var(--font-logo)", "system-ui", "sans-serif"],
         quote: ["var(--font-quote)", "Georgia", "serif"],
         evangelion: ["var(--font-evangelion)", "Impact", "sans-serif"],
