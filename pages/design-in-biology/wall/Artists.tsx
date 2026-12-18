@@ -31,7 +31,7 @@ export function ArtistList({ artists, info, onArtist }: Props) {
 
   return (
     <div className="animate-in fade-in duration-300">
-      <h2 className="pr-10 font-title text-3xl leading-tight text-ink-900">Artists</h2>
+      <h2 className="pr-10 font-title text-2xl leading-tight md:text-3xl text-ink-900">Artists</h2>
       <p className="mt-1.5 font-ui text-sm text-ink-600">The {artists.length} people and studios whose work is on the wall.</p>
       <input
         type="search"

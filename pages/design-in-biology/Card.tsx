@@ -110,7 +110,7 @@ export function Heading({ design, onArtist }: Search & { design: Design }) {
   const { makers } = design;
   return (
     <div className="animate-in fade-in duration-300">
-      <h2 className="pr-10 font-title text-2xl leading-tight text-ink-900 [text-wrap:balance]">
+      <h2 className="pr-10 font-title text-xl leading-tight md:text-2xl text-ink-900 [text-wrap:balance]">
         <Latin names={design.latin} title>{design.title}</Latin>
       </h2>
       {makers.length > 0 && (

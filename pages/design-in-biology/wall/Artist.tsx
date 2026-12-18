@@ -61,7 +61,7 @@ export function ArtistCard({ artist, info, onSearch }: Props) {
 
   return (
     <div className="animate-in fade-in duration-300">
-      <h2 className="pr-10 font-title text-3xl leading-tight text-ink-900 [text-wrap:balance]">{artist.name}</h2>
+      <h2 className="pr-10 font-title text-2xl leading-tight md:text-3xl text-ink-900 [text-wrap:balance]">{artist.name}</h2>
       {(roles.length > 0 || info?.lived) && (
         <p className="mt-1.5 font-ui text-sm text-ink-600">
           {roles.length > 0 && capital(roles.join(", "))}

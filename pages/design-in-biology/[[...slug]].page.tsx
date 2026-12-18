@@ -290,13 +290,20 @@ export default function DesignInBiology({ pieces, version, linked, linkedArtist,
     go(urlFor(null, filters, slug ? by : null), "push");
   }, [go, filters, slug, by, listOpen]);
 
+  // The artist opened from the list of artists, who gets a way back to it. Kept while their pieces are opened and closed.
+  const [fromList, setFromList] = useState<string | null>(null);
+  const listing = onArtists && !path[1];
+  useEffect(() => {
+    if (!by) setFromList(null);
+  }, [by]);
   const openArtist = useCallback(
     (a: string) => {
       clearTimeout(settle.current);
       if (filtered) setFilters(NO_FILTERS);
+      setFromList(listing ? a : null);
       go(urlFor(null, NO_FILTERS, a), "push");
     },
-    [go, filtered],
+    [go, filtered, listing],
   );
   const openList = useCallback(() => go(urlFor(null, NO_FILTERS, null, ARTISTS), "push"), [go]);
   const openAbout = useCallback(() => go(urlFor(null, NO_FILTERS, null, ABOUT), "push"), [go]);
@@ -342,6 +349,7 @@ export default function DesignInBiology({ pieces, version, linked, linkedArtist,
           onSearch={searchFor}
           onArtist={openArtist}
           onList={openList}
+          onBack={artist && fromList === artist.slug ? openList : undefined}
           series={series}
           onPick={pick}
         />

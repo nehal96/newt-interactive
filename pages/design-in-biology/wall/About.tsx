@@ -7,7 +7,7 @@ const write = (subject: string) => `mailto:${WALL_EMAIL}?subject=${encodeURIComp
 export function AboutCard({ count, artists, onArtists }: { count: number; artists: number; onArtists: () => void }) {
   return (
     <div className="animate-in fade-in duration-300 font-body text-base leading-relaxed text-ink-800">
-      <h2 className="pr-10 font-title text-3xl leading-tight text-ink-900">About</h2>
+      <h2 className="pr-10 font-title text-2xl leading-tight md:text-3xl text-ink-900">About</h2>
       <p className="mt-4">
         A wall of design from biology: covers, diagrams, renderings, posters and the drawings behind them. {count} pieces by{" "}
         <WallLink href={`${WALL_PATH}/artists`} onGo={onArtists}>{artists} artists</WallLink>, collected one at a time by{" "}

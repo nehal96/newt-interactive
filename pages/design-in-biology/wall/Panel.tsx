@@ -1,5 +1,5 @@
 import { type PointerEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { FiX } from "react-icons/fi";
+import { FiChevronLeft, FiX } from "react-icons/fi";
 import { cn } from "@lib/utils";
 import { type Artist, type ArtistInfo, artistSlug } from "@lib/designs/artists";
 import { type Design, type Piece, srcAt } from "@lib/designs/design";
@@ -34,6 +34,8 @@ type Props = {
   onSearch: (q: string) => void;
   onArtist: (slug: string) => void;
   onList: () => void;
+  /** Set when an artist was opened from the list of artists: takes the reader back to it. */
+  onBack?: () => void;
   /** The open piece's series, when it has one: its pieces in order, and where this one falls. */
   series: { name: string; at: number; members: Piece[] } | null;
   onPick: (piece: Piece) => void;
@@ -80,12 +82,14 @@ function Strip({ series, onPick }: StripProps) {
 }
 
 /** The words about a piece. The picture itself stays on the wall, so it is never shown twice. */
-export function Panel({ design, view, card, focus, onClose, onSearch, onArtist, onList, series, onPick }: Props) {
+export function Panel({ design, view, card, focus, onClose, onSearch, onArtist, onList, onBack, series, onPick }: Props) {
   const now: Shown | null = design ? { kind: "piece", design } : view;
   // Outlives what it shows by the length of the closing fade.
   const [shown, setShown] = useState(now);
   const wasOpen = useRef(false);
   const returnTo = useRef<HTMLElement | null>(null);
+  // Where the list of artists was scrolled to, so coming back from an artist lands on the same names.
+  const listScroll = useRef(0);
 
   if (now && (!shown || keyOf(now) !== keyOf(shown) || (now.kind === "piece" ? now.design !== (shown as typeof now).design : now !== shown))) setShown(now);
   const open = Boolean(now);
@@ -108,7 +112,7 @@ export function Panel({ design, view, card, focus, onClose, onSearch, onArtist, 
       if (el.contains(document.activeElement)) returnTo.current?.focus({ preventScroll: true });
       return () => out.cancel();
     }
-    el.scrollTop = 0;
+    el.scrollTop = key === "artists" ? listScroll.current : 0;
     el.style.transform = "";
     if (!wasOpen.current) {
       wasOpen.current = true;
@@ -119,6 +123,18 @@ export function Panel({ design, view, card, focus, onClose, onSearch, onArtist, 
     }
     if (focus) el.focus({ preventScroll: true });
   }, [open, key, card, focus]);
+
+  // On a phone the way back floats just above the sheet, so it follows the sheet's height.
+  const back = useRef<HTMLButtonElement>(null);
+  const [sheet, setSheet] = useState(0);
+  const backable = Boolean(onBack && open && shown?.kind === "artist");
+  useLayoutEffect(() => {
+    const el = card.current;
+    if (!el || !backable) return;
+    const watch = new ResizeObserver(() => setSheet(el.offsetHeight));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [card, backable]);
 
   // On a phone, pulling the top of the card down closes it.
   const pull = useRef<{ y: number; t: number } | null>(null);
@@ -133,6 +149,7 @@ export function Panel({ design, view, card, focus, onClose, onSearch, onArtist, 
     const dy = Math.max(0, e.clientY - pull.current.y);
     if (e.type === "pointermove") {
       el.style.transform = `translateY(${dy}px)`;
+      if (back.current) back.current.style.transform = `translateY(${dy}px)`;
       return;
     }
     const speed = dy / Math.max(1, e.timeStamp - pull.current.t);
@@ -140,56 +157,78 @@ export function Panel({ design, view, card, focus, onClose, onSearch, onArtist, 
     if (dy > el.clientHeight / 4 || (dy > 24 && speed > FLING_CLOSED)) return onClose();
     el.style.transform = "";
     el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 200, easing: OUT });
+    if (back.current) {
+      back.current.style.transform = "";
+      back.current.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 200, easing: OUT });
+    }
   };
 
   if (!shown) return null;
   return (
-    <aside
-      ref={card}
-      tabIndex={-1}
-      aria-label={labelOf(shown)}
-      className={cn(
-        "absolute z-20 overflow-y-auto overscroll-contain rounded-3xl bg-paper outline-none",
-        "shadow-[0_0_0_1px_rgba(26,24,37,.06),0_20px_50px_-20px_rgba(26,24,37,.35)]",
-        shown.kind === "artists" ? "max-h-[72vh]" : "max-h-[44vh]",
-        "inset-x-2 bottom-2 md:inset-x-auto md:bottom-auto md:right-4 md:top-[4.75rem] md:max-h-[calc(100%-5.75rem)] md:w-[22.5rem] md:origin-top",
-      )}
-    >
-      <div
-        onPointerDown={onPull}
-        onPointerMove={onPull}
-        onPointerUp={onPull}
-        onPointerCancel={onPull}
-        className="sticky top-0 z-10 flex h-6 touch-none items-center justify-center bg-paper md:hidden"
-      >
-        <span aria-hidden className="h-1 w-9 rounded-full bg-ink-300" />
-      </div>
-      <div className="sticky top-0 z-20 h-0">
+    <>
+      {backable && sheet > 0 && (
         <button
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute right-3 top-0 grid h-9 w-9 place-items-center rounded-full bg-paper text-ink-500 transition duration-150 ease-out hover:bg-ink-100 hover:text-ink-900 active:scale-95 md:top-4"
+          ref={back}
+          onClick={onBack}
+          style={{ bottom: `calc(${sheet}px + 1rem)` }}
+          className="absolute left-4 z-20 flex h-10 items-center gap-1 rounded-full bg-paper/90 pl-3 pr-4 font-ui text-sm text-ink-800 shadow-[0_0_0_1px_rgba(26,24,37,.06),0_8px_24px_-10px_rgba(26,24,37,.3)] backdrop-blur-xl transition duration-150 ease-out animate-in fade-in slide-in-from-bottom-1 active:scale-[.97] md:hidden"
         >
-          <FiX aria-hidden size={18} />
+          <FiChevronLeft aria-hidden size={16} /> Artists
         </button>
-      </div>
-      <div className="px-6 pb-6 md:pt-6">
-        {shown.kind === "piece" && (
-          <>
-            <Heading key={`h:${shown.design.slug}`} design={shown.design} onArtist={(name) => onArtist(artistSlug(name))} />
-            {series && <Strip key={series.name} series={series} onPick={onPick} />}
-            <Details
-              key={`d:${shown.design.slug}`}
-              design={shown.design}
-              onSearch={onSearch}
-              series={series && { name: series.name, place: `${series.at + 1} of ${series.members.length}` }}
-            />
-          </>
+      )}
+      <aside
+        ref={card}
+        tabIndex={-1}
+        aria-label={labelOf(shown)}
+        onScroll={(e) => shown.kind === "artists" && (listScroll.current = e.currentTarget.scrollTop)}
+        className={cn(
+          "absolute z-20 overflow-y-auto overscroll-contain rounded-3xl bg-paper outline-none",
+          "shadow-[0_0_0_1px_rgba(26,24,37,.06),0_20px_50px_-20px_rgba(26,24,37,.35)]",
+          shown.kind === "artists" ? "max-h-[72vh]" : "max-h-[44vh]",
+          "inset-x-2 bottom-2 md:inset-x-auto md:bottom-auto md:right-4 md:top-[4.75rem] md:max-h-[calc(100%-5.75rem)] md:w-[22.5rem] md:origin-top",
         )}
-        {shown.kind === "artist" && <ArtistCard key={shown.artist.slug} artist={shown.artist} info={shown.info} onSearch={onSearch} />}
-        {shown.kind === "artists" && <ArtistList artists={shown.artists} info={shown.info} onArtist={onArtist} />}
-        {shown.kind === "about" && <AboutCard count={shown.count} artists={shown.artists} onArtists={onList} />}
-      </div>
-    </aside>
+      >
+        <div
+          onPointerDown={onPull}
+          onPointerMove={onPull}
+          onPointerUp={onPull}
+          onPointerCancel={onPull}
+          className="sticky top-0 z-10 flex h-6 touch-none items-center justify-center bg-paper md:hidden"
+        >
+          <span aria-hidden className="h-1 w-9 rounded-full bg-ink-300" />
+        </div>
+        <div className="sticky top-0 z-20 h-0">
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute right-3 top-0 grid h-9 w-9 place-items-center rounded-full bg-paper text-ink-500 transition duration-150 ease-out hover:bg-ink-100 hover:text-ink-900 active:scale-95 md:top-4"
+          >
+            <FiX aria-hidden size={18} />
+          </button>
+        </div>
+        <div className="px-6 pb-6 md:pt-6">
+          {shown.kind === "piece" && (
+            <>
+              <Heading key={`h:${shown.design.slug}`} design={shown.design} onArtist={(name) => onArtist(artistSlug(name))} />
+              {series && <Strip key={series.name} series={series} onPick={onPick} />}
+              <Details
+                key={`d:${shown.design.slug}`}
+                design={shown.design}
+                onSearch={onSearch}
+                series={series && { name: series.name, place: `${series.at + 1} of ${series.members.length}` }}
+              />
+            </>
+          )}
+          {shown.kind === "artist" && onBack && (
+            <button onClick={onBack} className="-ml-1 mb-3 hidden items-center gap-0.5 font-ui text-sm text-ink-500 transition-colors duration-150 hover:text-ink-900 md:inline-flex">
+              <FiChevronLeft aria-hidden size={16} /> Artists
+            </button>
+          )}
+          {shown.kind === "artist" && <ArtistCard key={shown.artist.slug} artist={shown.artist} info={shown.info} onSearch={onSearch} />}
+          {shown.kind === "artists" && <ArtistList artists={shown.artists} info={shown.info} onArtist={onArtist} />}
+          {shown.kind === "about" && <AboutCard count={shown.count} artists={shown.artists} onArtists={onList} />}
+        </div>
+      </aside>
+    </>
   );
 }
