@@ -1,8 +1,11 @@
+import type { GetStaticProps } from "next";
 import { SeoHead, SubscribeForm } from "@ui/article";
 import { PageShell } from "@ui/layout";
 import { ArchiveRow, FeaturedPiece, PieceRow } from "@ui/site/Homepage";
+import { WallWindow } from "@ui/site/Homepage/WallWindow";
 import { archivedPieces, featuredPiece, restOfPieces } from "@lib/content";
 import { EMAIL_HREF, TWITTER_URL } from "@lib/links";
+import { type WindowTiles, windowTiles } from "@lib/designs/window";
 
 const DESCRIPTION =
   "Interactive, educational explainers and playgrounds on topics in science, technology, engineering, and math";
@@ -18,15 +21,24 @@ const metadata = {
 const linkClass =
   "text-ink-800 underline decoration-ink-300 underline-offset-2 transition-colors hover:text-ink-900 hover:decoration-ink-500";
 
-export default function Home() {
+type Props = { wall: WindowTiles | null };
+
+export const getStaticProps: GetStaticProps<Props> = async () => {
+  // The homepage still builds if the wall's database can't be reached; it just has no window.
+  const wall = await windowTiles().catch(() => null);
+  return { props: { wall }, revalidate: 3600 };
+};
+
+export default function Home({ wall }: Props) {
   return (
     <>
       <SeoHead metadata={metadata} />
       <PageShell>
+        <h1 className="sr-only">Newt Interactive — {DESCRIPTION}</h1>
+        {wall && <WallWindow tiles={wall} />}
         <div className="mx-auto w-full max-w-column px-5">
-          <h1 className="sr-only">Newt Interactive — {DESCRIPTION}</h1>
           {featuredPiece && (
-            <section className="pt-5 sm:pt-6">
+            <section className="pt-8 sm:pt-12">
               <FeaturedPiece piece={featuredPiece} />
             </section>
           )}

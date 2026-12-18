@@ -110,3 +110,6 @@ function finite(designs: Piece[], m: Metrics, width: number): Layout {
 
 export const layoutFor = (designs: Piece[], m: Metrics, width: number, filtered: boolean) =>
   filtered || designs.length < ENOUGH_TO_REPEAT ? finite(designs, m, width) : endless(designs, m);
+
+/** The wall's tile sizes: wide from 768px up. */
+export const METRICS = { wide: { col: 240, gapX: 32, gapY: 44 }, narrow: { col: 158, gapX: 16, gapY: 18 } } as const;

@@ -5,7 +5,7 @@ import {
 import { cn } from "@lib/utils";
 import { type Piece, WALL_PATH, formatYear, widthFor } from "@lib/designs/design";
 import { Latin } from "../Latin";
-import type { Layout, Rect, Tile } from "./layout";
+import type { Layout, Rect, Tile } from "@lib/designs/layout";
 import { MotionButton, type MotionState, MotionVideo, WallMotion } from "./Motion";
 import { SharpImage } from "./SharpImage";
 
@@ -48,6 +48,8 @@ type Props = {
   /** The card stays open beside the grid, so the grid centres in the space left of it. */
   aside?: boolean;
   step: number;
+  /** Where the camera starts instead of home: the spot the homepage's window was showing. */
+  start?: { x: number; y: number } | null;
   onOpen: (design: Piece, keyboard: boolean) => void;
   onDismiss: () => void;
 };
@@ -219,7 +221,7 @@ const TileView = memo(
     a.moving === b.moving && a.onOpen === b.onOpen,
 );
 
-export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, selected, group, card, aside = false, step, onOpen, onDismiss }, ref) {
+export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, selected, group, card, aside = false, step, start = null, onOpen, onDismiss }, ref) {
   const asideRef = useRef(aside);
   asideRef.current = aside;
   const view = useRef<HTMLDivElement>(null);
@@ -230,7 +232,7 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
   const cam = useRef<Camera>({ x: 0, y: 0, z: 1 });
   const winRef = useRef<Win>();
   const [win, setWin] = useState<Win>();
-  const [intro, setIntro] = useState(true);
+  const [intro, setIntro] = useState(!start);
   const layoutRef = useRef(layout);
   // The layout as given, before any column is nudged to keep an open piece still.
   const given = useRef(layout);
@@ -445,7 +447,7 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
     layoutRef.current = nudged(layout, nudges.current);
     if (first) {
       stop();
-      return apply(home(layoutRef.current));
+      return apply(start && !layout.bounds ? { ...start, z: 1 } : home(layoutRef.current));
     }
     if (same) return;
     if (reshape) {
@@ -474,7 +476,7 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
     beforeOpen.current = undefined;
     const back = previous.bounds && !layout.bounds ? beforeSearch.current : undefined;
     apply(back ?? home(layoutRef.current));
-  }, [layout, group, apply, stop, home]);
+  }, [layout, group, apply, stop, home, start]);
 
   const arrived = useRef(false);
   useLayoutEffect(() => {

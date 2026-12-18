@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { cn } from "@lib/utils";
 import { type DesignImage, srcAt, widthFor } from "@lib/designs/design";
-
-// Widest file decoded so far, per image: a tile that scrolls back in starts from it without a flash.
-const decoded = new Map<string, number>();
+import { decoded } from "@lib/designs/handoff";
 
 // A tile mounted out of sight waits this long before loading, so one that is only passing through never does.
 const PASSING_MS = 90;

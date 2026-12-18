@@ -58,8 +58,8 @@ export async function remove(id: string) {
   return row;
 }
 
-/** Rebuild the wall, and the piece's own page when it has one. */
+/** Rebuild the wall, the homepage's window onto it, and the piece's own page when it has one. */
 export async function refresh(revalidate: (path: string) => Promise<unknown>, row?: DesignRow) {
-  const paths = [WALL_PATH, ...(row?.slug ? [`${WALL_PATH}/${row.slug}`] : [])];
+  const paths = [WALL_PATH, "/", ...(row?.slug ? [`${WALL_PATH}/${row.slug}`] : [])];
   await Promise.all(paths.map((p) => revalidate(p).catch(() => null)));
 }

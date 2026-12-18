@@ -18,8 +18,9 @@ import { type Filters, NO_FILTERS, buildIndex, facets, isFiltered, search } from
 import { Panel, type View } from "./wall/Panel";
 import { SearchBar } from "./wall/SearchBar";
 import { Wall, type WallHandle } from "./wall/Wall";
-import { layoutFor } from "./wall/layout";
-import { arrange, bringToFront, seriesOf } from "./wall/series";
+import { METRICS, layoutFor } from "@lib/designs/layout";
+import { takeArrival } from "@lib/designs/handoff";
+import { arrange, bringToFront, seriesOf } from "@lib/designs/series";
 import { useDetails } from "./wall/use-details";
 import { WallLink } from "./Card";
 
@@ -59,8 +60,7 @@ function metaFor(selected: Design | null, artist: Artist | null, info: ArtistInf
 }
 
 const FLOAT = "bg-paper/90 shadow-[0_0_0_1px_rgba(26,24,37,.06),0_8px_24px_-10px_rgba(26,24,37,.3)] backdrop-blur-xl";
-const WIDE = { col: 240, gapX: 32, gapY: 44 };
-const NARROW = { col: 158, gapX: 16, gapY: 18 };
+const { wide: WIDE, narrow: NARROW } = METRICS;
 // The card's width and its margins, which an artist's grid leaves free.
 const CARD_ROOM = 360 + 16 + 32;
 
@@ -148,8 +148,10 @@ function useArtistInfo(seed: ArtistInfo | null) {
 
 export default function DesignInBiology({ pieces, version, linked, linkedArtist, linkedList, at }: Props) {
   const router = useRouter();
-  const wide = useMediaQuery("(min-width: 768px)");
-  const [width, setWidth] = useState(0);
+  // Opened from the homepage's window: the first render already draws the wall it showed, with no blank frame between.
+  const [arrival] = useState(takeArrival);
+  const wide = useMediaQuery("(min-width: 768px)", arrival?.wide);
+  const [width, setWidth] = useState(() => (arrival ? document.documentElement.clientWidth : 0));
   const [filters, setFilters] = useState(NO_FILTERS);
   const [byKeyboard, setByKeyboard] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -365,13 +367,19 @@ export default function DesignInBiology({ pieces, version, linked, linkedArtist,
               card={card}
               aside={aside}
               step={wide ? WIDE.col + WIDE.gapX : NARROW.col + NARROW.gapX}
+              start={arrival}
               onOpen={open}
               onDismiss={close}
             />
           )
         )}
 
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 p-3 md:p-4">
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 p-3 md:p-4",
+            arrival && "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-300",
+          )}
+        >
           <header
             className={cn(
               FLOAT,
