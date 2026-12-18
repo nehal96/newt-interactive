@@ -41,6 +41,11 @@ const MORPH = springEasing(MORPH_MS, 1, 13);
 // The glass drop clears to the view inside it early on the way out, and clouds over only late on the way back.
 const CLEARS = [0.06, 0.32];
 const CLOUDS = [0.5, 0.8];
+// Pushing past the edge: how far past it reaches full speed, that speed as a share of the screen per second, and how
+// long the speed takes to catch up, so the wall eases into moving and out of it.
+const PUSH_RAMP = 90;
+const PUSH_SPEED = 0.5;
+const PUSH_EASE_MS = 140;
 
 type Props = {
   tilesIn: (r: Rect) => LensTile[];
@@ -55,7 +60,11 @@ type Props = {
   badge?: ReactNode;
   /** The badge's size on the button, in pixels. */
   badgePx?: number;
+  /** The lens is held against the box's edge: move what is under it by this much, in screen pixels. */
+  onEdge?: (dx: number, dy: number) => void;
 };
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
 
 /** `scale` is how many screen pixels a wall pixel takes in the field when this tile was drawn. */
 function Tile({
@@ -103,7 +112,17 @@ function Tile({
 
 export const Microscope = forwardRef<MicroscopeHandle, Props>(
   function Microscope(
-    { tilesIn, box, diameter, start, still, onWheel, badge, badgePx = 20 },
+    {
+      tilesIn,
+      box,
+      diameter,
+      start,
+      still,
+      onWheel,
+      badge,
+      badgePx = 20,
+      onEdge,
+    },
     ref,
   ) {
     const r = diameter / 2;
@@ -122,6 +141,10 @@ export const Microscope = forwardRef<MicroscopeHandle, Props>(
       scale: number;
     } | null>(null);
     const grab = useRef<{ id: number; dx: number; dy: number } | null>(null);
+    const push = useRef<Point>({ x: 0, y: 0 });
+    const drift = useRef<Point>({ x: 0, y: 0 });
+    const edge = useRef(onEdge);
+    edge.current = onEdge;
     const [held, setHeld] = useState(false);
 
     const inBox = (e: PointerEvent) => {
@@ -144,14 +167,21 @@ export const Microscope = forwardRef<MicroscopeHandle, Props>(
       if (!g || g.id !== e.pointerId) return;
       const p = inBox(e);
       const margin = r + 12;
+      const want = { x: p.x - g.dx, y: p.y - g.dy };
       target.current = {
-        x: Math.min(box.w - margin, Math.max(margin, p.x - g.dx)),
-        y: Math.min(box.h - margin, Math.max(margin, p.y - g.dy)),
+        x: Math.min(box.w - margin, Math.max(margin, want.x)),
+        y: Math.min(box.h - margin, Math.max(margin, want.y)),
+      };
+      // How far the hand has gone on past where the lens has to stop.
+      push.current = {
+        x: want.x - target.current.x,
+        y: want.y - target.current.y,
       };
     };
     const onPointerUp = (e: PointerEvent) => {
       if (grab.current?.id !== e.pointerId) return;
       grab.current = null;
+      push.current = { x: 0, y: 0 };
       setHeld(false);
     };
 
@@ -259,6 +289,26 @@ export const Microscope = forwardRef<MicroscopeHandle, Props>(
           const t = target.current;
           const k = still ? 1 : 1 - Math.exp(-dt / FOLLOW_MS);
           pos.current = { x: p.x + (t.x - p.x) * k, y: p.y + (t.y - p.y) * k };
+          if (edge.current) {
+            const pace = (o: number, extent: number) =>
+              Math.sign(o) *
+              PUSH_SPEED *
+              extent *
+              smooth(Math.min(1, Math.abs(o) / PUSH_RAMP));
+            const ease = still ? 1 : 1 - Math.exp(-dt / PUSH_EASE_MS);
+            const d = drift.current;
+            const want = {
+              x: pace(push.current.x, box.w),
+              y: pace(push.current.y, box.h),
+            };
+            drift.current = {
+              x: d.x + (want.x - d.x) * ease,
+              y: d.y + (want.y - d.y) * ease,
+            };
+            const v = drift.current;
+            if (Math.abs(v.x) + Math.abs(v.y) > 1)
+              edge.current((v.x * dt) / 1000, (v.y * dt) / 1000);
+          }
           const { x, y } = pos.current;
           const scale = POWER * view.z;
           // The wall point under the lens's centre.

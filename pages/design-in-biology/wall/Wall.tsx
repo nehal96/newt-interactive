@@ -41,6 +41,8 @@ export type WallHandle = {
   tilesIn: (r: Rect) => Tile[];
   /** A wheel turned over something floating on the wall, handled as if over the wall itself. */
   wheel: (e: WheelEvent) => void;
+  /** Moves the view by this many screen pixels, as a drag would. */
+  panBy: (dx: number, dy: number) => void;
 };
 
 type Props = {
@@ -407,6 +409,12 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
       view: () => ({ ...cam.current, ...size.current }),
       tilesIn: (r) => layoutRef.current.tilesIn(r),
       wheel: (e) => view.current?.dispatchEvent(new WheelEvent(e.type, e)),
+      panBy: (dx, dy) => {
+        stop();
+        touched.current = true;
+        const c = cam.current;
+        apply({ ...c, x: c.x + dx / c.z, y: c.y + dy / c.z });
+      },
       zoomBy: (factor) => {
         const { w, h } = size.current;
         glideTo(zoomAt({ x: w / 2, y: h / 2 }, cam.current.z * factor));

@@ -120,8 +120,12 @@ export function useScope(
     [wall, layout],
   );
   const wheel = useCallback((e: WheelEvent) => wall.current?.wheel(e), [wall]);
+  const pan = useCallback(
+    (dx: number, dy: number) => wall.current?.panBy(dx, dy),
+    [wall],
+  );
 
-  return { state, toggle, button, lens, box, tilesIn, wheel };
+  return { state, toggle, button, lens, box, tilesIn, wheel, pan };
 }
 
 type Scope = ReturnType<typeof useScope>;
@@ -202,6 +206,7 @@ export function WallLens({ scope, wide }: { scope: Scope; wide: boolean }) {
         start={{ x: box.w / 2, y: box.h / 2 }}
         still={still()}
         onWheel={scope.wheel}
+        onEdge={scope.pan}
         badge={<PiMicroscope aria-hidden size="1em" />}
       />
     </div>
