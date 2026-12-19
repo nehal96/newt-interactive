@@ -7,6 +7,8 @@ const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (
 // Below this the source is a thumbnail or a "no image" placeholder, not a cover.
 const MIN_HEIGHT = 400;
 const MASTER_HEIGHT = 1600;
+// Bounds the body read as well as the headers.
+const FETCH_TIMEOUT_MS = 8_000;
 
 const digits = (s: string) => s.split("").map((d) => (d === "X" ? 10 : Number(d)));
 const ean13Check = (body12: string) => (10 - (digits(body12).reduce((t, d, i) => t + d * (i % 2 ? 3 : 1), 0) % 10)) % 10;
@@ -29,7 +31,7 @@ function isbn10(isbn: string) {
 }
 
 async function get(url: string) {
-  const res = await fetch(url, { headers: { "User-Agent": UA }, redirect: "follow" }).catch(() => null);
+  const res = await fetch(url, { headers: { "User-Agent": UA }, redirect: "follow", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }).catch(() => null);
   return res?.ok ? res : null;
 }
 
@@ -123,8 +125,9 @@ function problemsWith(width: number, height: number) {
 
 export async function fetchImage(url: string): Promise<Buffer | null> {
   const res = await get(url);
-  if (!res) return null;
-  const buf = Buffer.from(await res.arrayBuffer());
+  const body = await res?.arrayBuffer().catch(() => null);
+  if (!body) return null;
+  const buf = Buffer.from(body);
   const meta = await sharp(buf).metadata().catch(() => null);
   return meta?.height && meta.height >= MIN_HEIGHT ? buf : null;
 }
@@ -136,14 +139,14 @@ async function candidateFrom(source: string, sourceUrl: string): Promise<Candida
   return { buf, source, sourceUrl, width, height, problems: problemsWith(width, height) };
 }
 
+export async function findCover(isbn: string, source: CoverSource): Promise<Candidate | null> {
+  const url = await COVER_URL[source](isbn).catch(() => null);
+  return url ? candidateFrom(source, url).catch(() => null) : null;
+}
+
 /** Every source's cover for this ISBN, in source order. */
 export async function findCovers(isbn: string): Promise<Candidate[]> {
-  const found = await Promise.all(
-    COVER_SOURCES.map(async (source) => {
-      const url = await COVER_URL[source](isbn).catch(() => null);
-      return url ? candidateFrom(source, url) : null;
-    }),
-  );
+  const found = await Promise.all(COVER_SOURCES.map((source) => findCover(isbn, source)));
   return found.filter((c): c is Candidate => c !== null);
 }
 
