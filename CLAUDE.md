@@ -295,8 +295,8 @@ secret and sends it as a header, never in a URL.
 - **Every write to `designs` sets `updated_at`.** The wall's pages read the
   table through `lib/designs/wall.ts`, which re-reads it only when the count of
   wall pieces or their latest `updated_at` moves, and names the version from
-  that. A write that skips it is never seen until a new deployment. Neon's free
-  plan meters bytes sent, so pages read only the light columns.
+  that. A write that skips it is never seen until a new deployment. Neon bills
+  every byte it sends, so pages read only the light columns.
 - Search is in the browser (`lib/designs/search.ts`), so a piece's `description`
   is what makes it findable by look.
 
