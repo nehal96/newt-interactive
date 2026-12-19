@@ -162,7 +162,7 @@ The kit is on `/kit` (dev server only): `Segmented`, `Chip`, `Label`, `ParamSlid
   - SB parts 2, 3 and 5: −69 KB each; part 4: −27 KB.
   - Image `sizes`, 9 declared dimensions corrected, a 19 KB hemoglobin og card.
   - Dead code out; Hill curves cached; activator comparison curves now use the chosen β.
-- **P3:** component kit and site-wide design (PR to come).
+- **P3:** component kit and site-wide design (#68).
   - Untagged text in Inter at `ink-900`; shared chrome and article dates/TOC at `ink-500`.
   - Global focus ring, reduced motion, skip link, `color-scheme: light`.
   - Slider/Switch/Accordion/Button/Dialog/Sheet/Tooltip reskinned; Sheet opens in 300 ms and closes in 200 ms, on out-quint.
