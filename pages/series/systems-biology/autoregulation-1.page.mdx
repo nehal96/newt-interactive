@@ -115,7 +115,7 @@ In the previous section, we looked at a single interaction in a transcription ne
         alt: "Complex transcription network diagram of E. coli showing interconnected genes and regulatory elements",
         width: 500,
         height: 500,
-        caption: <span>20% of <i>E.Coli</i>'s transcription network, with the transcription factors split into ones with and without autoregulation. Taken from <i>An Introduction to Systems Biology</i> (Uri Alon, 2006)</span>,
+        caption: <span>20% of <i>E. coli</i>'s transcription network, with the transcription factors split into ones with and without autoregulation. Taken from <i>An Introduction to Systems Biology</i> (Uri Alon, 2006)</span>,
       }
     ]}
   />
@@ -127,7 +127,7 @@ Before we jump into breaking down this graph though, it's important to understan
 
 The graph above is a snapshot in time. But cells, particularly bacterial ones, are a dynamic place. They divide. And mutate. In the right conditions, relentlessly and endlessly. <CalculationTooltip />
 
-> A single bacterium placed in a test tube with 10 mL of liquid nutrient grows and divides to reach a saturating population of about 10 billion cells within less than a day. This population therefore underwent 10 billion DNA replications. Since the mutation rate is about one in a million per letter per replication, the population will include, for each letter in the genome, 10 different bacteria with a mutation in that letter. Thus, a change of any DNA letter can be rapidly reached in bacterial populations.
+> A single bacterium placed in a test tube with 10 mL of liquid nutrient grows and divides to reach a saturating population of about 10 billion cells within less than a day. This population therefore underwent 10 billion DNA replications. Since the mutation rate is about one in a billion per letter per replication, the population will include, for each letter in the genome, 10 different bacteria with a mutation in that letter. Thus, a change of any DNA letter can be rapidly reached in bacterial populations.
 
 <div className="mt-8" />
 A single letter mutation in the DNA sequence of a promoter can prevent the usual binding of a transcription factor, and thus erase an arrow from the network. Similarly, mutations in the binding site, repositioning of DNA segments, or insertions of DNA from other sources (genetic recombination) can create new binding sites for transcription factors, and so, add arrows to the network.
@@ -141,7 +141,7 @@ Patterns that occur in a real network significantly more than they would at rand
 
 There are a number of random network models, but we'll use the simplest one: the Erdős-Rényi (ER) model. The way it works is fairly simple: for every pair of nodes, the decision to connect them or not is made at random.
 
-As an example, below is a comparison between a 'real' network and a random network for 14 nodes and 20 arrows (in mathematics, these 'arrows', or connections or pathways, are called edges). Try regenerating the random network to see different possibilities. Take note of the number of self-arrows &mdash; arrows that connect a node to itself &mdash; in the random one. How many are usually there, and how does it compare to the 'real' network? Later, we'll use the incidence of self-arrows as a starting point to compare networks and determine motifs.
+As an example, below is a comparison between a 'real' network and a random network for 10 nodes and 14 arrows (in mathematics, these 'arrows', or connections or pathways, are called edges). Try regenerating the random network to see different possibilities. Take note of the number of self-arrows &mdash; arrows that connect a node to itself &mdash; in the random one. How many are usually there, and how does it compare to the 'real' network? Later, we'll use the incidence of self-arrows as a starting point to compare networks and determine motifs.
 
 <ArticleSection variant="medium">
   <AutoregulationNetworkComparisonTutorial />
@@ -154,7 +154,7 @@ As an example, below is a comparison between a 'real' network and a random netwo
 
 ### Autoregulation
 
-The self-arrows in the network denote a gene that regulates its own expression, a process known as **autoregulation**. In the *E.coli* transcription network image (reproduced below), the black circles represent transcription factor genes with autoregulation, and the grey circles represent transcription without.
+The self-arrows in the network denote a gene that regulates its own expression, a process known as **autoregulation**. In the *E. coli* transcription network image (reproduced below), the black circles represent transcription factor genes with autoregulation, and the grey circles represent transcription factors without.
 
 <ArticleSection variant="medium" className="mt-5 md:mt-4">
   <ImageSeries
@@ -164,7 +164,7 @@ The self-arrows in the network denote a gene that regulates its own expression, 
         alt: "Complex transcription network diagram of E. coli showing interconnected genes and regulatory elements",
         width: 500,
         height: 500,
-        caption: <span>20% of <i>E.Coli</i>'s transcription network, with the transcription factors split into ones with and without autoregulation. Taken from <i>An Introduction to Systems Biology</i> (Uri Alon, 2006)</span>
+        caption: <span>20% of <i>E. coli</i>'s transcription network, with the transcription factors split into ones with and without autoregulation. Taken from <i>An Introduction to Systems Biology</i> (Uri Alon, 2006)</span>
       }
     ]}
   />
@@ -195,7 +195,7 @@ and the standard deviation is <StandardDeviationSheet />, so:
   <MathFormula variant="regular" tex="\sigma_{N_{self}} \approx \sqrt{\lang N_{self} \rang_{rand}} \approx \sqrt{\dfrac{M}{n}}" />
 </ArticleSection>
 
-For the *E.coli* network above, the number of nodes and arrows are <MathFormula variant="regular" tex="n = 424" /> and <MathFormula variant="regular" tex="M = 519" />. Thus, the average number of self-arrows and its standard deviation are:
+For the *E. coli* network above, the number of nodes and arrows are <MathFormula variant="regular" tex="n = 424" /> and <MathFormula variant="regular" tex="M = 519" />. Thus, the average number of self-arrows and its standard deviation are:
 
 <ArticleSection variant="math">
   <MathFormula variant="regular" className="mb-6" tex="\lang N_{self} \rang_{rand} = \dfrac{519}{424} \approx 1.23" />
@@ -209,7 +209,7 @@ Negative autoregulation itself, with 34 self-arrows, is about 30 standard deviat
 We'll explore this question in the next article. For now, feel free to play around with an Erdős-Rényi network generator below and see how the network changes when you change some parameters. You can also check it out in the [Erdős-Rényi Graphs block](/blocks/erdos-renyi-graph).
 
 <ArticleSection variant="large" className="mt-9 md:mt-8">
-  <ErdosRenyiGNMNetwork />
+  <ErdosRenyiGNMNetwork selfLoops />
 </ArticleSection>
 
 <ArticleSection variant="medium" className="mb-0 md:mb-0" >

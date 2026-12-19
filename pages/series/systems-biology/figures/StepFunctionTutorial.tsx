@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { TabsList, TabsTrigger } from "@ui/controls";
+import { Tabs, TabsList, TabsTrigger } from "@ui/controls";
 import { InlineCode } from "@ui/prose/Code";
 import MathFormula from "@ui/prose/MathFormula";
 import { SlideDeck } from "@viz/slides";
@@ -10,7 +10,6 @@ import {
   getActivatorHillFunctionData,
   getRepressorHillFunctionData,
 } from "./helpers";
-import { Tabs } from "@ui/controls";
 
 export function StepFunctionTutorial() {
   const [activatorN, setActivatorN] = useState(1);
@@ -26,7 +25,7 @@ export function StepFunctionTutorial() {
           <div className="flex flex-col justify-center my-8 mx-auto">
             <MathFormula
               variant="small"
-              tex="f(X^*) = \dfrac{X^{*n}}{K^n + X^{*n}}"
+              tex="f(X^*) = \beta \dfrac{X^{*n}}{K^n + X^{*n}}"
             />
           </div>
           <p>
@@ -108,8 +107,8 @@ export function StepFunctionTutorial() {
             to see how it changes the curve:
           </p>
           <Tabs
+            value={String(activatorN)}
             onValueChange={(value) => setActivatorN(Number(value))}
-            defaultValue="1"
             className="mt-2"
           >
             <TabsList className="w-full">
@@ -170,7 +169,7 @@ export function StepFunctionTutorial() {
       text: (
         <>
           <p>
-            The phenomena works exactly the same for the repressor, except that
+            The phenomenon works exactly the same for the repressor, except that
             the step function drops from the maximum value{" "}
             <MathFormula variant="small" tex="\beta" /> to{" "}
             <MathFormula variant="small" tex="0" /> at the threshold{" "}

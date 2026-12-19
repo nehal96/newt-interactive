@@ -7,12 +7,13 @@ import { cn } from "@lib/utils";
 import { Axes, CURVE, Curve, Guide, Plot, scaleFor, Sub, type Tick } from "./chart";
 import {
   accumulationCurve,
+  getNarCurveData,
   getResponseCurveData,
-  rampToSteadyState,
+  narResponseTime,
   responseTime,
 } from "./helpers";
 
-const calculateTHalfNAR = (K: number, betaNAR: number) => K / (2 * betaNAR);
+const calculateTHalfNAR = narResponseTime;
 const calculateTHalfSimpleReg = responseTime;
 
 type NegativeAutoregResponseTimeComparisonChartProps = {
@@ -53,7 +54,7 @@ export const NegativeAutoregResponseTimeComparisonChart = ({
   return (
     <Plot
       title="Negative autoregulation against simple regulation"
-      desc={`Both curves rising to the same steady state. Negative autoregulation ramps at ${betaNAR} per unit time and reaches half its steady state at ${tHalfNAR.toFixed(2)}; simple regulation decays in at a rate of ${alphaSimpleReg} and reaches half at ${tHalfSimpleReg.toFixed(2)}.`}
+      desc={`Both curves rising to the same steady state, with removal rate ${alphaSimpleReg}. Negative autoregulation is produced at ${betaNAR} per unit time until it reaches K, and reaches half its steady state at ${tHalfNAR.toFixed(2)}; simple regulation reaches half at ${tHalfSimpleReg.toFixed(2)}.`}
     >
       <Axes scale={SCALE} xLabel="time" xTicks={xTicks} yTicks={yTicks} />
       <Curve
@@ -67,7 +68,7 @@ export const NegativeAutoregResponseTimeComparisonChart = ({
         width={2}
       />
       <Curve
-        points={rampToSteadyState(steadyState, betaNAR)}
+        points={getNarCurveData(alphaSimpleReg, betaNAR, steadyState)}
         scale={SCALE}
         stroke={CURVE.response}
         width={2}
@@ -107,7 +108,7 @@ const useParams = <T extends Record<string, number>>(initial: T) => {
 
 export const NegativeAutoregResponseTimeComparisonTutorial = () => {
   const [free, setFree] = useParams({
-    betaNAR: 24,
+    betaNAR: 30,
     alphaSimpleReg: 0.1,
     K: 130,
   });
@@ -126,25 +127,36 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
     steadyState: free.K,
     betaNAR: free.betaNAR,
     alphaSimpleReg: free.alphaSimpleReg,
-    tHalfNAR: calculateTHalfNAR(free.K, free.betaNAR),
+    tHalfNAR: calculateTHalfNAR(free.K, free.betaNAR, free.alphaSimpleReg),
     tHalfSimpleReg: calculateTHalfSimpleReg(free.alphaSimpleReg),
   };
 
+  // Below β_simple, NAR never reaches K and the steady states differ.
+  const matchedBetaNAR = Math.max(matched.betaNAR, matched.betaSimpleReg);
   const matchedK = matched.betaSimpleReg / matched.alphaSimpleReg;
   const matchedChart = {
     steadyState: matchedK,
-    betaNAR: matched.betaNAR,
+    betaNAR: matchedBetaNAR,
     alphaSimpleReg: matched.alphaSimpleReg,
-    tHalfNAR: calculateTHalfNAR(matchedK, matched.betaNAR),
+    tHalfNAR: calculateTHalfNAR(
+      matchedK,
+      matchedBetaNAR,
+      matched.alphaSimpleReg
+    ),
     tHalfSimpleReg: calculateTHalfSimpleReg(matched.alphaSimpleReg),
   };
 
+  const combinedBetaNAR = Math.max(combined.betaNAR, combined.betaSimpleReg);
   const K = combined.betaSimpleReg / combined.alphaSimpleReg;
-  const tHalfNAR = calculateTHalfNAR(K, combined.betaNAR);
+  const tHalfNAR = calculateTHalfNAR(
+    K,
+    combinedBetaNAR,
+    combined.alphaSimpleReg
+  );
   const tHalfSimpleReg = calculateTHalfSimpleReg(combined.alphaSimpleReg);
   const combinedChart = {
     steadyState: K,
-    betaNAR: combined.betaNAR,
+    betaNAR: combinedBetaNAR,
     alphaSimpleReg: combined.alphaSimpleReg,
     tHalfNAR,
     tHalfSimpleReg,
@@ -158,7 +170,7 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
       text: (
         <>
           <p>
-            Let's start by plotting both the (approximate) negative
+            Let's start by plotting both the negative
             autoregulation curve (in green) and the simple regulation curve (in
             grey).
           </p>
@@ -181,7 +193,7 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
       interactive: (
         <NegativeAutoregResponseTimeComparisonChart
           steadyState={K}
-          betaNAR={combined.betaNAR}
+          betaNAR={combinedBetaNAR}
           alphaSimpleReg={combined.alphaSimpleReg}
         />
       ),
@@ -246,7 +258,7 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
               <Slider
                 value={[free.betaNAR]}
                 onValueChange={setFree("betaNAR")}
-                min={12}
+                min={28}
                 max={50}
                 step={1}
                 className="w-11/12"
@@ -348,12 +360,12 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
             </div>
             <div className="mt-4">
               <label className="font-medium block mb-1.5">
-                <MathFormula tex="\beta_{NAR}" />: {matched.betaNAR.toFixed(2)}
+                <MathFormula tex="\beta_{NAR}" />: {matchedBetaNAR.toFixed(2)}
               </label>
               <Slider
-                value={[matched.betaNAR]}
+                value={[matchedBetaNAR]}
                 onValueChange={setMatched("betaNAR")}
-                min={12}
+                min={matched.betaSimpleReg}
                 max={25}
                 step={1}
                 className="w-11/12"
@@ -388,8 +400,9 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
           <p>
             You might have noticed that, when keeping <MathFormula tex="K" /> at
             100 (or any constant value for that matter) and matching both
-            promoter values, negative autoregulation is always a little bit
-            faster.
+            promoter values, the two curves are the same. Negative
+            autoregulation only pulls ahead when its promoter is stronger than
+            simple regulation's.
           </p>
           <p className="mt-4">
             But how much faster? Let's create a ratio to compare:
@@ -402,7 +415,12 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
             <MathFormula
               variant="small"
               className="mt-4"
-              tex="\hspace{4.75em} = \dfrac{2\ln(2) \cdot \beta_{NAR}}{\beta_{simple}}"
+              tex="\hspace{4.75em} = \dfrac{\ln(2)}{-\ln\left(1 - \dfrac{\beta_{simple}}{2\beta_{NAR}}\right)}"
+            />
+            <MathFormula
+              variant="small"
+              className="mt-4"
+              tex="\hspace{4.75em} \approx \dfrac{2\ln(2) \cdot \beta_{NAR}}{\beta_{simple}} \quad \text{when } \beta_{NAR} \gg \beta_{simple}"
             />
           </div>
           <p>
@@ -457,12 +475,12 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
             <div className="mt-4">
               <label className="font-medium block mb-1.5">
                 <MathFormula variant="small" tex="\beta_{NAR}" />:{" "}
-                {combined.betaNAR.toFixed(2)}
+                {combinedBetaNAR.toFixed(2)}
               </label>
               <Slider
-                value={[combined.betaNAR]}
+                value={[combinedBetaNAR]}
                 onValueChange={setCombined("betaNAR")}
-                min={12}
+                min={combined.betaSimpleReg}
                 max={26}
                 step={1}
                 className="w-11/12"
@@ -485,7 +503,7 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
                 <label className="font-medium block mb-1.5">
                   <MathFormula
                     variant="small"
-                    tex="T_{1/2_{NAR}} = \dfrac{K}{2 \beta_{NAR}}"
+                    tex="T_{1/2_{NAR}} = -\dfrac{1}{\alpha}\ln\left(1 - \dfrac{\alpha K}{2 \beta_{NAR}}\right)"
                   />
                   :
                 </label>

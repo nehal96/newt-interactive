@@ -57,7 +57,7 @@ To keep things simple, let's begin with using a logic approximation:
   <MathFormula tex="f(X) = \beta \cdot \theta(X < K)" />
 </ArticleSection>
 
-so the production rate is either 0, when <MathFormula tex="X" /> is less than the threshold <MathFormula tex="K" />, or at its maximum <MathFormula tex="\beta" />, when <MathFormula tex="X" /> is greater than <MathFormula tex="K" />.
+so the production rate is either 0, when <MathFormula tex="X" /> is greater than the threshold <MathFormula tex="K" />, or at its maximum <MathFormula tex="\beta" />, when <MathFormula tex="X" /> is less than <MathFormula tex="K" />.
 
 To analyze its response time, let's consider the scenario where the protein concentration is initially 0. As time progresses, the unrepressed promoter produces the protein at the full-speed rate <MathFormula tex="\beta" />, and so the concentration of protein changes according to the equation:
 
@@ -132,11 +132,11 @@ Negative autoregulation's speed-up has been proven experimentally in [a paper](h
     alt: "Negative autoregulation experiment chart",
     width: 800,
     height: 400,
-    caption: "Adaption of chart from Rosenfeld et al. (2006) taken from An Introduction to Systems Biology.",
+    caption: "Adaptation of chart from Rosenfeld et al. (2002) taken from An Introduction to Systems Biology.",
   }]} maxWidth="450px" />
 </ArticleSection>
 
-The response time of negative autoregulation in their synthetic gene circuit is about 5x as fast as simple regulation version.
+The response time of negative autoregulation in their synthetic gene circuit is about 5x as fast as the simple regulation version.
 
 An example that's more relatable easily is our immune cells. When bacteria or viruses invade our body, immune cells need to multiply rapidly to fight the infection. Too many immune cells, however, can cause inflammation and damage healthy tissue. Negative autoregulation helps maintain this delicate balance, allowing for a quick response to a threat but also preventing the immune system from overreacting. The system also enables reaching normal cell levels once the threat is neutralized.
 

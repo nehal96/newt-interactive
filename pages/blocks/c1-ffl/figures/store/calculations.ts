@@ -44,7 +44,9 @@ export const calculateProteinData = (
 
 export const calculateDelayTimeData = (
   proteinYData: SignalData[],
-  threshold: number
+  threshold: number,
+  alpha: number,
+  beta: number
 ): DelayTimeData => {
   if (proteinYData.length < 2) {
     return {
@@ -53,27 +55,33 @@ export const calculateDelayTimeData = (
     };
   }
 
+  const steadyState = beta / alpha;
   const delays: DelayPeriod[] = [];
   let accumulationStart: number | null = null;
 
   proteinYData.forEach((point, index) => {
-    const prevY = index > 0 ? proteinYData[index - 1].y : 0;
+    const prev = index > 0 ? proteinYData[index - 1] : { x: point.x, y: 0 };
+    const prevY = prev.y;
 
-    // Detect when Y starts accumulating
+    // A point's value is the end of the interval it closes, so production
+    // began at the previous point.
     if (
-      point.y > prevY && // Y is increasing
-      (prevY === 0 || point.y < threshold) && // Either from zero or below threshold
-      accumulationStart === null // Haven't started tracking yet
+      point.y > prevY &&
+      (prevY === 0 || point.y < threshold) &&
+      accumulationStart === null
     ) {
-      accumulationStart = point.x;
+      accumulationStart = prev.x;
     }
 
-    // Detect crossing threshold
     if (prevY < threshold && point.y >= threshold) {
       if (accumulationStart !== null) {
+        // Y rises as Yst − (Yst − Y₀)e^(−αt) within the interval.
+        const crossing =
+          prev.x +
+          Math.log((steadyState - prevY) / (steadyState - threshold)) / alpha;
         delays.push({
           start: accumulationStart,
-          end: point.x,
+          end: Math.min(crossing, point.x),
         });
         accumulationStart = null;
       }

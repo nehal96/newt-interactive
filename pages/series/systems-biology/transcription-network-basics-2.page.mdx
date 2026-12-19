@@ -116,7 +116,7 @@ It is this bumping, however, that enables the molecular interactions that sustai
 
 We can use this when we think of interactions with transcription factors. The number of molecules of protein <MathFormula tex="Y" /> produced per unit of time is dependent on the concentration of <MathFormula tex="X" /> in its active form, <MathFormula tex="X^*" />.
 
-Mathematically, we can write this as as an **input function**:
+Mathematically, we can write this as an **input function**:
 
 <ArticleSection variant="math">
   <MathFormula tex="\text{rate of production of Y} = f(X^*)" />
@@ -127,7 +127,7 @@ It is an increasing function when <MathFormula tex="X" /> is an activator and a 
 One function that realistically represents protein production is the Hill function. Let's look at activators first. The Hill function for an activator is defined as:
 
 <ArticleSection variant="math">
-  <MathFormula tex="f(X^*) = \dfrac{X^{*n}}{K^n + X^{*n}}" />
+  <MathFormula tex="f(X^*) = \beta \dfrac{X^{*n}}{K^n + X^{*n}}" />
 </ArticleSection>
 
 where:
@@ -145,7 +145,7 @@ Let's take a look at what this looks like graphically and what that means:
 Repressors are the opposite — the function decreases as we increase the concentration of <MathFormula tex="X^*" />. So, the Hill function for a repressor is defined as:
 
 <ArticleSection variant="math">
-  <MathFormula tex="f(X^*) = \dfrac{K^{n}}{K^n + X^{*n}}" />
+  <MathFormula tex="f(X^*) = \beta \dfrac{K^{n}}{K^n + X^{*n}}" />
 </ArticleSection>
 
 Let's take a look at what this looks like as well:
@@ -158,7 +158,7 @@ Let's take a look at what this looks like as well:
 
 The values for <MathFormula tex="K" /> and <MathFormula tex="\beta" /> in real-world biology depend on the organism, and don't remain constant either. Evolution can tinker with these numbers through mutations in DNA. For example, a mutation in the transcription factor binding site can strengthen the bonds between the transcription factor and the site, and therefore increase the likelihood of bonding and lower the values of <MathFormula tex="K" /> (less concentration is needed for significant gene expression). Shifting around the promoter region within DNA can also change the value of <MathFormula tex="K" />, and mutations in the RNA polymerase binding site can change the value of <MathFormula tex="\beta" />.
 
-Scientists can also harness this phenomenon to engineer precise biological changes. One remarkable aspect of genes is their modularity; a gene from one organism can be expressed in another. The gene encoding green fluorescent protein (GFP), originally isolated from jellyfish, is a prime example. When introduced into bacteria, the GFP gene is expressed, causing the bacteria to produce the proteins, glowing with small specks of fluoroscent green. This technique has become a staple in biological research for visualizing and quantifying gene expression.
+Scientists can also harness this phenomenon to engineer precise biological changes. One remarkable aspect of genes is their modularity; a gene from one organism can be expressed in another. The gene encoding green fluorescent protein (GFP), originally isolated from jellyfish, is a prime example. When introduced into bacteria, the GFP gene is expressed, causing the bacteria to produce the proteins, glowing with small specks of fluorescent green. This technique has become a staple in biological research for visualizing and quantifying gene expression.
 
 GFP's versatility extends beyond simple expression studies. By pairing the GFP gene with specific regulatory elements, researchers can investigate complex gene regulation mechanisms. For instance, when the GFP gene is placed under the control of a sugar-responsive promoter, the bacteria only fluoresce in the presence of the specific sugar. This elegant system allows scientists to directly observe and measure the activity of regulatory elements in real-time, providing valuable insights into gene regulation dynamics.
 

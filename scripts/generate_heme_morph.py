@@ -10,7 +10,11 @@ deoxy -> oxy "tightening" as a frame-by-frame trajectory:
   - the macrocycle core flattens,
   - the proximal His is dragged along with the Fe (the mechanical tug that
     propagates the T -> R quaternary change), and
-  - an O2 molecule flies in from the distal face and docks onto the Fe.
+  - an O2 molecule flies in from the distal face and docks onto the Fe, and
+  - (distal variant) the distal His shifts to where it sits in oxy-Hb.
+
+The docked O2 and the final distal His are not invented: they are 2DN1 (oxy-Hb,
+1.25 A, chain A) expressed in the heme's own frame and placed on this heme.
 
 The in-between frames are linearly interpolated — "cartoon-honest", not
 crystallographic. Mol*'s AnimateModelIndex plays multi-model trajectories
@@ -35,15 +39,30 @@ DIST_CHAIN, DIST_RESSEQ = "A", 58  # distal His (E7) — hovers above, steadies 
 # --- tuning knobs (legibility vs. fidelity) ---------------------------------
 N_FRAMES = 31            # baked frames in the trajectory
 FLATTEN_FRAC = 0.6       # how far the domed core relaxes toward planar (0..1)
-O2_DOCK_FE = 1.8         # docked Fe–O distance (Angstrom)
-O2_BOND = 1.21           # O=O distance (Angstrom)
-# Tilt of the distal O off the Fe–O axis. The Fe–O–O angle is (180 − this), so 60°
-# gives the textbook ~120° bent end-on geometry (the earlier 30° read as ~150°,
-# too straight — the "angle correct" fix).
-O2_BEND_DEG = 60.0
-# How far out the O2 starts. Kept short enough that it docks from *below* the
-# distal His rather than flying through it; tune in a real browser.
-O2_START_FE = 4.0
+# How the O2 arrives: from this far beyond its docked spot, along a direction
+# this many degrees off the heme normal, away from the distal His. Straight
+# down the normal runs it through the His; swinging the approach more than
+# ~60 deg round the normal from "away" clips the His or the heme. Keep every
+# frame's nearest non-Fe contact at or above the docked O-N 2.7 A.
+O2_APPROACH_DIST = 4.0
+O2_APPROACH_DEG = 35.0
+
+# 2DN1 chain A in the heme frame (see heme_frame): x from NC to NA, z the
+# normal on the distal side, origin the four pyrrole Ns' centroid.
+OXY_O1 = (-0.024, 0.009, 1.772)
+OXY_O2 = (-0.870, -0.571, 2.459)
+OXY_DISTAL_HIS = {
+    "N": (4.945, -2.401, 8.099),
+    "CA": (4.249, -1.883, 6.910),
+    "C": (3.961, -0.389, 7.056),
+    "O": (4.085, 0.359, 6.100),
+    "CB": (2.997, -2.733, 6.665),
+    "CG": (2.431, -2.400, 5.316),
+    "ND1": (3.158, -2.672, 4.172),
+    "CD2": (1.287, -1.801, 4.926),
+    "CE1": (2.451, -2.262, 3.148),
+    "NE2": (1.314, -1.729, 3.543),
+}
 
 # The 24 atoms of the porphyrin macrocycle core that flatten. Peripheral
 # substituents (methyls, vinyls, propionates) are left static.
@@ -202,17 +221,27 @@ def main():
 
     print("Fe out-of-plane displacement: %.3f A (toward proximal His)" % d_fe)
 
-    # O2 geometry: dock on the distal face, slightly bent off the Fe–O axis.
-    # Pick any unit vector perpendicular to the distal axis for the bend.
-    seed = (1.0, 0.0, 0.0) if abs(distal[0]) < 0.9 else (0.0, 1.0, 0.0)
-    perp = unit(cross(distal, seed))
-    bend = math.radians(O2_BEND_DEG)
-    bent = unit(add(scale(distal, math.cos(bend)), scale(perp, math.sin(bend))))
+    # Heme frame: x from NC to NA, z = the distal normal, y = z × x.
+    ex = unit(sub(by_name["NA"].xyz, by_name["NC"].xyz))
+    ex = unit(sub(ex, scale(distal, dot(ex, distal))))
+    ey = cross(distal, ex)
 
-    o1_dock = add(fe_target, scale(distal, O2_DOCK_FE))
-    o2_dock = add(o1_dock, scale(bent, O2_BOND))
-    o1_start = add(fe, scale(distal, O2_START_FE))
-    o2_start = add(o1_start, scale(bent, O2_BOND))
+    def heme_frame(q):
+        return add(centroid, add(add(scale(ex, q[0]), scale(ey, q[1])),
+                                 scale(distal, q[2])))
+
+    o1_dock = heme_frame(OXY_O1)
+    o2_dock = heme_frame(OXY_O2)
+    dist_ne2 = heme_frame(OXY_DISTAL_HIS["NE2"])
+    lateral = sub(dist_ne2, scale(distal, dot(sub(dist_ne2, centroid), distal)))
+    away = scale(unit(sub(lateral, centroid)), -1.0)
+    r = math.radians(O2_APPROACH_DEG)
+    approach = scale(
+        unit(add(scale(distal, math.cos(r)), scale(away, math.sin(r)))),
+        O2_APPROACH_DIST,
+    )
+    o1_start = add(o1_dock, approach)
+    o2_start = add(o2_dock, approach)
 
     # Precompute each atom's per-frame endpoints (start -> end). The heme + the
     # proximal His are the shared base; the distal His is appended only for the
@@ -229,14 +258,16 @@ def main():
             base_moves.append((a, a.xyz, a.xyz))  # substituents static
     for a in his:
         base_moves.append((a, a.xyz, add(a.xyz, fe_disp)))  # proximal His dragged
-    # distal His is static — it only hovers/steadies (omitted from the plain variant).
-    distal_moves = [(a, a.xyz, a.xyz) for a in dist_his]
+    distal_moves = [
+        (a, a.xyz, heme_frame(OXY_DISTAL_HIS[a.name])) for a in dist_his
+    ]
 
     def write_morph(path, moves, note):
         lines = [
             "REMARK  Synthetic heme-oxygenation morph (deoxy -> oxy), %s." % note,
             "REMARK  Generated by scripts/generate_heme_morph.py from 2HHB (HEM A 142).",
-            "REMARK  Frames are interpolated for teaching; not crystallographic.",
+            "REMARK  Docked O2 and final distal His from 2DN1 (oxy-Hb), chain A.",
+            "REMARK  In-between frames are interpolated for teaching.",
         ]
         for f in range(N_FRAMES):
             t = f / (N_FRAMES - 1)

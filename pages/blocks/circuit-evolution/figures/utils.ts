@@ -64,6 +64,9 @@ export const evaluateCircuit = (
     const gateInputs = inputs[gates.indexOf(gateId)];
     const input1 = nodeValues[gateInputs[0]];
     const input2 = nodeValues[gateInputs[1]];
+    if (input1 === undefined || input2 === undefined) {
+      throw new Error(`Gate ${gateId} reads a gate that hasn't been evaluated`);
+    }
     nodeValues[gateId] = evaluateNAND(input1, input2);
   });
 
@@ -129,6 +132,14 @@ export const generateTruthTable = (
   }
 
   return table;
+};
+
+export const fitnessOf = (nodes: CircuitNode[], edges: CircuitEdge[]) => {
+  const table = generateTruthTable(nodes, edges);
+  return (
+    table.filter((row) => row.circuitOutput === row.goalOutput).length /
+    table.length
+  );
 };
 
 const updateNodesWithInputs = (
@@ -239,21 +250,20 @@ const generateNewConnection = (
   let newSource: string, newTarget: string;
 
   do {
-    const disconnectedInputs = findDisconnectedInputs(
-      possibleSources,
-      remainingEdges
-    );
-    newSource = selectNewSource(disconnectedInputs, possibleSources);
     newTarget = validTargets[Math.floor(Math.random() * validTargets.length)];
+    // Feed-forward only: gates evaluate in id order, so a wire from a later
+    // gate would be read before it has a value.
+    const upstream = possibleSources.filter(
+      (source) => parseInt(source) < parseInt(newTarget)
+    );
+    const disconnectedInputs = findDisconnectedInputs(upstream, remainingEdges);
+    newSource = selectNewSource(disconnectedInputs, upstream);
     attempts++;
 
     if (attempts > 100) {
       throw new Error("No valid mutations available");
     }
-  } while (
-    existingConnections.has(`${newSource}-${newTarget}`) ||
-    newSource === newTarget
-  );
+  } while (existingConnections.has(`${newSource}-${newTarget}`));
 
   return { newSource, newTarget };
 };

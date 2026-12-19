@@ -246,7 +246,7 @@ export default function TRSwitchFigure({ className }: { className?: string }) {
             <title id="tr-switch-title">The tense-to-relaxed switch</title>
             <desc id="tr-switch-desc">
               Hemoglobin drawn as four subunits in two dimers around a central
-              cavity. The blue α₁β₁ half holds fixed while the magenta α₂β₂ half
+              cavity. The α₁β₁ half holds fixed while the α₂β₂ half
               rotates 15° and slides inward between the tense (deoxygenated) and
               relaxed (oxygenated) states, closing the cavity as the hemes bind
               oxygen.

@@ -69,10 +69,10 @@ export const FormulaReview = () => {
               concentration
             </li>
             <li>
-              <MathFormula variant="small" tex="K" /> is the activation
+              <MathFormula variant="small" tex="K" /> is the repression
               coefficient (concentration of{" "}
               <MathFormula variant="small" tex="X^*" /> needed to significantly
-              activate expression)
+              repress expression)
             </li>
             <li>
               <MathFormula tex="n" /> is the Hill coefficient (determines

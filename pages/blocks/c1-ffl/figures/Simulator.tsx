@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Button } from "@ui/controls";
@@ -136,7 +136,7 @@ export const ProteinYChart = ({
   <ChartBlock label="Protein Y concentration:" className="mt-4">
     <TimePlot
       title="Protein Y concentration over the 60-second run"
-      yMax={steadyState + 2}
+      yMax={Math.max(steadyState, Kyz) + 2}
     >
       <TimeAxes
         yTicks={[
@@ -197,6 +197,8 @@ const C1FFLDynamicsSimulator = () => {
     updateParams,
     zState,
   } = useSimulationStore();
+
+  useEffect(() => resetSimulation, [resetSimulation]);
 
   const handleProximityChange = (isNear: boolean) => {
     setSignalForX(isNear);
