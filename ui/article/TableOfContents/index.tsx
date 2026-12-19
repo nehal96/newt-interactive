@@ -257,7 +257,7 @@ const TableOfContents = () => {
                   <a
                     href={`#${entry.id}`}
                     onClick={(event) => goTo(event, entry.id)}
-                    className="block text-ink-400 transition-colors duration-200 hover:text-ink-800 aria-[current=location]:text-ink-900"
+                    className="block text-ink-500 transition-colors duration-200 hover:text-ink-800 aria-[current=location]:text-ink-900"
                   >
                     {entry.label}
                   </a>

@@ -9,7 +9,13 @@ interface ButtonProps
   variant: "primary" | "secondary" | "outline" | "ghost";
 }
 
-const Button = ({ variant, children, className, ...props }: ButtonProps) => {
+const Button = ({
+  variant,
+  children,
+  className,
+  type = "button",
+  ...props
+}: ButtonProps) => {
   const getButtonStyles = () => {
     switch (variant) {
       case "primary":
@@ -27,8 +33,9 @@ const Button = ({ variant, children, className, ...props }: ButtonProps) => {
 
   return (
     <button
+      type={type}
       className={cn(
-        "py-1 px-2 rounded-md transition-colors",
+        "py-1 px-2 rounded-md transition-[color,background-color,border-color,transform] duration-150 ease-out-quint active:scale-[0.97] disabled:active:scale-100",
         getButtonStyles(),
         className
       )}

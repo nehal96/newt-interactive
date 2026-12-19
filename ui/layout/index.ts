@@ -7,4 +7,5 @@ export {
   InteractiveContainer,
   TextContainer,
 } from "./InteractiveContainer";
+export { Figure } from "./Figure";
 export { default as PageShell } from "./PageShell";

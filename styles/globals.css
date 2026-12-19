@@ -5,12 +5,30 @@
 
 @layer base {
   body {
-    @apply bg-paper;
+    @apply bg-paper text-ink-900;
   }
 
-  /* Clears the sticky navbar for every anchor on the site. */
+  /* Clears the sticky navbar for every anchor on the site. Light only: an
+     auto-dark browser would otherwise invert the figures. */
   html {
     scroll-padding-top: 5rem;
+    color-scheme: light;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme("colors.ink.900");
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

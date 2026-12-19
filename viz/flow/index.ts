@@ -2,6 +2,7 @@
 // route touching a Flow node pays for whatever this barrel names, and the
 // explorer pulls MathFormula, and so katex. Deep-import them.
 
+export { FlowCanvas } from "./FlowCanvas";
 export { default as FloatingEdge } from "./FloatingEdge";
 export { CircleNode } from "./custom-nodes/CircleNode";
 export { NANDNode } from "./CustomNodes";

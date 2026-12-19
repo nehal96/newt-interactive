@@ -1,6 +1,6 @@
 # Site sweep, December 2026
 
-**Status:** in progress. P1 (#66) and P2 are done; P3 is next.
+**Status:** in progress. P1 (#66), P2 (#67) and P3 are done; P4 is next.
 
 The sweep covers everything published from Systems Biology onward, and the shared `ui/`, `viz/` and `lib/` layers. Reading and Writing Proteins and First Structures are out of scope.
 
@@ -14,45 +14,29 @@ Marks: ✓ means the finding was checked against the code, data or source. ⚠ m
 2. Within that: behaviour, then waste, then design consistency. Text and fact changes come last, one diff each for Nehal to review. Only mechanical slips (typos, self-contradictions, counts that disagree with the data) go in earlier.
 3. One branch and one PR per phase, shown before committing.
 
-## P3: Component kit and site-wide design
-
-Built once in `ui/` and `viz/`. Every primitive comes from `radix-ui`, which is already installed.
-
-- **Default type:** set Tailwind's `fontFamily.sans` to the ui stack, and `text-ink-900` on body. ✓ Untagged text currently renders in system-ui at #000: subtitles, dates, the nav.
-- **Contrast:** move `ink-400` text to `ink-500`. ✓ 3.28:1 → 5.17:1; 400 stays for rules.
-- **Reskins:**
-  - Slider: zinc → ink.
-  - Switch: shows its focus ring on mouse clicks.
-  - Accordion: the chevron never rotates.
-  - Button: needs focus-visible and `type="button"`.
-  - Dialog: its classes generate nothing.
-- **Site-wide:** global focus rings, a reduced-motion block, a skip link and `color-scheme: light`.
-- **New wrappers:** `ToggleGroup` (segmented), `Toggle` (chip), `Label`, and a footnote `Popover` that replaces Tippy and removes `@tippyjs/react`.
-- **New components:**
-  - `Figure`: a `<figure>` on paper with optional caption. Article-export needs it.
-  - `ParamSlider`.
-  - `DerivationTrigger`: a button, like the NAR exact-ratio panel's.
-  - `FlowCanvas`: no scroll-zoom or scroll capture.
-  - Chart text that holds its size on phones. ✓ It renders ~7 px at 375 px wide.
-
 ## P4: Roll the kit through the pieces
+
+The kit is on `/kit` (dev server only): `Segmented`, `Chip`, `Label`, `ParamSlider`, `Derivation`, `Figure`, `FlowCanvas`, and `useTextScale` / `scaledFont` in `@viz/chart`.
 
 - **SB:**
   - `Figure` everywhere, and off the `border rounded-md` / `bg-white` frames.
-  - `ParamSlider` (~8 copies) and `DerivationTrigger` (6 spans).
+  - `ParamSlider` (~8 copies) and `Derivation` (6 spans plus the NAR exact-ratio panel).
+  - Part 3's n tabs → `Segmented`.
+  - `chart.tsx`: text through `useTextScale`. ✓ Its labels render ~7 px at 375 px wide.
   - The shared Accordion in place of `ErdosReyniAccordion`.
   - Per-part `url`/`ogImage` derived from `meta.ts` through a `definePart`.
   - Nav and MDX part titles matched to `meta.ts`.
   - The direct `@radix-ui/react-*` imports replaced with `radix-ui`.
 - **ER, CE, C1-FFL:**
-  - `Figure` and `FlowCanvas`.
+  - `Figure` and `FlowCanvas`; ER's graph type and CE's mode tabs → `Segmented`.
   - Tokens in place of hex.
   - Labelled icon buttons.
 - **C1-FFL:**
   - Stack the two panels on phones.
   - Add a keyboard toggle for Sx; today it's drag-only.
 - **Hemoglobin:**
-  - Native ranges → Slider; chips → Toggle; T/R → ToggleGroup.
+  - Native ranges → Slider; chips → `Chip`; T/R → `Segmented`.
+  - `cooperativity/chart.tsx`: text through `useTextScale`.
   - P50 labelled at the dots, not only in hover tooltips.
   - Names for the 3D panes.
   - Comment-policy cleanup: headers that contradict the palette and switch code.
@@ -142,6 +126,7 @@ Built once in `ui/` and `viz/`. Every primitive comes from `radix-ui`, which is 
 
 ## Open questions for Nehal
 
+- **`ink-400` text on the wall and in the library:** labels, counts and placeholders there are 3.28:1, below AA for small text. P3 moved only the shared chrome and the articles to `ink-500`. Move these too?
 - **Circuit Evolution's Evangelion theme:** keep it, or fold it onto site tokens? (P4)
 - **Neutral drift:** accept equal-fitness mutations and allow longer runs? Today almost no run reaches fitness 1. (P5)
 - **Mol\* LRU disposal:** do it in P5, or separately?
@@ -158,6 +143,10 @@ Built once in `ui/` and `viz/`. Every primitive comes from `radix-ui`, which is 
 - **P2, not doing:**
   - Moving the Prism theme out of `globals.css`. It's ~2.9 KB gzipped, and Pages Router only allows global CSS from `_app`, so moving it means a CSS-module rewrite.
   - An immutable cache for public files: og cards and morph PDBs are regenerated under the same names, so they get a day's cache.
+- **P3:**
+  - Controls inside figures use `slate`, per CLAUDE.md; the plan's "Slider zinc → ink" was wrong, so zinc became slate.
+  - Footnotes keep the `TippyTooltip` name and props: MDX and article-export find them by it. Only the insides moved to Radix Popover.
+  - Chart text never shrinks below its design size and grows at most 1.6×; it applies wherever a chart renders narrower than its viewBox.
 - **Not doing:**
   - Dark mode: paper, the literal-hex covers and Mol\*'s clear colour make it large.
   - Tailwind v4: it needs Safari 16.4 and would break the 15.4 floor.
@@ -173,3 +162,9 @@ Built once in `ui/` and `viz/`. Every primitive comes from `radix-ui`, which is 
   - SB parts 2, 3 and 5: −69 KB each; part 4: −27 KB.
   - Image `sizes`, 9 declared dimensions corrected, a 19 KB hemoglobin og card.
   - Dead code out; Hill curves cached; activator comparison curves now use the chosen β.
+- **P3:** component kit and site-wide design (PR to come).
+  - Untagged text in Inter at `ink-900`; shared chrome and article dates/TOC at `ink-500`.
+  - Global focus ring, reduced motion, skip link, `color-scheme: light`.
+  - Slider/Switch/Accordion/Button/Dialog/Sheet/Tooltip reskinned; Sheet opens in 300 ms and closes in 200 ms, on out-quint.
+  - Footnotes on Radix Popover (hover, tap, keyboard), `@tippyjs/react` removed: −12 KB on pages with footnotes, ~+1 KB elsewhere.
+  - New `Segmented`, `Chip`, `Label`, `ParamSlider`, `Derivation`, `Figure`, `FlowCanvas`, chart text scaling, and the dev-only `/kit`.

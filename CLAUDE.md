@@ -63,7 +63,9 @@ Reached through the aliases `@ui/*`, `@viz/*`, `@lib/*`, `@hooks/*`. Nothing
 below reaches up; `npm run check` fails the build if it does.
 
 **Only `*.page.mdx` / `*.page.tsx` is a route** (`pageExtensions` in
-`next.config.js`) — that's what lets a piece keep its figures in its own folder.
+`next.config.js`; `*.dev.tsx` routes exist under `next dev` only, like `/kit`,
+which shows the shared controls) — that's what lets a piece keep its figures in
+its own folder.
 `_app`, `_document`, `404` and `pages/api/*` carry the suffix too or Next stops
 seeing them. Pieces are grouped by kind (`essays/`, `series/`, `blocks/`,
 `notes/`); there are no per-kind landing pages, the homepage indexes everything.
@@ -90,9 +92,10 @@ mapping can't express.
 
 - **Import shared UI from a layer barrel** (`@ui/controls`, `@ui/prose`), not
   deep paths. `cn()` is in `lib/utils.ts`.
-- **Nothing heavy goes in a barrel.** `Code`, `MathFormula`, `TippyTooltip` and
-  `Homepage` are deliberately absent from theirs and deep-imported, because they
-  pull prismjs, katex, tippy and the catalogue. `_app` deep-imports *only* —
+- **Nothing heavy goes in a barrel.** `Code`, `MathFormula` and `Homepage` are
+  deliberately absent from theirs and deep-imported, because they pull prismjs,
+  katex and the catalogue. A barrel's modules all ship to whoever imports it:
+  `InlineCode` sits in `@ui/prose` so importing it doesn't drag `Code` along. `_app` deep-imports *only* —
   whatever it reaches ships on every route, which is how three.js once cost
   every page 425 kB.
 - **A piece's `figures/index.ts` is its public surface**, and it is private to

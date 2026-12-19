@@ -1,5 +1,13 @@
 const plugin = require("tailwindcss/plugin");
 
+const UI_STACK = [
+  "var(--font-ui)",
+  "system-ui",
+  "-apple-system",
+  "Segoe UI",
+  "sans-serif",
+];
+
 module.exports = {
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -52,13 +60,9 @@ module.exports = {
         // `avenir` is a local face, not a webfont — Inter catches the machines
         // that don't have it.
         body: ["avenir", "var(--font-ui)", "sans-serif"],
-        ui: [
-          "var(--font-ui)",
-          "system-ui",
-          "-apple-system",
-          "Segoe UI",
-          "sans-serif",
-        ],
+        ui: UI_STACK,
+        // The default face for anything without a register class.
+        sans: UI_STACK,
         mono: [
           "var(--font-mono)",
           "ui-monospace",

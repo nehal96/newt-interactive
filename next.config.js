@@ -9,7 +9,16 @@ const DAY_CACHE = {
 
 module.exports = withMDX({
   // Only `*.page.*` is a route, so a piece's figures can live in its route folder.
-  pageExtensions: ["page.js", "page.jsx", "page.mdx", "page.ts", "page.tsx"],
+  // `*.dev.tsx` routes exist in `next dev` only: a production build never
+  // bundles them, so their imports can't reshape the chunks real pages share.
+  pageExtensions: [
+    "page.js",
+    "page.jsx",
+    "page.mdx",
+    "page.ts",
+    "page.tsx",
+    ...(process.env.NODE_ENV === "production" ? [] : ["dev.tsx"]),
+  ],
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
   },

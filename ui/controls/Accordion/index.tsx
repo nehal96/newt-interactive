@@ -33,10 +33,13 @@ export default function Accordion({
         className="text-sm md:text-base font-body"
         value="item-1"
       >
-        <AccordionPrimitive.Trigger className="flex items-center text-sm sm:text-base w-full">
+        <AccordionPrimitive.Trigger className="group flex items-center text-sm sm:text-base w-full">
           {showTitleIcon && <FiInfo className="mr-1.5" />}
           {title}
-          <FiChevronDown className="ml-1" />
+          <FiChevronDown
+            aria-hidden
+            className="ml-1 transition-transform duration-200 ease-out-quint group-data-[state=open]:rotate-180"
+          />
         </AccordionPrimitive.Trigger>
         <AccordionPrimitive.Content className="mt-4 py-3 border-t border-slate-200">
           {children}
