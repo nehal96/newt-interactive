@@ -191,16 +191,16 @@ export function Details({ design, onSearch, series }: DetailsProps) {
           </Foldable>
         </blockquote>
       )}
-      <dl className="mt-5 grid grid-cols-[5.75rem_minmax(0,1fr)] md:grid-cols-[6.25rem_minmax(0,1fr)] gap-y-1.5 border-t border-ink-200 pt-4 font-ui text-[0.8125rem] leading-5 md:gap-y-2 md:text-sm">
+      <dl className="mt-5 grid grid-cols-[fit-content(8.5rem)_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-t border-ink-200 pt-4 font-ui text-[0.8125rem] leading-5 md:gap-y-2 md:text-sm">
         {shown.map(([label, value]) => (
           <div key={label} className="contents">
-            <dt className="text-ink-500">{label}</dt>
+            <dt className="min-w-[5rem] text-ink-500 md:min-w-[5.5rem]">{label}</dt>
             <dd className="text-ink-800">{value}</dd>
           </div>
         ))}
         {palette.length > 0 && (
           <>
-            <dt className="text-ink-500">Colours</dt>
+            <dt className="min-w-[5rem] text-ink-500 md:min-w-[5.5rem]">Colours</dt>
             <dd className="flex gap-1.5">
               {palette.map((hex) => (
                 <span key={hex} title={hex} className="h-5 w-5 rounded-full border border-ink-900/10" style={{ background: hex }} />
