@@ -221,6 +221,11 @@ doesn't type-check under it.
 Locally, `vercel env pull .env.development.local` brings the database and Blob
 credentials; `.env.local` is left alone.
 
+**Functions run in `iad1` (`vercel.json`) because the Neon project is in AWS
+`us-east-1`.** Every page rebuild and API call queries it, so a function region
+on the other coast adds a cross-country round trip to each query. Move them
+together.
+
 ## Campaigns (`viz/campaign/`, `pages/campaigns/`)
 
 Full-screen map stories rather than articles. The engine is `viz/campaign/`
