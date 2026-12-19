@@ -1,12 +1,13 @@
 // MCP connector for Nehal's Library, at /api/mcp/<LIBRARY_MCP_SECRET>: Claude reads a photo, these tools write the books table and covers.
 import type { NextApiRequest, NextApiResponse } from "next";
-import { createMcpHandler } from "mcp-handler";
+import { type McpHandlerOptions, createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 import { isOwner } from "@lib/designs/auth";
 import { image, serveMcp, text } from "@lib/mcp";
 import { type BookRow, type Writable, deleteBook, findByIsbn, genres, getBook, insertBook, searchBooks, updateBook } from "@lib/library/db";
 import {
-  COVER_SOURCES, SHARP_HEIGHT, type Candidate, bestCover, coverFromUrl, findCovers, lookupDetails, normalizeIsbn, preview, slugify, storeCover,
+  COVER_SOURCES, SHARP_HEIGHT, type Candidate, type CoverSource, bestCover, coverFromUrl, findCover, findCovers, lookupDetails, normalizeIsbn, preview, slugify,
+  storeCover,
 } from "@lib/library/lookup";
 
 const INSTRUCTIONS = `Tools for Nehal's personal library, shown at newtinteractive.com/nehals-library.
@@ -32,6 +33,8 @@ Adding a book from a photo or screenshot:
 To fix a cover later: lookup_isbn to see the candidates, then set_cover with cover_source or image_url; reject_cover removes a wrong one.
 
 Use update_book for read status ("read", "reading", "unread") and corrections. Never remove a book unless Nehal explicitly asks.`;
+
+type McpEvent = Parameters<NonNullable<McpHandlerOptions["onEvent"]>>[0];
 
 const FORMAT = z.enum(["hardcover", "paperback", "mass-market", "magazine"]);
 const KIND = z.enum(["fiction", "nonfiction", "magazine"]);
@@ -73,12 +76,11 @@ const describeCover = (c: Candidate) => ({
 });
 
 /** Resolve a cover choice: an explicit URL, a named lookup candidate, or the best candidate for the ISBN. */
-async function chooseCover(isbn: string | null, source?: string, url?: string): Promise<Candidate | string | null> {
+async function chooseCover(isbn: string | null, source?: CoverSource, url?: string): Promise<Candidate | string | null> {
   if (url) return (await coverFromUrl(url)) ?? `Couldn't use ${url}: not reachable, or under 400px tall.`;
   if (!isbn) return source ? "This book has no ISBN, so there are no lookup candidates — pass image_url instead." : null;
-  const candidates = await findCovers(isbn);
-  if (!source) return bestCover(candidates);
-  return candidates.find((c) => c.source === source) ?? `No ${source} cover for ISBN ${isbn}. Available: ${candidates.map((c) => c.source).join(", ") || "none"}.`;
+  if (!source) return bestCover(await findCovers(isbn));
+  return (await findCover(isbn, source)) ?? `No ${source} cover for ISBN ${isbn} right now. Call lookup_isbn to see which sources have one.`;
 }
 
 async function coverContent(c: Candidate) {
@@ -88,7 +90,21 @@ async function coverContent(c: Candidate) {
 
 function server(origin: string) {
   const refresh = () =>
-    fetch(`${origin}/api/library/revalidate`, { method: "POST", headers: { "x-library-secret": process.env.LIBRARY_MCP_SECRET! } }).catch(() => null);
+    fetch(`${origin}/api/library/revalidate`, {
+      method: "POST",
+      headers: { "x-library-secret": process.env.LIBRARY_MCP_SECRET! },
+      signal: AbortSignal.timeout(15_000),
+    }).catch(() => null);
+
+  // One handler per request, so this is the tool of the call being served. Logged on arrival so a call that times out is still named.
+  let tool = "";
+  const log = (event: McpEvent) => {
+    if (event.type === "ERROR" || event.method !== "tools/call") return;
+    if (event.type === "REQUEST_RECEIVED") {
+      tool = (event.parameters as { params?: { name?: string } } | undefined)?.params?.name ?? "?";
+      console.log(`library mcp: ${tool} started`);
+    } else console.log(`library mcp: ${tool} finished in ${event.duration}ms`);
+  };
 
   return createMcpHandler(
     (s) => {
@@ -114,7 +130,7 @@ function server(origin: string) {
               default_if_unspecified: best?.source ?? null,
             }),
           ];
-          for (const c of candidates) content.push(...(await coverContent(c)));
+          for (const c of await Promise.all(candidates.map(coverContent))) content.push(...c);
           if (!candidates.length) content.push(text("No cover found for this ISBN — the book will need a photo of its front cover."));
           return { content };
         },
@@ -269,12 +285,12 @@ function server(origin: string) {
         },
       );
     },
-    { serverInfo: { name: "nehals-library", version: "1.0.0" }, instructions: INSTRUCTIONS },
+    { serverInfo: { name: "nehals-library", version: "1.0.0" }, instructions: INSTRUCTIONS, onEvent: log },
   );
 }
 
 // mcp-handler reads the raw body itself.
-export const config = { api: { bodyParser: false } };
+export const config = { api: { bodyParser: false }, maxDuration: 60 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!isOwner(req.query.secret)) return res.status(404).end();
