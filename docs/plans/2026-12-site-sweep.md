@@ -166,7 +166,7 @@ Built once in `ui/` and `viz/`. Every primitive comes from `radix-ui`, which is 
 ## Done
 
 - **P1:** behaviour and models (#66). NAR exact model, loop-free circuit wiring, the C1-FFL delay, timer and label, ER on load, the 2DN1-based heme morph, part-3 tabs, the art-or-cover type, and mechanical text.
-- **P2:** quick waste (PR to come).
+- **P2:** quick waste (#67).
   - `.pdb` served as text with a day's cache; `/images` cached a day.
   - 2HHB slimmed: waters and header records out, every atom kept; 442 → 380 KB raw, 102 → 91 KB gzipped.
   - Tooltip provider moved per tooltip: shared JS 170 → 146 KB. Most pages load Radix for their own controls, so their totals moved ~0.5 KB.
