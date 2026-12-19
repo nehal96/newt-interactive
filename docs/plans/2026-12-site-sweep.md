@@ -126,7 +126,6 @@ The kit is on `/kit` (dev server only): `Segmented`, `Chip`, `Label`, `ParamSlid
 
 ## Open questions for Nehal
 
-- **`ink-400` text on the wall and in the library:** labels, counts and placeholders there are 3.28:1, below AA for small text. P3 moved only the shared chrome and the articles to `ink-500`. Move these too?
 - **Circuit Evolution's Evangelion theme:** keep it, or fold it onto site tokens? (P4)
 - **Neutral drift:** accept equal-fitness mutations and allow longer runs? Today almost no run reaches fitness 1. (P5)
 - **Mol\* LRU disposal:** do it in P5, or separately?
@@ -145,6 +144,9 @@ The kit is on `/kit` (dev server only): `Segmented`, `Chip`, `Label`, `ParamSlid
   - An immutable cache for public files: og cards and morph PDBs are regenerated under the same names, so they get a day's cache.
 - **P3:**
   - Controls inside figures use `slate`, per CLAUDE.md; the plan's "Slider zinc → ink" was wrong, so zinc became slate.
+  - Secondary small text (dates, counts, the footer) stays `ink-400`: Nehal preferred its step below the subtitle to AA (3.28:1). The wall and library keep it too.
+  - Bold in body prose is weight 500: Avenir has no semibold, so 700 renders as Heavy.
+  - The article subtitle is 17/19px in Inter, matching the size it had in the system face.
   - Footnotes keep the `TippyTooltip` name and props: MDX and article-export find them by it. Only the insides moved to Radix Popover.
   - Chart text never shrinks below its design size and grows at most 1.6×; it applies wherever a chart renders narrower than its viewBox.
 - **Not doing:**
@@ -163,7 +165,7 @@ The kit is on `/kit` (dev server only): `Segmented`, `Chip`, `Label`, `ParamSlid
   - Image `sizes`, 9 declared dimensions corrected, a 19 KB hemoglobin og card.
   - Dead code out; Hill curves cached; activator comparison curves now use the chosen β.
 - **P3:** component kit and site-wide design (#68).
-  - Untagged text in Inter at `ink-900`; shared chrome and article dates/TOC at `ink-500`.
+  - Untagged text in Inter at `ink-900`; contents links, the 404 eyebrow and the archive heading at `ink-500`; prose bold at Avenir Medium.
   - Global focus ring, reduced motion, skip link, `color-scheme: light`.
   - Slider/Switch/Accordion/Button/Dialog/Sheet/Tooltip reskinned; Sheet opens in 300 ms and closes in 200 ms, on out-quint.
   - Footnotes on Radix Popover (hover, tap, keyboard), `@tippyjs/react` removed: −12 KB on pages with footnotes, ~+1 KB elsewhere.

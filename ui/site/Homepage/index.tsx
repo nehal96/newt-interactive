@@ -11,7 +11,7 @@ import {
 
 const DEFAULT_ACCENT = "#4338ca";
 
-const DATE_CLASS = "font-ui text-xs tabular-nums tracking-[0.02em] text-ink-500";
+const DATE_CLASS = "font-ui text-xs tabular-nums tracking-[0.02em] text-ink-400";
 
 const Cover = ({
   piece,
@@ -49,7 +49,7 @@ const Meta = ({ piece }: { piece: Piece }) => (
       {KIND_LABEL[piece.kind]}
     </span>
     {piece.parts ? (
-      <span className="hidden tabular-nums tracking-[0.02em] text-ink-500 sm:inline">
+      <span className="hidden tabular-nums tracking-[0.02em] text-ink-400 sm:inline">
         {piece.parts.length} parts
       </span>
     ) : null}
@@ -95,7 +95,7 @@ export const PartsTable = ({
           href={part.href}
           className="group/part flex items-baseline gap-3 border-b border-ink-200/50 py-2 sm:gap-4"
         >
-          <span className="w-3 shrink-0 font-mono text-[0.6875rem] tabular-nums text-ink-500 transition-colors group-hover/part:text-indigo-700">
+          <span className="w-3 shrink-0 font-mono text-[0.6875rem] tabular-nums text-ink-400 transition-colors group-hover/part:text-indigo-700">
             {start + i}
           </span>
           <span
