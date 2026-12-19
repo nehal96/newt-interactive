@@ -8,12 +8,11 @@ import { useMediaQuery } from "@hooks";
 import { SeoHead } from "@ui/article";
 import { SITE_URL } from "@lib/links";
 import { cn } from "@lib/utils";
-import { wallDesigns } from "@lib/designs/db";
+import { lightWall, wallDesign } from "@lib/designs/wall";
 import { getArtistInfo } from "@lib/designs/artist-info";
 import { type Artist, type ArtistInfo, artistsOf } from "@lib/designs/artists";
 import { ABOUT, ARTISTS, COLORS, type Design, FORMATS, type Piece, WALL_PATH, artistPath, outline, srcAt, toDesign, toPiece, widthFor } from "@lib/designs/design";
 import { spread } from "@lib/designs/spread";
-import { versionOf } from "@lib/designs/version";
 import { type Filters, NO_FILTERS, buildIndex, facets, isFiltered, search } from "@lib/designs/search";
 import { Panel, type View } from "./wall/Panel";
 import { SearchBar } from "./wall/SearchBar";
@@ -84,14 +83,15 @@ const NO_OPTIONS: ReturnType<typeof facets> = { formats: new Set(), decades: [],
 
 export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: "blocking" });
 
-// An edit refreshes the site it was made on at once. Other deployments share the data but only catch up after this long.
-const REFRESH_SECONDS = 60;
+// An edit refreshes the wall, its lists, and that piece's and its makers' pages at once. Every other piece's page, and other
+// deployments sharing the data, catch up after this long.
+const REFRESH_SECONDS = 3600;
 
 export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
   const path = (params?.slug as string[] | undefined) ?? [];
-  const designs = (await wallDesigns()).map(toDesign);
+  const { designs, version } = await lightWall();
   const missing = { notFound: true, revalidate: REFRESH_SECONDS } as const;
-  const base = { pieces: spread(designs.map(toPiece)), version: versionOf(designs), linked: null, linkedArtist: null, linkedList: null, at: path };
+  const base = { pieces: spread(designs.map(toPiece)), version, linked: null, linkedArtist: null, linkedList: null, at: path };
   if (path[0] === ABOUT) return path.length > 1 ? missing : { props: { ...base, linkedList: [...artistsOf(designs).values()] }, revalidate: REFRESH_SECONDS };
   if (path[0] === ARTISTS) {
     if (path.length > 2) return missing;
@@ -101,8 +101,9 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
     if (!artist) return missing;
     return { props: { ...base, linkedArtist: { artist, info: await getArtistInfo(artist.slug) } }, revalidate: REFRESH_SECONDS };
   }
-  const linked = designs.find((d) => d.slug === path[0]) ?? null;
-  if (path.length > 1 || (path[0] && !linked)) return missing;
+  if (path.length > 1 || (path[0] && !designs.some((d) => d.slug === path[0]))) return missing;
+  const linked = path[0] ? await wallDesign(path[0]) : null;
+  if (path[0] && !linked) return missing;
   return { props: { ...base, linked }, revalidate: REFRESH_SECONDS };
 };
 

@@ -221,6 +221,11 @@ doesn't type-check under it.
 Locally, `vercel env pull .env.development.local` brings the database and Blob
 credentials; `.env.local` is left alone.
 
+**Functions run in `iad1` (`vercel.json`) because the Neon project is in AWS
+`us-east-1`.** Every page rebuild and API call queries it, so a function region
+on the other coast adds a cross-country round trip to each query. Move them
+together.
+
 ## Campaigns (`viz/campaign/`, `pages/campaigns/`)
 
 Full-screen map stories rather than articles. The engine is `viz/campaign/`
@@ -285,8 +290,13 @@ secret and sends it as a header, never in a URL.
   width wanted, and each new width would be a billed transformation.
 - **The page ships only `Piece`s**, what it takes to draw and place a tile. Full
   records come from `/api/designs/details?v=<version>` once the wall is up, cached
-  for good under a hash of the collection. Add a field to `Piece` only if the wall
+  for good under that version. Add a field to `Piece` only if the wall
   itself needs it before then.
+- **Every write to `designs` sets `updated_at`.** The wall's pages read the
+  table through `lib/designs/wall.ts`, which re-reads it only when the count of
+  wall pieces or their latest `updated_at` moves, and names the version from
+  that. A write that skips it is never seen until a new deployment. Neon bills
+  every byte it sends, so pages read only the light columns.
 - Search is in the browser (`lib/designs/search.ts`), so a piece's `description`
   is what makes it findable by look.
 
