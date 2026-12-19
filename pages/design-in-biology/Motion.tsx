@@ -62,9 +62,13 @@ export function MotionButton({ state, tile }: { state: State; tile: HTMLElement 
           press();
         }}
         aria-label={LABELS[state]}
-        className="m-3 grid h-10 w-10 place-items-center rounded-full bg-ink-900/70 text-paper backdrop-blur-md transition duration-150 ease-out hover:bg-ink-900/85 active:scale-95 animate-in fade-in"
+        className={cn(
+          "m-3 grid h-10 w-10 place-items-center rounded-full bg-ink-900/20 text-white/90 backdrop-blur-[10px] backdrop-saturate-150",
+          "shadow-[inset_0_0_0_1px_rgba(255,255,255,.22),inset_0_1px_0_rgba(255,255,255,.3)]",
+          "transition duration-150 ease-out hover:bg-ink-900/35 hover:text-white active:scale-95 animate-in fade-in",
+        )}
       >
-        <Icon aria-hidden size={16} className={state === "paused" ? "translate-x-px" : undefined} />
+        <Icon aria-hidden size={16} className={cn("drop-shadow-[0_1px_1px_rgba(0,0,0,.35)]", state === "paused" && "translate-x-px")} />
       </button>
     </div>
   );
