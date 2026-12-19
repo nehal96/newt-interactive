@@ -50,8 +50,6 @@ export const restOfPieces = PIECES.filter(
 
 export const archivedPieces = PIECES.filter((p) => p.archived).sort(byNewest);
 
-export const getPiece = (href: string) => PIECES.find((p) => p.href === href);
-
 export interface CatalogueEntry {
   href: string;
   title: string;

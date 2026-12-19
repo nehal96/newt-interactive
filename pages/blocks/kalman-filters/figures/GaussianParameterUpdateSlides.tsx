@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@ui/controls";
 import { TextContainer } from "@ui/layout";
-import { InlineCode } from "@ui/prose/Code";
+import { InlineCode } from "@ui/prose";
 import MathFormula from "@ui/prose/MathFormula";
 import { SlideNav } from "@viz/slides";
 import styles from "./styles.module.css";

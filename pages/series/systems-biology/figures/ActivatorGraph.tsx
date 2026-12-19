@@ -36,7 +36,7 @@ export const ActivatorGraph = ({
 }: ActivatorGraphProps) => {
   const comparisonNs = [2, 4];
   const comparisons = comparisonNs.map((n) =>
-    getActivatorHillFunctionData(20, activatorK, n)
+    getActivatorHillFunctionData(activatorBeta, activatorK, n)
   );
   const comparisonLabelYs = stackedLabelYs(comparisons);
 

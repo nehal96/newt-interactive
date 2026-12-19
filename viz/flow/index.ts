@@ -3,7 +3,6 @@
 // explorer pulls MathFormula, and so katex. Deep-import them.
 
 export { default as FloatingEdge } from "./FloatingEdge";
-export { default as FloatingConnectionLine } from "./FloatingConnectionLine";
 export { CircleNode } from "./custom-nodes/CircleNode";
 export { NANDNode } from "./CustomNodes";
 export { default as CircuitProteinNode } from "./custom-nodes/CircuitProteinNode";

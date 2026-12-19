@@ -1,6 +1,6 @@
 # Site sweep, December 2026
 
-**Status:** in progress. P1 is done (#66); P2 is next.
+**Status:** in progress. P1 (#66) and P2 are done; P3 is next.
 
 The sweep covers everything published from Systems Biology onward, and the shared `ui/`, `viz/` and `lib/` layers. Reading and Writing Proteins and First Structures are out of scope.
 
@@ -13,25 +13,6 @@ Marks: ✓ means the finding was checked against the code, data or source. ⚠ m
 1. Bio pieces first: Systems Biology, Erdős–Rényi, Circuit Evolution, C1-FFL, Hemoglobin. Plassey comes last.
 2. Within that: behaviour, then waste, then design consistency. Text and fact changes come last, one diff each for Nehal to review. Only mechanical slips (typos, self-contradictions, counts that disagree with the data) go in earlier.
 3. One branch and one PR per phase, shown before committing.
-
-## P2: Quick waste
-
-No visual change.
-
-- **Structure files:** in `next.config.js` `headers()`, serve `.pdb` as `text/plain` so Vercel compresses it, and give `/structures`, `/images` and fonts a long immutable cache. ✓ Live, every public asset is `max-age=0` and 2HHB is sent uncompressed as `application/vnd.palm`.
-- **2HHB:** strip it to ATOM and HEM records: 453 → ~90 KB over the wire. ✓
-- **Tooltip provider:** take the `TooltipProvider` out of `_app` and scope one inside `ui/controls/Tooltip`, saving ~29 KB on every route. ✓
-- **SB figures barrel:** deep-import `AutoregulationNetworks` in part 1 and import `InlineCode` from its own file. That drops React Flow and Prism from parts 2, 3 and 5, about 80 KB each. ✓
-- **Dead global work:** delete the resize listener in `_app`, which feeds a dead homepage component, and move the Prism theme from `globals.css` into `Code`.
-- **Images:**
-  - Fix `sizes` in `ImageSeries`: the 1.5 MB *E. coli* image is requested at 100vw.
-  - Correct the declared dimensions of 5 SB images, which cause layout shift.
-  - Make a 1200×630 og card for hemoglobin; it currently uses its 1.6 MB cover.
-- **Dead code:**
-  - Circuit Evolution's reset-warning state.
-  - Exports that nothing uses.
-  - The `@mdx-js/react` dependency.
-- **Curve data:** memoise curve data that's recomputed on every slider tick (Activator, StepFunction tutorials).
 
 ## P3: Component kit and site-wide design
 
@@ -174,6 +155,9 @@ Built once in `ui/` and `viz/`. Every primitive comes from `radix-ui`, which is 
   - **Order:** text and facts last; Plassey last; bio first.
   - **Circuit Evolution wiring:** any wire that doesn't close a loop. Gates are evaluated in signal-flow order, matching Kashtan & Alon's logic-circuit model; G1's minimum is 10 NAND gates, and the block uses 11.
   - **NAR slides:** they show the short forms; the exact derivation lives in a side panel.
+- **P2, not doing:**
+  - Moving the Prism theme out of `globals.css`. It's ~2.9 KB gzipped, and Pages Router only allows global CSS from `_app`, so moving it means a CSS-module rewrite.
+  - An immutable cache for public files: og cards and morph PDBs are regenerated under the same names, so they get a day's cache.
 - **Not doing:**
   - Dark mode: paper, the literal-hex covers and Mol\*'s clear colour make it large.
   - Tailwind v4: it needs Safari 16.4 and would break the 15.4 floor.
@@ -182,3 +166,10 @@ Built once in `ui/` and `viz/`. Every primitive comes from `radix-ui`, which is 
 ## Done
 
 - **P1:** behaviour and models (#66). NAR exact model, loop-free circuit wiring, the C1-FFL delay, timer and label, ER on load, the 2DN1-based heme morph, part-3 tabs, the art-or-cover type, and mechanical text.
+- **P2:** quick waste (#67).
+  - `.pdb` served as text with a day's cache; `/images` cached a day.
+  - 2HHB slimmed: waters and header records out, every atom kept; 442 → 380 KB raw, 102 → 91 KB gzipped.
+  - Tooltip provider moved per tooltip: shared JS 170 → 146 KB. Most pages load Radix for their own controls, so their totals moved ~0.5 KB.
+  - SB parts 2, 3 and 5: −69 KB each; part 4: −27 KB.
+  - Image `sizes`, 9 declared dimensions corrected, a 19 KB hemoglobin og card.
+  - Dead code out; Hill curves cached; activator comparison curves now use the chosen β.

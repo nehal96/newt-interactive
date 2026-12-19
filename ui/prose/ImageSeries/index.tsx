@@ -36,7 +36,7 @@ const ImageSeries: React.FC<ImageSeriesProps> = ({
           alt={images[currentImage].alt}
           width={images[currentImage].width || 500}
           height={images[currentImage].height || 500}
-          sizes="100vw"
+          sizes={`(min-width: ${maxWidth}) ${maxWidth}, 100vw`}
           style={{
             width: "100%",
             height: "auto",
@@ -66,6 +66,7 @@ const ImageSeries: React.FC<ImageSeriesProps> = ({
             <Button
               variant="secondary"
               onClick={handlePrev}
+              aria-label="Previous image"
               className="mr-4"
               disabled={currentImage === 0}
             >
@@ -74,6 +75,7 @@ const ImageSeries: React.FC<ImageSeriesProps> = ({
             <Button
               variant="secondary"
               onClick={handleNext}
+              aria-label="Next image"
               disabled={currentImage === images.length - 1}
             >
               <FiArrowRight size={18} className="my-1" />

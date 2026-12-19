@@ -30,18 +30,42 @@ const hillStep = (K: number, n: number, min: number, max: number) => {
   return (max - min) / Math.ceil((max - min) / target);
 };
 
+// Sliders revisit the same parameter sets, and an n = 50 curve is ~700 points.
+const hillCache = new Map<string, Point[]>();
+const HILL_CACHE_SIZE = 200;
+
+const cachedHill = (
+  kind: "activator" | "repressor",
+  beta: number,
+  K: number,
+  n: number,
+  min: number,
+  max: number
+) => {
+  const key = `${kind} ${beta} ${K} ${n} ${min} ${max}`;
+  const hit = hillCache.get(key);
+  if (hit) return hit;
+
+  const top = (x: number) => (kind === "activator" ? x ** n : K ** n);
+  const points = sample((x) => (beta * top(x)) / (K ** n + x ** n), {
+    min,
+    max,
+    step: hillStep(K, n, min, max),
+  });
+  if (hillCache.size >= HILL_CACHE_SIZE) {
+    hillCache.delete(hillCache.keys().next().value);
+  }
+  hillCache.set(key, points);
+  return points;
+};
+
 export const getActivatorHillFunctionData = (
   beta = 10,
   K = 1,
   n = 1,
   min = 0,
   max = 20
-) =>
-  sample((x) => (beta * x ** n) / (K ** n + x ** n), {
-    min,
-    max,
-    step: hillStep(K, n, min, max),
-  });
+) => cachedHill("activator", beta, K, n, min, max);
 
 export const getRepressorHillFunctionData = (
   beta = 10,
@@ -49,12 +73,7 @@ export const getRepressorHillFunctionData = (
   n = 1,
   min = 0,
   max = 20
-) =>
-  sample((x) => (beta * K ** n) / (K ** n + x ** n), {
-    min,
-    max,
-    step: hillStep(K, n, min, max),
-  });
+) => cachedHill("repressor", beta, K, n, min, max);
 
 export type ResponseCurve = (
   t: number,

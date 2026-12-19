@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Slider, Switch } from "@ui/controls";
-import { InlineCode } from "@ui/prose/Code";
+import { InlineCode } from "@ui/prose";
 import MathFormula from "@ui/prose/MathFormula";
 import { SlideDeck } from "@viz/slides";
 import { RepressorGraph } from "./RepressorGraph";

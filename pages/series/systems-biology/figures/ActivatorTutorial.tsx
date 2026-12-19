@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Popover, Switch, Slider } from "@ui/controls";
-import { InlineCode } from "@ui/prose/Code";
+import { InlineCode } from "@ui/prose";
 import MathFormula from "@ui/prose/MathFormula";
 import { SlideDeck } from "@viz/slides";
 import { getActivatorHillFunctionData } from "./helpers";
