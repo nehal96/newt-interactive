@@ -42,7 +42,7 @@ const ExponentialDecayEquationSheet = () => (
           tex="\ln |Y| = -\alpha t + C"
         />
         <p className="mt-6 mb-3">
-          we can expontiate both sides to solve for{" "}
+          we can exponentiate both sides to solve for{" "}
           <MathFormula variant="small" tex="Y" />:
         </p>
         <MathFormula

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ReactFlow,
   Controls,
@@ -51,9 +51,11 @@ const edgeTypes = {
   floating: FloatingEdge,
 };
 
-const RandomGraphExplorer = () => {
+type RandomGraphExplorerProps = { selfLoops?: boolean };
+
+const RandomGraphExplorer = ({ selfLoops = false }: RandomGraphExplorerProps) => {
   const [graphType, setGraphType] = useState<GraphType>("undirected");
-  const [withSelfLoops, setWithSelfLoops] = useState(true);
+  const [withSelfLoops, setWithSelfLoops] = useState(selfLoops);
 
   const [numNodes, setNumNodes] = useState(10);
   const [numEdges, setNumEdges] = useState(14);
@@ -100,6 +102,11 @@ const RandomGraphExplorer = () => {
       });
     }, 0);
   };
+
+  // generateNetwork changes identity with every control, so this also redraws on change.
+  useEffect(() => {
+    generateNetwork(callback);
+  }, [generateNetwork]);
 
   return (
     <InteractiveTutorialContainer className="flex-col">
@@ -198,9 +205,9 @@ const RandomGraphExplorer = () => {
   );
 };
 
-const RandomGraphExplorerWithProvider = () => (
+const RandomGraphExplorerWithProvider = (props: RandomGraphExplorerProps) => (
   <ReactFlowProvider>
-    <RandomGraphExplorer />
+    <RandomGraphExplorer {...props} />
   </ReactFlowProvider>
 );
 

@@ -7,25 +7,9 @@ import {
 
 export const createSimulationMiddleware = (set, get) => {
   let intervalId: NodeJS.Timeout;
-  let lastProteinUpdate = {
-    params: null,
-    signalData: null,
-    result: null,
-  };
 
   const updateProteinData = () => {
     const state = get();
-
-    // Check if we need to recalculate
-    const paramsChanged =
-      JSON.stringify(state.params) !== JSON.stringify(lastProteinUpdate.params);
-    const signalChanged =
-      JSON.stringify(state.signalData) !==
-      JSON.stringify(lastProteinUpdate.signalData);
-
-    if (!paramsChanged && !signalChanged && lastProteinUpdate.result) {
-      return lastProteinUpdate.result;
-    }
 
     // Calculate protein data
     const proteinYData = calculateProteinData(
@@ -54,25 +38,19 @@ export const createSimulationMiddleware = (set, get) => {
     // Calculate delay data
     const delayTimeData = calculateDelayTimeData(
       proteinYData,
-      state.params.Kyz
+      state.params.Kyz,
+      state.params.alphaY,
+      state.params.betaY
     );
 
-    // Cache the results
-    lastProteinUpdate = {
-      params: { ...state.params },
-      signalData: [...state.signalData],
-      result: {
-        proteinYData,
-        proteinZData,
-        delayTimeData,
-        accumulationProgress: progress,
-        isAccumulating,
-        zState,
-      },
-    };
-
-    // Update state
-    set(lastProteinUpdate.result);
+    set({
+      proteinYData,
+      proteinZData,
+      delayTimeData,
+      accumulationProgress: progress,
+      isAccumulating,
+      zState,
+    });
   };
 
   // Handle simulation timer

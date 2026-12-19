@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNodesState, useEdgesState } from "@xyflow/react";
 import {
+  fitnessOf,
   generateValidMutation,
   generateTruthTable,
   getInputTableData,
@@ -51,12 +52,7 @@ export const useCircuitEvolution = ({
   // Calculate initial fitness on first render
   useEffect(() => {
     try {
-      const initialTruthTable = generateTruthTable(nodes, edges);
-      const initialFitness =
-        initialTruthTable.filter((row) => row.circuitOutput === row.goalOutput)
-          .length / initialTruthTable.length;
-
-      setChartData([{ x: 0, y: initialFitness }]);
+      setChartData([{ x: 0, y: fitnessOf(nodes, edges) }]);
     } catch (error) {
       console.error("Error calculating initial fitness:", error);
       setMutationLogs((prev) => [
@@ -83,40 +79,21 @@ export const useCircuitEvolution = ({
         return;
       }
 
-      setEdges((currentEdges) => {
-        try {
-          const updatedEdges = currentEdges.filter(
-            (edge) => edge.id !== mutation.oldEdge.id
-          );
-          const newEdges = [...updatedEdges, mutation.newEdge];
+      const newEdges = [
+        ...edges.filter((edge) => edge.id !== mutation.oldEdge.id),
+        mutation.newEdge,
+      ];
+      const newFitness = fitnessOf(nodes, newEdges);
 
-          const newTruthTable = generateTruthTable(nodes, newEdges);
-          const newFitness =
-            newTruthTable.filter((row) => row.circuitOutput === row.goalOutput)
-              .length / newTruthTable.length;
-
-          setChartData((currentData) => {
-            const newGeneration = currentData.length;
-            return [...currentData, { x: newGeneration, y: newFitness }];
-          });
-
-          if (mutation.oldEdge && mutation.newEdge) {
-            setMutationLogs((prev) => [
-              ...prev,
-              `Removed ${mutation.oldEdge.source}->${mutation.oldEdge.target}, Added ${mutation.newEdge.source}->${mutation.newEdge.target}`,
-            ]);
-          }
-
-          return newEdges;
-        } catch (error) {
-          console.error("Error processing mutation:", error);
-          setMutationLogs((prev) => [
-            ...prev,
-            `Error processing mutation: ${error.message}`,
-          ]);
-          return currentEdges; // Return unchanged edges if there's an error
-        }
-      });
+      setEdges(newEdges);
+      setChartData((currentData) => [
+        ...currentData,
+        { x: currentData.length, y: newFitness },
+      ]);
+      setMutationLogs((prev) => [
+        ...prev,
+        `Removed ${mutation.oldEdge.source}->${mutation.oldEdge.target}, Added ${mutation.newEdge.source}->${mutation.newEdge.target}`,
+      ]);
     } catch (error) {
       console.error("Error during circuit mutation:", error);
       setMutationLogs((prev) => [
@@ -129,11 +106,7 @@ export const useCircuitEvolution = ({
   const resetCircuit = () => {
     setNodes(formatInitialNodes(initialNodes, theme));
     setEdges(initialEdges);
-    const initialTruthTable = generateTruthTable(initialNodes, initialEdges);
-    const initialAccuracy =
-      initialTruthTable.filter((row) => row.circuitOutput === row.goalOutput)
-        .length / initialTruthTable.length;
-    setChartData([{ x: 0, y: initialAccuracy }]);
+    setChartData([{ x: 0, y: fitnessOf(initialNodes, initialEdges) }]);
     setMutationLogs([]);
   };
 
@@ -161,10 +134,7 @@ export const useCircuitEvolution = ({
           mutation.newEdge,
         ];
 
-        const newTruthTable = generateTruthTable(nodes, testEdges);
-        const newFitness =
-          newTruthTable.filter((row) => row.circuitOutput === row.goalOutput)
-            .length / newTruthTable.length;
+        const newFitness = fitnessOf(nodes, testEdges);
 
         if (newFitness > bestFitness) {
           bestMutation = mutation;
@@ -173,28 +143,24 @@ export const useCircuitEvolution = ({
       }
 
       if (bestMutation && bestFitness > currentFitness) {
-        setEdges((currentEdges) => {
-          const updatedEdges = currentEdges.filter(
+        setEdges([
+          ...currentEdges.filter(
             (edge) => edge.id !== bestMutation.oldEdge.id
-          );
-          const newEdges = [...updatedEdges, bestMutation.newEdge];
-
-          setChartData((currentData) => {
-            const newGeneration = currentData.length;
-            return [...currentData, { x: newGeneration, y: bestFitness }];
-          });
-
-          setMutationLogs((prev) => [
-            ...prev,
-            `Removed ${bestMutation.oldEdge.source}->${
-              bestMutation.oldEdge.target
-            }, Added ${bestMutation.newEdge.source}->${
-              bestMutation.newEdge.target
-            } (Fitness: ${bestFitness.toFixed(3)})`,
-          ]);
-
-          return newEdges;
-        });
+          ),
+          bestMutation.newEdge,
+        ]);
+        setChartData((currentData) => [
+          ...currentData,
+          { x: currentData.length, y: bestFitness },
+        ]);
+        setMutationLogs((prev) => [
+          ...prev,
+          `Removed ${bestMutation.oldEdge.source}->${
+            bestMutation.oldEdge.target
+          }, Added ${bestMutation.newEdge.source}->${
+            bestMutation.newEdge.target
+          } (Fitness: ${bestFitness.toFixed(3)})`,
+        ]);
       } else {
         setChartData((currentData) => {
           const newGeneration = currentData.length;

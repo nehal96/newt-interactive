@@ -158,6 +158,15 @@ they are: `eslint-disable`, `@ts-expect-error`, `prettier-ignore`, actionable
 When in doubt, delete. The only thing you must never drop is a true invariant
 whose loss would let someone reintroduce a bug.
 
+## Plans (`docs/plans/`)
+
+Multi-PR work keeps one plan file here. **Read the open one before starting
+related work.** It lists only what's left: update it in the same PR as the
+work, removing what shipped (one line under Done, with the PR) and what was
+dropped (one line under Decisions, with why). When the work ends, mark the
+status closed and keep the file as the record. Mark unchecked claims ⚠.
+Private notes and to-dos don't go here — the repo is public.
+
 ## Design detail
 
 Columns are `max-w-prose` (45rem) for essays, `max-w-column` (46rem) for the

@@ -76,6 +76,16 @@ export const getResponseCurveData = (
   steadyState: number
 ) => sample((t) => curve(t, alpha, steadyState), { step: CURVE_STEP });
 
+// dX/dt = β·θ(X < K) − αX from X = 0. Only reaches K when β > αK.
+export const narCurve = (t: number, alpha: number, beta: number, K: number) =>
+  Math.min((beta / alpha) * (1 - Math.exp(-alpha * t)), K);
+
+export const narResponseTime = (K: number, beta: number, alpha: number) =>
+  -Math.log(1 - (alpha * K) / (2 * beta)) / alpha;
+
+export const getNarCurveData = (alpha: number, beta: number, K: number) =>
+  sample((t) => narCurve(t, alpha, beta, K), { step: CURVE_STEP });
+
 // Production at rate `beta` until it hits `steadyState`, flat thereafter.
 export const rampToSteadyState = (steadyState: number, beta: number) =>
   sample((t) => Math.min(t * beta, steadyState), { max: 20, step: 0.1 });

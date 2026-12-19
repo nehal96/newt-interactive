@@ -29,7 +29,7 @@ In this article, we'll introduce approximating this input function &mdash; captu
 <div className="mt-5" />
 ### Logic approximations
 
-The essence of an input function is a transition between two values &mdash; from high to low for an activator, and from low to high for a repressor &mdash; and a threshold that defines when the transition occurs.
+The essence of an input function is a transition between two values &mdash; from low to high for an activator, and from high to low for a repressor &mdash; and a threshold that defines when the transition occurs.
 
 The Hill functions we introduced in Part Two achieve this transition with a smooth, sigmoidal shape. In its simplest form, however, this function can be like a switch: either on or off, with a threshold for when turning on or off occurs. This kind of approximation is known as a **logic approximation**, and it greatly simplifies the behavior of the Hill function, or any other input function.
 
@@ -120,7 +120,7 @@ But how quickly does protein <MathFormula tex="Y" /> accumulate? We know, from t
 
 This only covers protein production, but cells lose proteins as well. There are two processes that balance <MathFormula tex="Y" /> production: protein degradation (intentional destruction by other specialized proteins) and dilution (reduction in concentration due to an increase in cell volume).
 
-Both processes reduce the concentration of <MathFormula tex="Y" /> in a cell. The degradation rate is <MathFormula tex="\alpha_{deg}" />, and the dilution rate is <MathFormula tex="\alpha_{dil}" />, both with units of <MathFormula tex="1/time" />. The total removal rate <MathFormula tex="\alpha" /> is the just the sum of the two:
+Both processes reduce the concentration of <MathFormula tex="Y" /> in a cell. The degradation rate is <MathFormula tex="\alpha_{deg}" />, and the dilution rate is <MathFormula tex="\alpha_{dil}" />, both with units of <MathFormula tex="1/time" />. The total removal rate <MathFormula tex="\alpha" /> is just the sum of the two:
 
 <ArticleSection variant="math">
   <MathFormula tex="\alpha = \alpha_{deg} + \alpha_{dil}" />
@@ -132,7 +132,7 @@ Now let's look at how concentration changes. A change in the concentration of <M
   <MathFormula tex="\dfrac{dY}{dt} = \beta - \alpha Y" />
 </ArticleSection>
 
-When the production rate matches the removal rate, a steady state is reached. The cell maintains a consistent concentration of <MathFormula tex="Y" />, denoted by <MathFormula tex="Y_{st}" />. Consistent concentration means of a change of <MathFormula tex="0" />, so this can be found by solving for <MathFormula tex="{dY}/{dt} = 0" />:
+When the production rate matches the removal rate, a steady state is reached. The cell maintains a consistent concentration of <MathFormula tex="Y" />, denoted by <MathFormula tex="Y_{st}" />. Consistent concentration means a change of <MathFormula tex="0" />, so this can be found by solving for <MathFormula tex="{dY}/{dt} = 0" />:
 
 <ArticleSection variant="math">
   <MathFormula tex="Y_{st} = \dfrac{\beta}{\alpha}" />

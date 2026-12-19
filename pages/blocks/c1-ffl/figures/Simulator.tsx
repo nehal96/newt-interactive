@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Button } from "@ui/controls";
@@ -56,6 +56,21 @@ const TimeAxes = ({ yTicks }: { yTicks: Tick[] }) => (
     />
   </>
 );
+
+// Labelled on the line, not the axis: K_yz can equal the steady state.
+const ThresholdLabel = ({ value }: { value: number }) => {
+  const { x, y } = useScale();
+  return (
+    <text
+      x={x(1)}
+      y={y(value) - 3}
+      fill={chartStyles.frame}
+      fontSize={10}
+    >
+      Kyz
+    </text>
+  );
+};
 
 const Trace = ({ data }: { data: SignalData[] }) => {
   const head = data[data.length - 1];
@@ -136,14 +151,9 @@ export const ProteinYChart = ({
   <ChartBlock label="Protein Y concentration:" className="mt-4">
     <TimePlot
       title="Protein Y concentration over the 60-second run"
-      yMax={steadyState + 2}
+      yMax={Math.max(steadyState, Kyz) + 2}
     >
-      <TimeAxes
-        yTicks={[
-          [steadyState, steadyState.toFixed(0)],
-          [Kyz, "Kyz"],
-        ]}
-      />
+      <TimeAxes yTicks={[[steadyState, steadyState.toFixed(0)]]} />
       <Line
         data={[
           { x: 0, y: Kyz },
@@ -153,6 +163,7 @@ export const ProteinYChart = ({
         width={1}
         dashed
       />
+      <ThresholdLabel value={Kyz} />
       <Trace data={data} />
     </TimePlot>
   </ChartBlock>
@@ -197,6 +208,8 @@ const C1FFLDynamicsSimulator = () => {
     updateParams,
     zState,
   } = useSimulationStore();
+
+  useEffect(() => resetSimulation, [resetSimulation]);
 
   const handleProximityChange = (isNear: boolean) => {
     setSignalForX(isNear);

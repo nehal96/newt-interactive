@@ -27,12 +27,12 @@ const EquationPopoverContent = () => (
     <MathFormula
       variant="small"
       className="ml-6"
-      tex="f(K) = \beta\dfrac{X^{*n}}{X^{*n} + X^{*n}}"
+      tex="f(K) = \beta\dfrac{K^{n}}{K^{n} + K^{n}}"
     />
     <MathFormula
       className="ml-6 mt-3"
       variant="small"
-      tex="f(K) = \beta\dfrac{\cancel{X^{*n}}}{2\cancel{X^{*n}}}"
+      tex="f(K) = \beta\dfrac{\cancel{K^{n}}}{2\cancel{K^{n}}}"
     />
     <MathFormula
       variant="small"

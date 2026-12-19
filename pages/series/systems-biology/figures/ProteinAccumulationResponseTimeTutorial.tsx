@@ -205,10 +205,9 @@ export const ProteinAccumulationResponseTimeTutorial = () => {
           </div>
           <p>
             which describes how protein concentration{" "}
-            <MathFormula variant="small" tex="Y" />
-            rises quickly at first, and then gradually converges to the steady
-            state <MathFormula variant="small" tex="Y_{st}" />, as shown in the
-            graph.
+            <MathFormula variant="small" tex="Y" /> rises quickly at first, and
+            then gradually converges to the steady state{" "}
+            <MathFormula variant="small" tex="Y_{st}" />, as shown in the graph.
           </p>
         </>
       ),

@@ -11,7 +11,7 @@ export interface SeriesPart {
   section?: string;
 }
 
-export interface PieceInput {
+interface PieceFields {
   href: string;
   kind: PieceKind;
   title: string;
@@ -21,9 +21,6 @@ export interface PieceInput {
   keywords?: string;
   published: string;
   updated?: string;
-  /** One of `art` or `cover`; `art` wins if both are set. */
-  art?: Motif;
-  cover?: string;
   /** Only for a piece whose card isn't at /images/og/<art>.png. */
   ogImage?: string;
   /** A landing page is a website; a piece that reads as one is an article. */
@@ -39,10 +36,15 @@ export interface PieceInput {
   subtitleNode?: React.ReactNode;
 }
 
-export interface Piece extends PieceInput {
+/** `art` wins if both are set. With neither, the homepage has no image to draw. */
+type PieceImage = { art: Motif; cover?: string } | { art?: never; cover: string };
+
+export type PieceInput = PieceFields & PieceImage;
+
+export type Piece = PieceInput & {
   url: string;
   ogImage: string;
-}
+};
 
 /**
  * `url` and `ogImage` are derived, never written: a canonical typed by hand
