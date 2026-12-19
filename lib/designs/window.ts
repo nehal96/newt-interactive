@@ -1,9 +1,9 @@
 // The tiles the homepage's window onto the wall can show, cut from the wall's own layout. Server-only.
-import { wallDesigns } from "./db";
-import { type DesignImage, toDesign, toPiece } from "./design";
+import { type DesignImage, toPiece } from "./design";
 import { METRICS, type Rect, layoutFor } from "./layout";
 import { arrange, seriesOf } from "./series";
 import { spread } from "./spread";
+import { lightWall } from "./wall";
 
 export type WindowTile = { key: string; x: number; y: number; w: number; h: number; image: DesignImage };
 export type WindowTiles = { wide: WindowTile[]; narrow: WindowTile[] };
@@ -14,7 +14,7 @@ const round = (v: number) => Math.round(v * 100) / 100;
 const REACH = { wide: { x: 1500, y: 1800 }, narrow: { x: 620, y: 1350 } };
 
 export async function windowTiles(): Promise<WindowTiles> {
-  const pieces = spread((await wallDesigns()).map(toDesign).map(toPiece));
+  const pieces = spread((await lightWall()).designs.map(toPiece));
   // Must match the wall's own first view, or the window opens onto different tiles.
   const onWall = arrange(pieces, seriesOf(pieces), new Map());
   const cut = (size: keyof typeof METRICS) => {

@@ -97,17 +97,37 @@ create table if not exists designs (
 // Image columns hold bucket keys; everything reading a row gets URLs.
 const withUrls = (r: DesignRow): DesignRow => ({ ...r, original_url: publicUrl(r.original_url), image_base: publicUrl(r.image_base), motion_url: r.motion_url && publicUrl(r.motion_url), video_url: r.video_url && publicUrl(r.video_url) });
 
-async function query(text: string, params: unknown[] = []) {
+async function run(text: string, params: unknown[] = []) {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  return ((await neon(url).query(text, params)) as DesignRow[]).map(withUrls);
+  return (await neon(url).query(text, params)) as Record<string, unknown>[];
 }
+
+const query = async (text: string, params: unknown[] = []) => ((await run(text, params)) as DesignRow[]).map(withUrls);
 
 // The driver would otherwise send these arrays as Postgres arrays.
 const JSONB = new Set(["makers", "details"]);
 const param = (column: string, value: unknown) => (JSONB.has(column) ? JSON.stringify(value) : value);
 
 export const wallDesigns = () => query("select * from designs where status = 'wall' order by placed_at, id");
+
+/** Changes when a piece goes onto the wall, comes off it, or is edited. A write that leaves updated_at alone goes unseen by the wall's pages. */
+export async function wallStamp() {
+  const [r] = await run("select count(*)::int as n, max(updated_at)::text as at from designs where status = 'wall'");
+  return `${r.n}:${r.at}`;
+}
+
+const LIGHT = [
+  "slug", "title", "makers", "publication", "issue", "series", "year", "circa", "format", "subject", "latin", "palette[1:1] as palette",
+  "original_url", "image_base", "image_widths", "image_width", "image_height", "motion_url", "video_url", "color", "placed_at", "updated_at",
+].join(", ");
+const UNREAD = { competition: null, award: null, description: null, note: null, tags: [], details: [], credit: null, source_url: null, source_text: null };
+
+/** The wall in the order wallDesigns gives, with the words only a card shows left empty and only the first colour of each palette. */
+export const lightWallDesigns = async () =>
+  (await query(`select ${LIGHT} from designs where status = 'wall' order by placed_at, id`)).map((r) => ({ ...r, ...UNREAD }) as DesignRow);
+
+export const getWallDesign = async (slug: string) => (await query("select * from designs where status = 'wall' and slug = $1", [slug]))[0];
 
 export const inboxDesigns = () => query("select * from designs where status = 'inbox' order by created_at");
 
