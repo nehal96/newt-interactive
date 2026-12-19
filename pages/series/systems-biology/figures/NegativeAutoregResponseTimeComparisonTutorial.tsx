@@ -1,8 +1,15 @@
 import { useState } from "react";
-import { Slider } from "@ui/controls";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+  Slider,
+} from "@ui/controls";
 import { InlineCode } from "@ui/prose/Code";
 import MathFormula from "@ui/prose/MathFormula";
 import { SlideDeck } from "@viz/slides";
+import { VisuallyHidden } from "radix-ui";
 import { cn } from "@lib/utils";
 import { Axes, CURVE, Curve, Guide, Plot, scaleFor, Sub, type Tick } from "./chart";
 import {
@@ -26,6 +33,94 @@ type NegativeAutoregResponseTimeComparisonChartProps = {
 };
 
 const SCALE = scaleFor(20, 210);
+
+const ExactRatioSheet = () => (
+  <Sheet>
+    <SheetTrigger asChild>
+      <button
+        type="button"
+        className="underline decoration-indigo-500 decoration-2 underline-offset-[3px] hover:bg-indigo-100"
+      >
+        the exact ratio
+      </button>
+    </SheetTrigger>
+    <SheetContent>
+      <VisuallyHidden.Root>
+        <SheetTitle>The exact response time ratio</SheetTitle>
+      </VisuallyHidden.Root>
+      <div className="flex flex-col text-sm">
+        <p className="mb-3">
+          the straight line <MathFormula variant="small" tex="X \approx \beta t" />{" "}
+          ignores removal. Keeping it in, production runs at full speed until{" "}
+          <MathFormula variant="small" tex="X" /> reaches{" "}
+          <MathFormula variant="small" tex="K" />:
+        </p>
+        <MathFormula
+          variant="small"
+          className="ml-6"
+          tex="\dfrac{dX}{dt} = \beta_{NAR} - \alpha X \qquad \text{while} \thickspace X < K"
+        />
+        <p className="mt-6 mb-3">
+          solving it the same way as simple regulation, starting from{" "}
+          <MathFormula variant="small" tex="X = 0" />:
+        </p>
+        <MathFormula
+          variant="small"
+          className="ml-6"
+          tex="X(t) = \dfrac{\beta_{NAR}}{\alpha} \left(1 - e^{-\alpha t}\right)"
+        />
+        <p className="mt-6 mb-3">
+          the response time is when <MathFormula variant="small" tex="X" />{" "}
+          reaches half its steady state, <MathFormula variant="small" tex="K/2" />:
+        </p>
+        <MathFormula
+          variant="small"
+          className="ml-6"
+          tex="\dfrac{K}{2} = \dfrac{\beta_{NAR}}{\alpha} \left(1 - e^{-\alpha T_{1/2_{NAR}}}\right)"
+        />
+        <p className="mt-6 mb-3">
+          solving for <MathFormula variant="small" tex="T_{1/2_{NAR}}" />:
+        </p>
+        <MathFormula
+          variant="small"
+          className="ml-6"
+          tex="T_{1/2_{NAR}} = -\dfrac{1}{\alpha} \ln\left(1 - \dfrac{\alpha K}{2\beta_{NAR}}\right)"
+        />
+        <p className="mt-6 mb-3">
+          in the controlled comparison,{" "}
+          <MathFormula variant="small" tex="\alpha K = \beta_{simple}" />.
+          Dividing{" "}
+          <MathFormula
+            variant="small"
+            tex="T_{1/2_{simple}} = \ln(2)/\alpha"
+          />{" "}
+          by it, the <MathFormula variant="small" tex="\alpha" />s cancel:
+        </p>
+        <MathFormula
+          variant="small"
+          className="self-center outline outline-indigo-500 py-2 px-4"
+          tex="\text{ratio} = \dfrac{\ln(2)}{-\ln\left(1 - \dfrac{\beta_{simple}}{2\beta_{NAR}}\right)}"
+        />
+        <p className="mt-6">
+          When the two promoters match, the log is{" "}
+          <MathFormula variant="small" tex="\ln(1/2) = -\ln(2)" />, so the
+          ratio is 1 and the curves are the same. When{" "}
+          <MathFormula variant="small" tex="\beta_{NAR}" /> is much bigger,
+          the fraction inside the log is small, and{" "}
+          <MathFormula variant="small" tex="-\ln(1 - x) \approx x" /> for
+          small <MathFormula variant="small" tex="x" />. That turns the ratio
+          into the simpler{" "}
+          <MathFormula
+            variant="small"
+            tex="2\ln(2) \cdot \beta_{NAR} / \beta_{simple}"
+          />
+          , and the response time into the{" "}
+          <MathFormula variant="small" tex="K / 2\beta_{NAR}" /> from before.
+        </p>
+      </div>
+    </SheetContent>
+  </Sheet>
+);
 
 const Xst = <Sub base="X" sub="st" />;
 const XstHalf = <Sub base="X" sub="st" after="/2" />;
@@ -415,13 +510,12 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
             <MathFormula
               variant="small"
               className="mt-4"
-              tex="\hspace{4.75em} = \dfrac{\ln(2)}{-\ln\left(1 - \dfrac{\beta_{simple}}{2\beta_{NAR}}\right)}"
+              tex="\hspace{4.75em} \approx \dfrac{2\ln(2) \cdot \beta_{NAR}}{\beta_{simple}}"
             />
-            <MathFormula
-              variant="small"
-              className="mt-4"
-              tex="\hspace{4.75em} \approx \dfrac{2\ln(2) \cdot \beta_{NAR}}{\beta_{simple}} \quad \text{when } \beta_{NAR} \gg \beta_{simple}"
-            />
+            <p className="mt-2 text-sm text-slate-500">
+              for a promoter much stronger than simple regulation's. Here's{" "}
+              <ExactRatioSheet />.
+            </p>
           </div>
           <p>
             The ratio value gives us a multiplier for how much faster negative
@@ -503,7 +597,7 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
                 <label className="font-medium block mb-1.5">
                   <MathFormula
                     variant="small"
-                    tex="T_{1/2_{NAR}} = -\dfrac{1}{\alpha}\ln\left(1 - \dfrac{\alpha K}{2 \beta_{NAR}}\right)"
+                    tex="T_{1/2_{NAR}}"
                   />
                   :
                 </label>

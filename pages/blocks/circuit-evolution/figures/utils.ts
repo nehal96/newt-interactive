@@ -59,16 +59,23 @@ export const evaluateCircuit = (
 
   const { gates, inputs } = getInputTableData(edges);
 
-  // Evaluate each gate
-  gates.forEach((gateId) => {
-    const gateInputs = inputs[gates.indexOf(gateId)];
-    const input1 = nodeValues[gateInputs[0]];
-    const input2 = nodeValues[gateInputs[1]];
-    if (input1 === undefined || input2 === undefined) {
-      throw new Error(`Gate ${gateId} reads a gate that hasn't been evaluated`);
+  // In signal-flow order: each pass evaluates every gate whose inputs are known.
+  let pending = gates.map((gateId, i) => ({ gateId, sources: inputs[i] }));
+  while (pending.length) {
+    const ready = pending.filter(({ sources }) =>
+      sources.every((source) => nodeValues[source] !== undefined)
+    );
+    if (!ready.length) {
+      throw new Error("Circuit has a feedback loop");
     }
-    nodeValues[gateId] = evaluateNAND(input1, input2);
-  });
+    ready.forEach(({ gateId, sources }) => {
+      nodeValues[gateId] = evaluateNAND(
+        nodeValues[sources[0]],
+        nodeValues[sources[1]]
+      );
+    });
+    pending = pending.filter((gate) => !ready.includes(gate));
+  }
 
   return nodeValues;
 };
@@ -251,21 +258,37 @@ const generateNewConnection = (
 
   do {
     newTarget = validTargets[Math.floor(Math.random() * validTargets.length)];
-    // Feed-forward only: gates evaluate in id order, so a wire from a later
-    // gate would be read before it has a value.
-    const upstream = possibleSources.filter(
-      (source) => parseInt(source) < parseInt(newTarget)
+    // A loop of gates has no single output per input row, so the truth table
+    // (and fitness) would be undefined: a wire may not close one.
+    const target = newTarget;
+    const loopFree = possibleSources.filter(
+      (source) => source !== target && !reaches(remainingEdges, target, source)
     );
-    const disconnectedInputs = findDisconnectedInputs(upstream, remainingEdges);
-    newSource = selectNewSource(disconnectedInputs, upstream);
+    const disconnectedInputs = findDisconnectedInputs(loopFree, remainingEdges);
+    newSource = selectNewSource(disconnectedInputs, loopFree);
     attempts++;
 
     if (attempts > 100) {
       throw new Error("No valid mutations available");
     }
-  } while (existingConnections.has(`${newSource}-${newTarget}`));
+  } while (!newSource || existingConnections.has(`${newSource}-${newTarget}`));
 
   return { newSource, newTarget };
+};
+
+const reaches = (edges: CircuitEdge[], from: string, to: string) => {
+  const seen = new Set<string>();
+  const stack = [from];
+  while (stack.length) {
+    const node = stack.pop()!;
+    if (node === to) return true;
+    if (seen.has(node)) continue;
+    seen.add(node);
+    edges
+      .filter((edge) => edge.source === node)
+      .forEach((edge) => stack.push(edge.target));
+  }
+  return false;
 };
 
 const findDisconnectedInputs = (
