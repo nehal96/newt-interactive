@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  ReactFlow,
   Background,
   Controls,
   Node,
@@ -9,12 +8,17 @@ import {
   EdgeMarker,
   useReactFlow,
 } from "@xyflow/react";
+import { FlowCanvas } from "@viz/flow";
 import { debounce, throttle } from "@lib/timing";
 import { ZState } from "./types";
 import { initialNodes, initialEdges } from "./data";
 import { CIRCUIT_CONFIG } from "./config";
 import { nodeTypes } from "./nodes";
 import { updateNode, updateEdge, circuitStyles } from "./utils";
+
+const SX_HOME = initialNodes.find((node) => node.id === "Sx").position;
+// Inside the proximity zone, which a drag reads as touching X.
+const SX_NEAR_OFFSET = -25;
 
 interface CircuitDisplayProps {
   onProximityChange?: (isNear: boolean) => void;
@@ -64,6 +68,82 @@ const CircuitDisplay = ({
     [onProximityChange]
   );
 
+  const showProximity = useCallback(
+    (isNear: boolean) => {
+      setEdges((currentEdges) =>
+        currentEdges.map((edge) => {
+          if (edge.id === "z-gene-to-Z") return edge;
+          return {
+            ...edge,
+            animated:
+              (edge.source === "X" ||
+                edge.source === "X*1" ||
+                edge.source === "Y") &&
+              isNear &&
+              isPlaying,
+            style: {
+              ...edge.style,
+              stroke: isNear
+                ? circuitStyles.edge.active.stroke
+                : circuitStyles.edge.inactive.stroke,
+            },
+            markerEnd: {
+              ...(edge.markerEnd as EdgeMarker),
+              color: isNear
+                ? circuitStyles.edge.active.markerColor
+                : circuitStyles.edge.inactive.markerColor,
+            },
+          };
+        })
+      );
+
+      // Update proximity zone color
+      setNodes((currentNodes) =>
+        currentNodes.map((node) =>
+          node.id === "sx-proximity-zone"
+            ? {
+                ...node,
+                data: {
+                  ...node.data,
+                  style: {
+                    ...(node.data.style as {}),
+                    ...(isNear
+                      ? circuitStyles.proximityZone.near
+                      : circuitStyles.proximityZone.far),
+                  },
+                },
+              }
+            : node
+        )
+      );
+    },
+    [isPlaying, setEdges, setNodes]
+  );
+
+  // The signal can also be switched from the keyboard: carry Sx to X or back.
+  useEffect(() => {
+    if (signalForX === isNearSignal) return;
+    const xNode = getNode("X");
+    if (!xNode) return;
+    setIsNearSignal(signalForX);
+    setNodes((currentNodes) =>
+      currentNodes.map((node) =>
+        node.id === "Sx"
+          ? {
+              ...node,
+              position: signalForX
+                ? {
+                    x: xNode.position.x + SX_NEAR_OFFSET,
+                    y: xNode.position.y + SX_NEAR_OFFSET,
+                  }
+                : SX_HOME,
+            }
+          : node
+      )
+    );
+    showProximity(signalForX);
+  }, [signalForX]);
+
   // Throttle the drag handler for better performance
   const onNodeDrag = useCallback(
     throttle((_, node: Node) => {
@@ -90,64 +170,18 @@ const CircuitDisplay = ({
           debouncedSetSignalForX(isNear);
         }
 
-        // Update visual elements using local state
-        setEdges((currentEdges) =>
-          currentEdges.map((edge) => {
-            if (edge.id === "z-gene-to-Z") return edge;
-            return {
-              ...edge,
-              animated:
-                (edge.source === "X" ||
-                  edge.source === "X*1" ||
-                  edge.source === "Y") &&
-                isNear &&
-                isPlaying,
-              style: {
-                ...edge.style,
-                stroke: isNear
-                  ? circuitStyles.edge.active.stroke
-                  : circuitStyles.edge.inactive.stroke,
-              },
-              markerEnd: {
-                ...(edge.markerEnd as EdgeMarker),
-                color: isNear
-                  ? circuitStyles.edge.active.markerColor
-                  : circuitStyles.edge.inactive.markerColor,
-              },
-            };
-          })
-        );
-
-        // Update proximity zone color
-        setNodes((currentNodes) =>
-          currentNodes.map((node) =>
-            node.id === "sx-proximity-zone"
-              ? {
-                  ...node,
-                  data: {
-                    ...node.data,
-                    style: {
-                      ...(node.data.style as {}),
-                      ...(isNear
-                        ? circuitStyles.proximityZone.near
-                        : circuitStyles.proximityZone.far),
-                    },
-                  },
-                }
-              : node
-          )
-        );
+        showProximity(isNear);
 
         // Notify parent component
         onProximityChange?.(isNear);
       }
     }, 16),
-    [isNearSignal, isPlaying, debouncedSetSignalForX]
+    [isNearSignal, debouncedSetSignalForX, showProximity]
   );
 
   return (
     <div className="w-full h-[350px] mb-4 lg:mb-0 border rounded-md border-slate-200">
-      <ReactFlow
+      <FlowCanvas
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
@@ -161,7 +195,7 @@ const CircuitDisplay = ({
       >
         <Background />
         <Controls />
-      </ReactFlow>
+      </FlowCanvas>
     </div>
   );
 };

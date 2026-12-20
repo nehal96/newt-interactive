@@ -11,10 +11,21 @@ const Slider = React.forwardRef<
     trackClassName?: string;
     rangeClassName?: string;
     thumbClassName?: string;
+    /** The thumb's accessible name — a slider without one is announced as "slider". */
+    label?: string;
+    valueText?: string;
   }
 >(
   (
-    { className, trackClassName, rangeClassName, thumbClassName, ...props },
+    {
+      className,
+      trackClassName,
+      rangeClassName,
+      thumbClassName,
+      label,
+      valueText,
+      ...props
+    },
     ref
   ) => (
     <SliderPrimitive.Root
@@ -33,14 +44,16 @@ const Slider = React.forwardRef<
       >
         <SliderPrimitive.Range
           className={cn(
-            "absolute h-full bg-zinc-700 data-[disabled]:bg-zinc-400",
+            "absolute h-full bg-slate-700 data-[disabled]:bg-slate-400",
             rangeClassName
           )}
         />
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
+        aria-label={label}
+        aria-valuetext={valueText}
         className={cn(
-          "block h-5 w-5 rounded-full border-2 border-zinc-700 bg-white ring-offset-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-700 focus-visible:ring-offset-2 cursor-pointer data-[disabled]:cursor-not-allowed data-[disabled]:border-zinc-500",
+          "block h-5 w-5 rounded-full border-2 border-slate-700 bg-white ring-offset-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-700 focus-visible:ring-offset-2 cursor-pointer data-[disabled]:cursor-not-allowed data-[disabled]:border-slate-500",
           thumbClassName
         )}
       />

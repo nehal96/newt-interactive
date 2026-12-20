@@ -1,4 +1,4 @@
-import { Slider } from "@ui/controls";
+import { ParamSlider } from "@ui/controls";
 import MathFormula from "@ui/prose/MathFormula";
 import { SlideDeck } from "@viz/slides";
 import { useState } from "react";
@@ -129,19 +129,17 @@ export const NegativeAutoregAccumulationTutorial = () => {
             value of <MathFormula variant="small" tex="\beta" />. Try changing
             its value to see how the graph changes:
           </p>
-          <div className="mt-4">
-            <label className="font-medium block mb-1.5">
-              <MathFormula variant="small" tex="\beta" />: {beta}
-            </label>
-            <Slider
-              value={[beta]}
-              onValueChange={(values) => setBeta(values[0])}
-              min={10}
-              max={30}
-              step={1}
-              className="w-11/12"
-            />
-          </div>
+          <ParamSlider
+            label={<MathFormula variant="small" tex="\beta" />}
+            name="β, production rate"
+            value={beta}
+            onChange={setBeta}
+            min={10}
+            max={30}
+            step={1}
+            format={(v) => v.toFixed(0)}
+            className="w-11/12"
+          />
         </>
       ),
       interactive: <NegativeAutoregAccumulationChart beta={beta} />,

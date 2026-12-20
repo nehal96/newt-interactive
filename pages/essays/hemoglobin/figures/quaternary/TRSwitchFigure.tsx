@@ -1,35 +1,18 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { cn } from "@lib/utils";
+import { useEffect, useRef, useState } from "react";
+import { Segmented } from "@ui/controls";
+import { Figure } from "@ui/layout";
 import { HB, NEUTRAL, SWITCH_CHAINS } from "../palette";
 
-// The T <-> R quaternary switch as a flat 2D schematic, the diagram counterpart
-// to the 3D morphs in the catching section. Hemoglobin is drawn as four subunit
-// "blobs" in two αβ dimers (the surface-render look of the reference figures).
-// Subunits are colored by chain type — α blue, β magenta — with the two copies
-// separated by lightness: the α₁β₁ half (lighter) is the fixed reference, the
-// α₂β₂ half (deep) rotates 15° about the molecular 2-fold axis between the tense
-// (deoxy) and relaxed (oxy) states. The hole left between the four subunits IS
-// the central cavity (the 2,3-BPG site); as the α₂β₂ half swings in, the four
-// hemes load with O₂ and the cavity pinches shut.
-//
-// Everything is parametric so the look is easy to tweak: see the config block
-// below. Pure SVG + a little state — no WebGL, SSR-safe, renders in the T state
-// on the server and animates only once the reader toggles.
+// The T <-> R quaternary switch as a flat 2D schematic: four subunit blobs in
+// two αβ dimers, the α₂β₂ half rotating about the 2-fold axis. Its geometry is
+// exported for the BPG doorstop, which draws in the same language.
 
-// ---- tunable config ---------------------------------------------------------
-// The geometry + palette are exported so the release-section BpgDoorstopFigure
-// can reuse this exact 2D visual language (same blobs, same cavity, same rotor)
-// and just layer the 2,3-BPG doorstop into the central cavity.
 export const ANGLE = 15; // degrees the α₂β₂ half rotates between T and R
 const BLOB_R = 78; // subunit blob radius
 const TWEEN_MS = 700; // T <-> R transition duration
 export const PIVOT = { x: 340, y: 220 }; // molecular 2-fold axis (rotation center)
 export const VIEWBOX = "80 70 520 332";
 
-// The chain palette lives in ../palette. Here in the switch, chains keep their
-// type hue (α blue, β magenta) and the two αβ copies are separated by lightness
-// (reference half deep, mobile half lighter) — so all four subunits are
-// distinct, while the 3D ribbons / manifest / prose use the two flat type hues.
 export const COLORS = {
   alpha1: SWITCH_CHAINS.alpha1, // α₁ — light blue (fixed reference)
   alpha2: SWITCH_CHAINS.alpha2, // α₂ — deep blue (mobile, rotates)
@@ -190,42 +173,6 @@ export function MobileHalf({ o2, transform }: { o2: number; transform: string })
   );
 }
 
-// The two-state pill toggle under both switch figures. Left is always the tense
-// (T) option, right the relaxed (R); `isLeft` drives which reads active.
-export function StateToggle({
-  leftLabel,
-  rightLabel,
-  isLeft,
-  onLeft,
-  onRight,
-}: {
-  leftLabel: ReactNode;
-  rightLabel: ReactNode;
-  isLeft: boolean;
-  onLeft: () => void;
-  onRight: () => void;
-}) {
-  const tab = (active: boolean) =>
-    cn(
-      "rounded-full px-4 py-1.5 transition-colors",
-      active
-        ? "bg-white font-medium text-slate-800 shadow-sm"
-        : "text-slate-500 hover:text-slate-700"
-    );
-  return (
-    <div className="mt-4 flex justify-center">
-      <div className="inline-flex rounded-full bg-slate-100 p-1 text-sm">
-        <button type="button" onClick={onLeft} aria-pressed={isLeft} className={tab(isLeft)}>
-          {leftLabel}
-        </button>
-        <button type="button" onClick={onRight} aria-pressed={!isLeft} className={tab(!isLeft)}>
-          {rightLabel}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 export default function TRSwitchFigure({ className }: { className?: string }) {
   const [state, setState] = useState<"T" | "R">("T");
   // 1 (T) → 0 (R); the shared tween eases between the two on each toggle.
@@ -233,56 +180,54 @@ export default function TRSwitchFigure({ className }: { className?: string }) {
   const o2 = 1 - s; // oxygen-bound opacity, 0 in T → 1 in R
 
   return (
-    <figure className={cn("my-8 w-full scroll-mt-24 lg:my-12", className)}>
-      <div className="mx-auto w-full max-w-xl">
-        <div className="w-full rounded-lg bg-paper p-2">
-          <svg
-            viewBox={VIEWBOX}
-            className="block h-auto w-full"
-            role="img"
-            aria-labelledby="tr-switch-title tr-switch-desc"
-            fontFamily="inherit"
-          >
-            <title id="tr-switch-title">The tense-to-relaxed switch</title>
-            <desc id="tr-switch-desc">
-              Hemoglobin drawn as four subunits in two dimers around a central
-              cavity. The α₁β₁ half holds fixed while the α₂β₂ half
-              rotates 15° and slides inward between the tense (deoxygenated) and
-              relaxed (oxygenated) states, closing the cavity as the hemes bind
-              oxygen.
-            </desc>
+    <Figure className={className} caption={CAPTION[state]}>
+      <div className="w-full p-2">
+        <svg
+          viewBox={VIEWBOX}
+          className="block h-auto w-full"
+          role="img"
+          aria-labelledby="tr-switch-title tr-switch-desc"
+          fontFamily="inherit"
+        >
+          <title id="tr-switch-title">The tense-to-relaxed switch</title>
+          <desc id="tr-switch-desc">
+            Hemoglobin drawn as four subunits in two dimers around a central
+            cavity. The α₁β₁ half holds fixed while the α₂β₂ half
+            rotates 15° and slides inward between the tense (deoxygenated) and
+            relaxed (oxygenated) states, closing the cavity as the hemes bind
+            oxygen.
+          </desc>
 
-            <TwoFoldAxis />
-            <FixedHalf o2={o2} />
-            {/* Rotating half (α₂β₂) — swings about the pivot and slides inward.
-                The hole left between it and the fixed half IS the central cavity
-                (the 2,3-BPG site): open in T, pinched nearly shut in R. */}
-            <MobileHalf o2={o2} transform={rotorTransform(s)} />
+          <TwoFoldAxis />
+          <FixedHalf o2={o2} />
+          {/* Rotating half (α₂β₂) — swings about the pivot and slides inward.
+              The hole left between it and the fixed half IS the central cavity
+              (the 2,3-BPG site): open in T, pinched nearly shut in R. */}
+          <MobileHalf o2={o2} transform={rotorTransform(s)} />
 
-            {/* 15° annotation — the straight arm of the rotation off the (dashed)
-                molecular axis; fades out as the molecule relaxes into the aligned
-                R state. */}
-            <g opacity={s}>
-              <line x1={PIVOT.x} y1={PIVOT.y} x2={307} y2={96} stroke={COLORS.angleArm} strokeWidth={1.5} />
-              <text x={300} y={84} fill={COLORS.angleLabel} fontSize={13}>
-                15°
-              </text>
-            </g>
-          </svg>
-        </div>
-
-        <StateToggle
-          leftLabel="Deoxygenated · tense (T)"
-          rightLabel="Oxygenated · relaxed (R)"
-          isLeft={state === "T"}
-          onLeft={() => setState("T")}
-          onRight={() => setState("R")}
-        />
-
-        <figcaption className="mt-3 text-center text-sm text-slate-500">
-          {CAPTION[state]}
-        </figcaption>
+          {/* 15° annotation — the straight arm of the rotation off the (dashed)
+              molecular axis; fades out as the molecule relaxes into the aligned
+              R state. */}
+          <g opacity={s}>
+            <line x1={PIVOT.x} y1={PIVOT.y} x2={307} y2={96} stroke={COLORS.angleArm} strokeWidth={1.5} />
+            <text x={300} y={84} fill={COLORS.angleLabel} fontSize={13}>
+              15°
+            </text>
+          </g>
+        </svg>
       </div>
-    </figure>
+
+      <div className="mt-4 flex justify-center">
+        <Segmented<"T" | "R">
+          label="Hemoglobin state"
+          value={state}
+          onValueChange={setState}
+          options={[
+            { value: "T", label: "Deoxygenated · tense (T)" },
+            { value: "R", label: "Oxygenated · relaxed (R)" },
+          ]}
+        />
+      </div>
+    </Figure>
   );
 }

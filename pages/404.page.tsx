@@ -15,7 +15,7 @@ export default function NotFound() {
       <SeoHead metadata={metadata} />
       <PageShell>
         <div className="mx-auto w-full max-w-column px-5 py-24 sm:py-32">
-          <p className="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-400">
+          <p className="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-500">
             404
           </p>
           <h1 className="mt-3 font-title text-3xl leading-tight text-ink-900 sm:text-[2.125rem]">

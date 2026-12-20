@@ -1,5 +1,13 @@
-import { createContext, type ReactNode, useContext, useId } from "react";
+import {
+  createContext,
+  type CSSProperties,
+  type ReactNode,
+  useContext,
+  useId,
+  useRef,
+} from "react";
 import { cn } from "@lib/utils";
+import { scaledFont, useTextScale } from "./text-scale";
 
 export type Scale = {
   x: (value: number) => number;
@@ -43,6 +51,8 @@ export function Plot({
   children: ReactNode;
 }) {
   const id = useId();
+  const ref = useRef<SVGSVGElement>(null);
+  const textScale = useTextScale(ref, width);
   const box = {
     left: padding.left,
     right: width - padding.right,
@@ -59,8 +69,10 @@ export function Plot({
 
   return (
     <svg
+      ref={ref}
       viewBox={`0 0 ${width} ${height}`}
       className={cn("block h-auto w-full", className)}
+      style={{ "--text-scale": textScale, overflow: "visible" } as CSSProperties}
       role="img"
       aria-labelledby={
         desc ? `${id}-title ${id}-desc` : `${id}-title`
@@ -117,7 +129,7 @@ export function XAxis({
             x={x(value)}
             y={box.bottom + tickSize + tickGap}
             fill={fill}
-            fontSize={fontSize}
+            style={scaledFont(fontSize)}
             textAnchor="middle"
             dominantBaseline="hanging"
           >
@@ -130,7 +142,11 @@ export function XAxis({
           x={(box.left + box.right) / 2}
           y={box.bottom + labelGap}
           fill={fill}
-          fontSize={fontSize}
+          // Sits below the tick labels, so it moves down by however much they grew.
+          style={{
+            ...scaledFont(fontSize),
+            transform: `translateY(calc((var(--text-scale, 1) - 1) * ${fontSize}px))`,
+          }}
           textAnchor="middle"
           dominantBaseline="hanging"
         >
@@ -179,7 +195,7 @@ export function YAxis({
             x={line - tickSize - tickGap}
             y={y(value)}
             fill={fill}
-            fontSize={fontSize}
+            style={scaledFont(fontSize)}
             textAnchor="end"
             dominantBaseline="central"
           >

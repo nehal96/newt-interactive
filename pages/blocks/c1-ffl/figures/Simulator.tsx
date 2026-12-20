@@ -1,7 +1,7 @@
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useId } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { Button } from "@ui/controls";
+import { Button, Label, Switch } from "@ui/controls";
 import { InteractiveTutorialContainer } from "@ui/layout";
 import { Dot, Line, Plot, type Tick, useScale, XAxis, YAxis } from "@viz/chart";
 import { cn } from "@lib/utils";
@@ -61,12 +61,7 @@ const TimeAxes = ({ yTicks }: { yTicks: Tick[] }) => (
 const ThresholdLabel = ({ value }: { value: number }) => {
   const { x, y } = useScale();
   return (
-    <text
-      x={x(1)}
-      y={y(value) - 3}
-      fill={chartStyles.frame}
-      fontSize={10}
-    >
+    <text x={x(1)} y={y(value) - 3} fill={chartStyles.frame} fontSize={10}>
       Kyz
     </text>
   );
@@ -210,6 +205,7 @@ const C1FFLDynamicsSimulator = () => {
   } = useSimulationStore();
 
   useEffect(() => resetSimulation, [resetSimulation]);
+  const signalId = useId();
 
   const handleProximityChange = (isNear: boolean) => {
     setSignalForX(isNear);
@@ -231,12 +227,12 @@ const C1FFLDynamicsSimulator = () => {
             isPlaying={isPlaying}
           />
         </ReactFlowProvider>
-        <div className="flex gap-4">
+        <div className="mb-4 flex flex-col gap-4 sm:mb-0 sm:flex-row">
           <InfoPanel />
           <ParametersDisplay params={params} updateParams={updateParams} />
         </div>
       </div>
-      <div className="w-full lg:w-2/5 lg:ml-4 mb-4 lg:my-0 font-mono border rounded-md transition-all duration-200 ease-in">
+      <div className="w-full lg:w-2/5 lg:ml-4 mb-4 lg:my-0 font-mono border rounded-md border-slate-200">
         <div className="flex flex-col p-4">
           <div className="flex items-center justify-between mb-1">
             <div className="text-sm font-mono">
@@ -254,8 +250,9 @@ const C1FFLDynamicsSimulator = () => {
                   onClick={() => setIsPlaying(false)}
                   className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200"
                   disabled={time >= 60}
+                  aria-label="Pause"
                 >
-                  <FiPause className="w-5 h-5" />
+                  <FiPause aria-hidden className="w-5 h-5" />
                 </Button>
               ) : (
                 <Button
@@ -271,7 +268,7 @@ const C1FFLDynamicsSimulator = () => {
                   <span className="text-sm font-mono">
                     {time === 0 ? "Run" : "Continue"}
                   </span>
-                  <FiPlay className="w-4 h-4" />
+                  <FiPlay aria-hidden className="w-4 h-4" />
                 </Button>
               )}
               <span className="text-sm font-mono w-14 text-end">
@@ -279,7 +276,17 @@ const C1FFLDynamicsSimulator = () => {
               </span>
             </div>
           </div>
-          <div className="flex items-center justify-end">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Switch
+                id={signalId}
+                checked={signalForX}
+                onCheckedChange={setSignalForX}
+              />
+              <Label htmlFor={signalId} className="font-mono font-normal">
+                Signal Sx
+              </Label>
+            </div>
             <button
               onClick={resetSimulation}
               className="text-sm text-slate-600 hover:text-slate-900"

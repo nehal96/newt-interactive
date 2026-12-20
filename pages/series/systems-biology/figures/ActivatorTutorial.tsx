@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Popover, Switch, Slider } from "@ui/controls";
+import { Popover } from "@ui/controls";
 import { InlineCode } from "@ui/prose";
 import MathFormula from "@ui/prose/MathFormula";
 import { SlideDeck } from "@viz/slides";
 import { getActivatorHillFunctionData } from "./helpers";
 import { ActivatorGraph } from "./ActivatorGraph";
+import { HillSliders, SwitchRow } from "./chart";
 
 interface ActivatorTutorialProps {
   initialActivatorBeta?: number;
@@ -66,6 +67,17 @@ export const ActivatorTutorial = ({
     activatorN,
     0,
     20
+  );
+
+  const sliders = (
+    <HillSliders
+      beta={activatorBeta}
+      onBeta={setActivatorBeta}
+      K={activatorK}
+      onK={setActivatorK}
+      n={activatorN}
+      onN={setActivatorN}
+    />
   );
 
   const slides = [
@@ -135,47 +147,7 @@ export const ActivatorTutorial = ({
             <MathFormula variant="small" tex="n" /> and see how it changes the
             curve.
           </p>
-          <div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="\beta" />: {activatorBeta}
-              </label>
-              <Slider
-                value={[activatorBeta]}
-                onValueChange={(values) => setActivatorBeta(values[0])}
-                min={0}
-                max={20}
-                step={0.1}
-                className="w-11/12"
-              />
-            </div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="K" />: {activatorK}
-              </label>
-              <Slider
-                value={[activatorK]}
-                onValueChange={(values) => setActivatorK(values[0])}
-                min={1}
-                max={10}
-                step={0.1}
-                className="w-11/12"
-              />
-            </div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="n" />: {activatorN}
-              </label>
-              <Slider
-                value={[activatorN]}
-                onValueChange={(values) => setActivatorN(values[0])}
-                min={1}
-                max={4}
-                step={0.1}
-                className="w-11/12"
-              />
-            </div>
-          </div>
+          {sliders}
         </>
       ),
       interactive: (
@@ -193,9 +165,12 @@ export const ActivatorTutorial = ({
             You might notice, either from the curve or the{" "}
             <Popover
               trigger={
-                <span className="underline decoration-indigo-500 decoration-2 underline-offset-[3px] hover:bg-indigo-100 cursor-pointer">
+                <button
+                  type="button"
+                  className="underline decoration-indigo-500 decoration-2 underline-offset-[3px] hover:bg-indigo-100"
+                >
                   equation
-                </span>
+                </button>
               }
               content={<EquationPopoverContent />}
               side="top"
@@ -207,56 +182,16 @@ export const ActivatorTutorial = ({
             will play an important role when we look at{" "}
             <strong>response time</strong> in the next post in the series).
           </p>
-          <div className="flex justify-between mt-8 w-11/12">
-            <label className="flex-start mr-8">
-              Show <MathFormula variant="small" tex="K" /> indicator:
-            </label>
-            <Switch
-              checked={showKIndicator}
-              onCheckedChange={(checked) => setShowKIndicator(checked)}
-            />
-          </div>
-          <div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="\beta" />: {activatorBeta}
-              </label>
-              <Slider
-                value={[activatorBeta]}
-                onValueChange={(values) => setActivatorBeta(values[0])}
-                min={0}
-                max={20}
-                step={0.1}
-                className="w-11/12"
-              />
-            </div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="K" />: {activatorK}
-              </label>
-              <Slider
-                value={[activatorK]}
-                onValueChange={(values) => setActivatorK(values[0])}
-                min={1}
-                max={10}
-                step={0.1}
-                className="w-11/12"
-              />
-            </div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="n" />: {activatorN}
-              </label>
-              <Slider
-                value={[activatorN]}
-                onValueChange={(values) => setActivatorN(values[0])}
-                min={1}
-                max={4}
-                step={0.1}
-                className="w-11/12"
-              />
-            </div>
-          </div>
+          <SwitchRow
+            label={
+              <>
+                Show <MathFormula variant="small" tex="K" /> indicator:
+              </>
+            }
+            checked={showKIndicator}
+            onCheckedChange={setShowKIndicator}
+          />
+          {sliders}
         </>
       ),
       interactive: (

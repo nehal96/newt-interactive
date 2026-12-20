@@ -1,25 +1,20 @@
 import { MdxLayout, PostArticleSubscribe, PreviousArticleLink, NextArticleLink, ArticleNavigationContainer } from "@ui/article";
 import TippyTooltip from "@ui/controls/TippyTooltip";
 import { TippyTooltipContent } from "@ui/controls/TippyTooltip";
-import { ArticleSection } from "@ui/layout";
+import { ArticleSection, Figure } from "@ui/layout";
 import { ImageSeries } from "@ui/prose";
 import MathFormula from "@ui/prose/MathFormula";
 import { StepFunctionTutorial, ProteinDecayResponseTimeTutorial, ProteinAccumulationResponseTimeTutorial } from "./figures";
+import { definePart } from "@lib/piece";
+import series from "./meta";
 
-export const metadata = {
+export const metadata = definePart(series, "/series/systems-biology/transcription-network-basics-3", {
   title: "Transcription Network Basics: Part Three",
   subtitle: "Logic approximations, handling multiple inputs, and the dynamics of transcription networks",
   description: "Approximate input functions with logic gates, handle genes with multiple inputs, and see how fast a cell responds to a signal in interactive dynamics charts.",
   keywords: "transcription networks, dynamics, response time, systems biology",
-  ogImage: "https://www.newtinteractive.com/images/og/network-layered.png",
-  url: "https://www.newtinteractive.com/series/systems-biology/transcription-network-basics-3",
-  published: "2024-10-27",
   updated: "2024-11-06",
-  series: {
-    name: "Systems Biology",
-    href: "/series/systems-biology",
-  },
-};
+});
 
 In Part Two, we looked at the two basic types of transcription factors &mdash; activators and repressors &mdash; and introduced an input function that mathematically models their behavior: the Hill function.
 
@@ -62,9 +57,9 @@ For a repressor, the logic is reversed: being on until the threshold is reached,
 
 Let's take a look at this graphically:
 
-<ArticleSection variant="large" className="mt-9 md:mt-8">
+<Figure width="wide">
   <StepFunctionTutorial />
-</ArticleSection>
+</Figure>
 
 ### Multiple Inputs
 
@@ -101,7 +96,7 @@ So far, we've looked at how protein production is affected by transcription fact
 
 Let's start with a basic transcription interaction in a network, <MathFormula tex="X" /> → <MathFormula tex="Y" />. Recollect that <MathFormula tex="X" /> → <MathFormula tex="Y" /> describes gene regulation; a short way of saying that when signal <MathFormula tex="S_X" /> appears, it transforms <MathFormula tex="X" /> into its active state <MathFormula tex="X^*" /> and binds to the promoter of gene <MathFormula tex="Y" />, which enables transcription of <MathFormula tex="Y" />, and then translation, resulting finally in protein <MathFormula tex="Y" /> accumulating in the cell. 
 
-<ArticleSection variant="medium" className="mt-5 md:mt-4">
+<Figure width="wide">
   <ImageSeries
     images={[
     {
@@ -114,7 +109,7 @@ Let's start with a basic transcription interaction in a network, <MathFormula te
     ]}
     maxWidth="600px"
   />
-</ArticleSection>
+</Figure>
 
 But how quickly does protein <MathFormula tex="Y" /> accumulate? We know, from the step function, that after a certain concentration threshold is crossed, the cell produces the maximal <MathFormula tex="\beta" /> amount of protein. If it is produced over a certain time period, we can say that it is produced at a rate <MathFormula tex="\beta" />.<TippyTooltip content={<TippyTooltipContent>The units of <MathFormula variant="small" tex="\beta" /> are concentration per unit time. Keep note of the units, they're important when looking at the calculations</TippyTooltipContent>} />
 
@@ -145,15 +140,15 @@ We now have the basic equations that describe the dynamics of simple regulation,
 
 Let's use these to analyze some cellular scenarios. Scenario one: what happens when the input signal <MathFormula tex="S_X" /> is gone, and so the production of <MathFormula tex="Y" /> stops (<MathFormula tex="\beta = 0" />)? How does <MathFormula tex="Y" /> concentration deplete over time?
 
-<ArticleSection variant="large" className="mt-9 md:mt-8">
+<Figure width="wide">
   <ProteinDecayResponseTimeTutorial />
-</ArticleSection>
+</Figure>
 
 So, the loss of a signal leads to an exponential decay in protein concentration. Now let's consider the reverse scenario: what happens when a signal <MathFormula tex="S_X" /> is introduced to a cell where protein production hasn't yet started (<MathFormula tex="Y = 0" />)? How does protein <MathFormula tex="Y" /> increase over time?
 
-<ArticleSection variant="large" className="mt-9 md:mt-8">
+<Figure width="wide">
   <ProteinAccumulationResponseTimeTutorial />
-</ArticleSection>
+</Figure>
 
 These equations set the baseline for how quickly a cell can respond to signals. In future articles, we'll look at how cells can speed up or slow down this response with different network structures, and why that might be important, if not crucial, in an organism's survival.
 

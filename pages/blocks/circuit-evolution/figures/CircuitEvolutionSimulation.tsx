@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { InteractiveTutorialContainer } from "@ui/layout";
 import { useCircuitEvolution } from "./hooks";
+import { Theme } from "./types";
 import { CIRCUIT_CONFIG } from "./config";
 import CircuitDashboard from "./CircuitDashboard";
 import CircuitDisplay from "./Circuit";
@@ -28,6 +29,16 @@ const CircuitEvolutionSimulation = () => {
     theme,
     toggleTheme,
   } = useCircuitEvolution({ numVariations });
+  // The theme covers the whole page, so it lives on <html> while this figure is mounted.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === Theme.EVANGELION) root.dataset.theme = theme;
+    else delete root.dataset.theme;
+    return () => {
+      delete root.dataset.theme;
+    };
+  }, [theme]);
+
   const [showResetWarning, setShowResetWarning] = useState(false);
   const [skipResetWarning, setSkipResetWarning] = useState(false);
 

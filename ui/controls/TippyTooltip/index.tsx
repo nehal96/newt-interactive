@@ -1,6 +1,8 @@
-import Tippy, { TippyProps } from "@tippyjs/react";
-import { ReactNode, useState } from "react";
-import "tippy.js/dist/tippy.css";
+// The name and props are kept from the Tippy original: MDX and the
+// article-export rules find footnotes by `TippyTooltip` / `TippyTooltipContent`.
+import { Popover } from "radix-ui";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import { cn } from "@lib/utils";
 
 type HighlightColorType =
   | "newt-blue-50"
@@ -10,65 +12,81 @@ type HighlightColorType =
   | "indigo-50"
   | "indigo-100";
 
-interface TippyTooltipProps extends Omit<TippyProps, "children"> {
-  children?: React.ReactNode;
+interface TippyTooltipProps {
+  children?: ReactNode;
   content: ReactNode;
   highlightColor?: HighlightColorType;
   iconColor?: HighlightColorType;
-  // "info" renders the default "i" pill; "footnote" renders an auto-numbered
-  // superscript marker (numbering handled by a CSS counter, see globals.css).
+  /** "info" is the "i" pill; "footnote" an auto-numbered superscript (CSS counter in globals.css). */
   variant?: "info" | "footnote";
+  placement?: "top" | "right" | "bottom" | "left";
 }
 
-interface TippyTooltipContentProps {
-  children: React.ReactNode;
-}
+export const TippyTooltipContent = ({ children }: { children: ReactNode }) => (
+  <div className="p-2">{children}</div>
+);
 
-export const TippyTooltipContent = ({ children }: TippyTooltipContentProps) => {
-  return <div className="p-2">{children}</div>;
-};
+const OPEN_DELAY = 80;
+const CLOSE_DELAY = 150;
 
 const TippyTooltip = ({
   children,
   content,
-  interactive = true,
-  interactiveBorder = 20,
   highlightColor = "newt-blue-50",
   iconColor = "newt-blue-100",
   variant = "info",
-  ...props
+  placement = "top",
 }: TippyTooltipProps) => {
-  const [isShown, setIsShown] = useState(false);
+  const [open, setOpen] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const later = (next: boolean, ms: number) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(next), ms);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
 
-  // The marker the reader hovers. The default "info" variant is the "i" pill;
-  // the "footnote" variant is an auto-numbered superscript. The number is
-  // supplied by a CSS counter (.newt-footnote-marker in globals.css), so
-  // footnotes number themselves in document order — adding or reordering them
-  // needs no manual renumbering.
-  const marker =
-    variant === "footnote" ? (
-      <sup className="newt-footnote-marker" />
-    ) : (
-      <span
-        className={`relative bg-${iconColor} px-1.5 text-xs font-medium rounded-full ml-0.5 -top-2`}
-      >
-        i
-      </span>
-    );
+  // Hover opens it for a mouse, as Tippy did; touch and keyboard open it by
+  // pressing the marker, which Popover handles.
+  const hover = {
+    onPointerEnter: (e: React.PointerEvent) =>
+      e.pointerType === "mouse" && later(true, OPEN_DELAY),
+    onPointerLeave: (e: React.PointerEvent) =>
+      e.pointerType === "mouse" && later(false, CLOSE_DELAY),
+  };
 
   return (
     <>
-      <span className={isShown ? `bg-${highlightColor}` : ""}>{children}</span>
-      <Tippy
-        content={content}
-        interactive={interactive}
-        interactiveBorder={interactiveBorder}
-        onShow={() => setIsShown(true)}
-        onHide={() => setIsShown(false)}
-        {...props}
-      >
-        {marker}
-      </Tippy>
+      <span className={open ? `bg-${highlightColor}` : ""}>{children}</span>
+      <Popover.Root open={open} onOpenChange={setOpen}>
+        <Popover.Trigger
+          {...hover}
+          aria-label={variant === "footnote" ? "Footnote" : "More information"}
+          className="cursor-pointer appearance-none rounded-sm border-0 bg-transparent p-0 align-baseline font-[inherit] text-[length:inherit] leading-none"
+        >
+          {variant === "footnote" ? (
+            <sup className="newt-footnote-marker" />
+          ) : (
+            <span
+              className={`relative bg-${iconColor} -top-2 ml-0.5 rounded-full px-1.5 text-xs font-medium`}
+            >
+              i
+            </span>
+          )}
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content
+            {...hover}
+            side={placement}
+            sideOffset={6}
+            collisionPadding={5}
+            onOpenAutoFocus={(e) => e.preventDefault()}
+            className="z-50 max-w-[min(350px,calc(100vw-10px))] rounded bg-ink-900 font-ui text-sm leading-[1.4] text-paper shadow-md duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+          >
+            {content}
+            <Popover.Arrow className={cn("fill-ink-900")} width={14} height={7} />
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
     </>
   );
 };

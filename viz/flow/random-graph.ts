@@ -1,4 +1,5 @@
 import { MarkerType, Node } from "@xyflow/react";
+import { FLOW } from "./palette";
 
 export type GraphType = "directed" | "undirected";
 
@@ -6,14 +7,14 @@ export const getEdgeOptions = (graphType: GraphType) => ({
   type: "floating",
   style: {
     strokeWidth: 2,
-    stroke: "#a1a1aa",
+    stroke: FLOW.edge,
   },
   ...(graphType === "directed" && {
     markerEnd: {
       type: MarkerType.ArrowClosed,
       width: 12,
       height: 12,
-      color: "#a1a1aa",
+      color: FLOW.edge,
     },
   }),
 });
@@ -159,9 +160,9 @@ export const generateNodePositions = (n: number, radius: number = 200) => {
       position: { x, y },
       data: {
         style: {
-          backgroundColor: "#3f3f46",
-          color: "#3f3f46",
-          borderColor: "#3f3f46",
+          backgroundColor: FLOW.node,
+          color: FLOW.node,
+          borderColor: FLOW.node,
         },
       },
     });

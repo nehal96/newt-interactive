@@ -51,7 +51,7 @@ export default function Home({ wall }: Props) {
 
           {archivedPieces.length > 0 && (
             <section className="mt-12 sm:mt-14">
-              <h2 className="border-b border-ink-200 pb-2 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-400">
+              <h2 className="border-b border-ink-200 pb-2 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-500">
                 Archive
               </h2>
               {archivedPieces.map((piece) => (

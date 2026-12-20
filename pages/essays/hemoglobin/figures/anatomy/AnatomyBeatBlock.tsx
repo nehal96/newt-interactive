@@ -27,7 +27,7 @@ type AnatomyBeatBlockProps = {
  * boots or animates more WebGL contexts than it has to.
  */
 export default function AnatomyBeatBlock({ beat, id }: AnatomyBeatBlockProps) {
-  const { viewer } = BEATS[beat];
+  const { viewer, label } = BEATS[beat];
 
   // Observe the 3D pane: boot when near, animate only while it's on-screen.
   const paneRef = useRef<HTMLDivElement>(null);
@@ -38,6 +38,8 @@ export default function AnatomyBeatBlock({ beat, id }: AnatomyBeatBlockProps) {
       {/* Cap at 5rem under the prose max (45rem) and center. */}
       <div
         ref={paneRef}
+        role="img"
+        aria-label={`3D model: ${label}`}
         className="relative mx-auto h-[300px] w-full max-w-[40rem] overflow-hidden rounded-lg bg-paper lg:h-[360px]"
       >
         {hasBeenNear ? (

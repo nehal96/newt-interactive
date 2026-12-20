@@ -1,11 +1,9 @@
-import { type ReactNode } from "react";
-import { cn } from "@lib/utils";
+import { type CSSProperties, type ReactNode, useRef } from "react";
+import { Figure } from "@ui/layout";
+import { scaledFont, useTextScale } from "@viz/chart";
 import { HB, NEUTRAL } from "../palette";
 
-// Shared chart primitives for the cooperativity saturation-curve figures, so the
-// "filling up" population figure, the operating-points figure, and the shift /
-// tuning figure all use one Hill model, one plot box, and one set of axes — and
-// therefore look identical. Pure functions + an SSR-safe axes component.
+// The cooperativity figures' shared Hill model, plot box and axes.
 
 // ---- model ------------------------------------------------------------------
 // Hill equation, saturation as a fraction 0–1. P50 ≈ 26 mmHg (2,3-BPG sets it)
@@ -31,7 +29,16 @@ export const CHART = {
   molBg: NEUTRAL.molBg,
   empty: NEUTRAL.empty, // empty seat ring
 };
-export const OXYGEN = HB.oxygen.fill; // #E2533C — the heme O₂ dot from the T↔R figure
+export const OXYGEN = HB.oxygen.fill;
+
+const VIEW_W = 440;
+export const TICK_FONT = scaledFont(11);
+export const NOTE_FONT = scaledFont(10);
+// Text under the axis grows downward with its scale, so it clears the axis.
+const underAxis = (size: number, drop = size): CSSProperties => ({
+  ...scaledFont(size),
+  transform: "translateY(calc((var(--text-scale, 1) - 1) * " + drop + "px))",
+});
 
 // An SVG path for the saturation curve at a given p50/n.
 export function curvePath(p50 = P50, n = N_HILL, step = 2) {
@@ -73,31 +80,26 @@ export function ChartFrame({
       <line x1={X0} y1={YB} x2={X1} y2={YB} stroke={CHART.axis} strokeWidth={1} />
       <line x1={X0} y1={YT} x2={X0} y2={YB} stroke={CHART.axis} strokeWidth={1} />
       {yLabels.map(([s, label]) => (
-        <text key={`ylab-${label}`} x={X0 - 7} y={py(s)} fill={CHART.tick} fontSize={11} textAnchor="end" dominantBaseline="central">
+        <text key={`ylab-${label}`} x={X0 - 7} y={py(s)} fill={CHART.tick} style={TICK_FONT} textAnchor="end" dominantBaseline="central">
           {label}
         </text>
       ))}
-      <text x={X0 - 7} y={15} fill={CHART.tick} fontSize={11} textAnchor="end">
+      <text x={X0 - 7} y={15} fill={CHART.tick} style={TICK_FONT} textAnchor="end">
         {yLabel}
       </text>
       {xTicks.map((t) => (
-        <text key={`xtick-${t}`} x={px(t)} y={YB + 16} fill={CHART.tick} fontSize={11} textAnchor="middle">
+        <text key={`xtick-${t}`} x={px(t)} y={YB + 16} fill={CHART.tick} style={underAxis(11)} textAnchor="middle">
           {t}
         </text>
       ))}
-      <text x={(X0 + X1) / 2} y={203} fill={CHART.tick} fontSize={11} textAnchor="middle">
+      <text x={(X0 + X1) / 2} y={203} fill={CHART.tick} style={underAxis(11, 22)} textAnchor="middle">
         {xLabel}
       </text>
     </>
   );
 }
 
-// ---- shared figure shell ----------------------------------------------------
-// The scaffolding every cooperativity figure shares: a centered max-w-xl figure,
-// the white plot card, and an accessible <svg> (shared 440-wide viewBox, role +
-// title/desc). Each figure supplies its own height, the SVG contents — so it
-// controls z-order, e.g. drawing zones behind <ChartFrame/> — and optional
-// `below` content (sliders, legends, captions) under the plot.
+// The figure shell: an accessible <svg>, then `below` (controls, legend, caption).
 export function ChartFigure({
   id,
   height,
@@ -116,25 +118,27 @@ export function ChartFigure({
   className?: string;
   children: ReactNode;
 }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const textScale = useTextScale(ref, VIEW_W);
   return (
-    <figure className={cn("my-8 w-full scroll-mt-24 lg:my-12", className)}>
-      <div className="mx-auto w-full max-w-xl">
-        <div className="w-full rounded-lg bg-paper px-0 py-3 sm:px-3">
-          <svg
-            viewBox={`0 0 440 ${height}`}
-            className="block h-auto w-full"
-            role="img"
-            aria-labelledby={`${id}-title ${id}-desc`}
-            fontFamily="inherit"
-          >
-            <title id={`${id}-title`}>{title}</title>
-            <desc id={`${id}-desc`}>{desc}</desc>
-            {children}
-          </svg>
-        </div>
-        {below}
+    <Figure className={className}>
+      <div className="w-full px-0 py-3 sm:px-3">
+        <svg
+          ref={ref}
+          viewBox={`0 0 ${VIEW_W} ${height}`}
+          className="block h-auto w-full"
+          style={{ "--text-scale": textScale, overflow: "visible" } as CSSProperties}
+          role="img"
+          aria-labelledby={`${id}-title ${id}-desc`}
+          fontFamily="inherit"
+        >
+          <title id={`${id}-title`}>{title}</title>
+          <desc id={`${id}-desc`}>{desc}</desc>
+          {children}
+        </svg>
       </div>
-    </figure>
+      {below}
+    </Figure>
   );
 }
 

@@ -2,7 +2,7 @@ import { Accordion } from "@ui/controls";
 
 export default function InfoPanel() {
   return (
-    <div className="w-1/2 lg:mt-4 mb-4 lg:mb-0">
+    <div className="w-full sm:w-1/2 lg:mt-4 sm:mb-4 lg:mb-0">
       <Accordion title="Guide" className="bg-slate-50 p-6">
         <div className="space-y-3">
           <div>

@@ -2,24 +2,19 @@ import Head from "next/head";
 import Image from "next/image";
 import Link from "next/link";
 import { MdxLayout, PostArticleSubscribe, PreviousArticleLink, NextArticleLink, ArticleNavigationContainer } from "@ui/article";
-import { ArticleSection } from "@ui/layout";
+import { ArticleSection, Figure } from "@ui/layout";
 import { ImageSeries } from "@ui/prose";
 import MathFormula from "@ui/prose/MathFormula";
 import { ActivatorTutorial, RepressorTutorial } from "./figures";
+import { definePart } from "@lib/piece";
+import series from "./meta";
 
-export const metadata = {
+export const metadata = definePart(series, "/series/systems-biology/transcription-network-basics-2", {
   title: "Transcription Network Basics: Part Two",
   subtitle: "Activators, repressors, and how to model gene expression",
   description: "Dive deep into transcription factors, network diagrams, and mathematical models of gene expression. Learn about activators, repressors, and the Hill function in systems biology.",
   keywords: "transcription factors, gene expression, activators, repressors, Hill function, systems biology, mathematical modeling",
-  ogImage: "https://www.newtinteractive.com/images/og/network-layered.png",
-  url: "https://www.newtinteractive.com/series/systems-biology/transcription-network-basics-2",
-  published: "2024-10-06",
-  series: {
-    name: "Systems Biology",
-    href: "/series/systems-biology",
-  },
-};
+});
 
 In Part One, we described what transcription factors are and introduced the topic of transcription networks. In short, transcription factors are special proteins that increase or decrease the rate of gene expression, and transcription networks illustrate and explain the complex interactions between transcription factors and genes.
 
@@ -27,7 +22,7 @@ In this segment, we'll look a little deeper at how transcription factors affect 
 
 In the previous section, we built our way up to the following diagram:
 
-<ArticleSection variant="medium" className="mt-5 md:mt-4">
+<Figure width="wide">
   <ImageSeries
     images={[
       {
@@ -40,13 +35,13 @@ In the previous section, we built our way up to the following diagram:
     ]}
     maxWidth="600px"
   />
-</ArticleSection>
+</Figure>
 
 A signal <MathFormula tex="S_x" /> transforms the transcription factor <MathFormula tex="X" /> into its active state <MathFormula tex="X^*" />, which binds to its binding site enabling RNA polymerase to begin transcribing DNA into mRNA, which is translated into the protein <MathFormula tex="Y" />.
 
 This diagram describes one type of transcription factor, the **activator**, which, when bound to DNA, *increases* the transcription rate of a gene. There's another type, the **repressor**, that decreases the transcription rate. For repressors, gene expression is on by default; the binding of a repressor turns it off. These simple diagrams illustrate what on and off look like:
 
-<ArticleSection variant="medium" className="mt-5 md:mt-4">
+<Figure width="wide">
   <ImageSeries
     images={[
       {
@@ -65,11 +60,11 @@ This diagram describes one type of transcription factor, the **activator**, whic
     },
     ]}
   />
-</ArticleSection>
+</Figure>
 
 We can represent this activating or repressing relationship in network diagrams as well. Activators are denoted by a regular arrow, and repressors are denoted by a blunt-headed arrow:
 
-<ArticleSection variant="medium" className="mt-5 md:mt-4">
+<Figure width="wide">
   <ImageSeries
     images={[
       {
@@ -81,7 +76,7 @@ We can represent this activating or repressing relationship in network diagrams 
   ]}
     maxWidth="500px"
   />
-</ArticleSection>
+</Figure>
 
 ### Mathematical Models
 
@@ -89,7 +84,7 @@ So far, we've talked about transcription factors like they're a switch; they tur
 
 Before we dive into some math, it's important to understand its context: the inner workings of a cell. Cells are a crowded place, stuffed with molecules large and small: proteins, nucleic acids, amino acids, sugars, ATP, and other small molecules, all surrounded by water. Moving inside a cell involves a lot of bumping into one another constantly, like hastily making your way across a crowded nightclub floor.
 
-<ArticleSection variant="medium" className="mt-5 md:mt-4">
+<Figure width="wide">
   <ImageSeries
     images={[
     {
@@ -108,7 +103,7 @@ Before we dive into some math, it's important to understand its context: the inn
   ]}
     maxWidth="500px"
   />
-</ArticleSection>
+</Figure>
 
 It is this bumping, however, that enables the molecular interactions that sustain life. Molecular interactions occur at specific orientations: the atoms or molecules connect best at some specific region, like two adjacent puzzle pieces. The crowded environment means two elements will spend more time next to each other, shuffling and bumping, which increases the *likelihood* of reactions.
 
@@ -138,9 +133,9 @@ where:
 
 Let's take a look at what this looks like graphically and what that means:
 
-<ArticleSection variant="large" className="mt-9 md:mt-8">
+<Figure width="wide">
   <ActivatorTutorial />
-</ArticleSection>
+</Figure>
 
 Repressors are the opposite — the function decreases as we increase the concentration of <MathFormula tex="X^*" />. So, the Hill function for a repressor is defined as:
 
@@ -150,9 +145,9 @@ Repressors are the opposite — the function decreases as we increase the concen
 
 Let's take a look at what this looks like as well:
 
-<ArticleSection variant="large" className="mt-9 md:mt-8">
+<Figure width="wide">
   <RepressorTutorial />
-</ArticleSection>
+</Figure>
 
 ### The Real World
 

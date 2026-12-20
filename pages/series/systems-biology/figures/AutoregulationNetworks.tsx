@@ -1,18 +1,13 @@
 import { useEffect } from "react";
-import {
-  ReactFlow,
-  Background,
-  Controls,
-  ReactFlowProvider,
-  useReactFlow,
-} from "@xyflow/react";
+import { Background, ReactFlowProvider, useReactFlow } from "@xyflow/react";
 import { Button } from "@ui/controls";
 import { InteractiveContainer, InteractiveTutorialContainer } from "@ui/layout";
-import { CircleNode, FloatingEdge } from "@viz/flow";
+import { CircleNode, FloatingEdge, FlowCanvas } from "@viz/flow";
 import { useRandomGNMNetwork } from "@viz/flow/hooks";
 import { getEdgeOptions } from "@viz/flow/random-graph";
 import "@xyflow/react/dist/style.css";
 import { FiRefreshCw } from "react-icons/fi";
+import { FLOW } from "@viz/flow";
 const NUM_NODES = 10;
 const NUM_EDGES = 14;
 const edgeOptions = getEdgeOptions("directed");
@@ -41,9 +36,9 @@ const REAL_NETWORK_EXAMPLE_NODES = REAL_NETWORK_POSITIONS.map(
     type: "circle",
     data: {
       style: {
-        color: "#3f3f46",
-        backgroundColor: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        backgroundColor: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
     position,
@@ -84,9 +79,9 @@ const RANDOM_NETWORK_NODES = RANDOM_NETWORK_POSITIONS.map(
     type: "circle",
     data: {
       style: {
-        color: "#3f3f46",
-        backgroundColor: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        backgroundColor: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
     position,
@@ -97,12 +92,12 @@ const ExampleRealNetwork = () => {
   return (
     <>
       <div className="relative">
-        <span className="absolute inset-x-4 inset-y-3 text-sm sm:text-base text-zinc-800 font-mono font-medium">
+        <span className="absolute inset-x-4 inset-y-3 text-sm sm:text-base text-slate-800 font-mono font-medium">
           Real Network
         </span>
       </div>
-      <div className="h-[350px] p-3 border border-gray-200 rounded-md">
-        <ReactFlow
+      <div className="h-[350px] p-3 border border-slate-200 rounded-md">
+        <FlowCanvas
           fitView
           fitViewOptions={{
             padding: 0.4,
@@ -114,7 +109,7 @@ const ExampleRealNetwork = () => {
           defaultEdgeOptions={edgeOptions}
         >
           <Background />
-        </ReactFlow>
+        </FlowCanvas>
       </div>
     </>
   );
@@ -145,20 +140,21 @@ const ErdosRenyiRandomNetwork = () => {
   return (
     <>
       <div className="relative">
-        <span className="absolute inset-x-4 inset-y-3 text-sm sm:text-base text-zinc-800 font-mono font-medium">
+        <span className="absolute inset-x-4 inset-y-3 text-sm sm:text-base text-slate-800 font-mono font-medium">
           Random Network
         </span>
         <Button
           variant="outline"
-          className="absolute z-10 bg-white inline-flex items-center py-3 px-3 -top-3 -right-3 sm:px-3 sm:py-1 sm:-top-4 sm:-right-4"
+          aria-label="Regenerate network"
+          className="absolute z-10 bg-paper inline-flex items-center py-3 px-3 -top-3 -right-3 sm:px-3 sm:py-1 sm:-top-4 sm:-right-4"
           onClick={() => generateNetwork(callback)}
         >
           <span className="hidden sm:inline-block">Regenerate Network</span>
-          <FiRefreshCw size={16} className="sm:ml-1.5" />
+          <FiRefreshCw aria-hidden size={16} className="sm:ml-1.5" />
         </Button>
       </div>
-      <div className="h-[350px] p-3 border border-gray-200 rounded-md">
-        <ReactFlow
+      <div className="h-[350px] p-3 border border-slate-200 rounded-md">
+        <FlowCanvas
           fitView
           fitViewOptions={{
             padding: 0.2,
@@ -170,7 +166,7 @@ const ErdosRenyiRandomNetwork = () => {
           defaultEdgeOptions={edgeOptions}
         >
           <Background />
-        </ReactFlow>
+        </FlowCanvas>
       </div>
     </>
   );

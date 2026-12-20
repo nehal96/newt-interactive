@@ -1,4 +1,5 @@
 import { CircuitNode, CircuitEdge } from "./types";
+import { FLOW } from "@viz/flow";
 
 export const initialNodes: CircuitNode[] = [
   {
@@ -10,8 +11,8 @@ export const initialNodes: CircuitNode[] = [
       text: "X",
       style: {
         backgroundColor: "white",
-        borderColor: "#3f3f46",
-        color: "#3f3f46",
+        borderColor: FLOW.node,
+        color: FLOW.node,
       },
     },
   },
@@ -24,8 +25,8 @@ export const initialNodes: CircuitNode[] = [
       text: "Y",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
   },
@@ -38,8 +39,8 @@ export const initialNodes: CircuitNode[] = [
       text: "Z",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
   },
@@ -52,8 +53,8 @@ export const initialNodes: CircuitNode[] = [
       text: "W",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
   },
@@ -65,8 +66,8 @@ export const initialNodes: CircuitNode[] = [
       text: "5",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
   },
@@ -78,8 +79,8 @@ export const initialNodes: CircuitNode[] = [
       text: "6",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
   },
@@ -91,8 +92,8 @@ export const initialNodes: CircuitNode[] = [
       text: "7",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
   },
@@ -104,8 +105,8 @@ export const initialNodes: CircuitNode[] = [
       text: "8",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
   },
@@ -117,7 +118,7 @@ export const initialNodes: CircuitNode[] = [
       text: "9",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
+        color: FLOW.node,
       },
     },
   },
@@ -129,8 +130,8 @@ export const initialNodes: CircuitNode[] = [
       text: "10",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
   },
@@ -142,8 +143,8 @@ export const initialNodes: CircuitNode[] = [
       text: "11",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
   },
@@ -155,8 +156,8 @@ export const initialNodes: CircuitNode[] = [
       text: "12",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
   },
@@ -168,8 +169,8 @@ export const initialNodes: CircuitNode[] = [
       text: "13",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
   },
@@ -181,8 +182,8 @@ export const initialNodes: CircuitNode[] = [
       text: "14",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
   },
@@ -194,8 +195,8 @@ export const initialNodes: CircuitNode[] = [
       text: "15",
       style: {
         backgroundColor: "white",
-        color: "#3f3f46",
-        borderColor: "#3f3f46",
+        color: FLOW.node,
+        borderColor: FLOW.node,
       },
     },
   },

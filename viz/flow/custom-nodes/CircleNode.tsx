@@ -1,10 +1,11 @@
 import { Handle, Position } from "@xyflow/react";
+import { FLOW } from "../palette";
 
 const defaultStyle = {
   width: 25,
   height: 25,
   backgroundColor: "white",
-  border: "1px solid #3f3f46",
+  border: `1px solid ${FLOW.node}`,
   borderRadius: "50%",
   display: "flex",
   justifyContent: "center",
@@ -17,7 +18,7 @@ export const CircleNode = ({ data, isConnectable }) => {
   return (
     <div style={{ ...defaultStyle, ...style }}>
       {text && (
-        <span style={{ color: style?.color || "#3f3f46" }} className="text-xs">
+        <span style={{ color: style?.color || FLOW.node }} className="text-xs">
           {text}
         </span>
       )}

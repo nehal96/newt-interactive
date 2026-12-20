@@ -15,6 +15,12 @@ const BindingMorphPlayer = dynamic(() => import("./BindingMorphPlayer"), {
   loading: () => <Loading3D />,
 });
 
+const LABELS: Record<string, string> = {
+  [BINDING_MORPH_URL]: "3D animation of oxygen binding the heme iron",
+  [LEAN_MORPH_URL]:
+    "3D animation of oxygen binding the heme iron beneath the distal histidine",
+};
+
 type MorphFigureProps = {
   /** Which baked morph to play (see the *_MORPH_URL exports above). */
   url: string;
@@ -35,7 +41,9 @@ type MorphFigureProps = {
 export default function MorphFigure({ url, caption }: MorphFigureProps) {
   return (
     <Lazy3DFigure caption={caption}>
-      {(active) => <BindingMorphPlayer url={url} active={active} />}
+      {(active) => (
+        <BindingMorphPlayer url={url} active={active} label={LABELS[url]} />
+      )}
     </Lazy3DFigure>
   );
 }

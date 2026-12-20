@@ -1,6 +1,6 @@
 import { MdxLayout, ArticleNavigationContainer, PreviousArticleLink, PostArticleSubscribe } from "@ui/article";
 import TippyTooltip from "@ui/controls/TippyTooltip";
-import { ArticleSection } from "@ui/layout";
+import { ArticleSection, Figure } from "@ui/layout";
 import { ImageSeries } from "@ui/prose";
 import MathFormula from "@ui/prose/MathFormula";
 import {
@@ -8,20 +8,15 @@ import {
   NegativeAutoregAccumulationTutorial,
   NegativeAutoregResponseTimeComparisonTutorial,
 } from "./figures";
+import { definePart } from "@lib/piece";
+import series from "./meta";
 
-export const metadata = {
+export const metadata = definePart(series, "/series/systems-biology/autoregulation-2", {
   title: "Dynamics of Negative Autoregulation",
   subtitle: "How self-repression speeds up the response time of gene circuits",
   description: "How self-repression speeds up a gene circuit: derive the response time of negative autoregulation and compare it with simple regulation in interactive charts.",
   keywords: "network motifs, random networks, autoregulation, gene expression, transcription factors, systems biology, cell signaling",
-  ogImage: "https://www.newtinteractive.com/images/og/network-layered.png",
-  url: "https://www.newtinteractive.com/series/systems-biology/autoregulation-2",
-  published: "2024-12-15",
-  series: {
-    name: "Systems Biology",
-    href: "/series/systems-biology",
-  },
-};
+});
 
 In the previous article, we learned that autoregulation, and in particular negative autoregulation, is a motif in biological transcriptional networks; it occurs far more than it would at random. But what, exactly, is negative autoregulation? How does it work, and how does it provide an advantage for organisms?
 
@@ -35,7 +30,7 @@ Before we answer these questions, let's review some of the key concepts and equa
 
 Negative autoregulation occurs when a transcription factor represses its own expression; the protein that the gene expresses binds to its own promoter and inhibits the production of its own mRNA. As the protein concentration increases, it ends up reducing its own rate of production.
 
-<ArticleSection variant="medium">
+<Figure width="wide">
   <ImageSeries
     images={[
       {
@@ -47,7 +42,7 @@ Negative autoregulation occurs when a transcription factor represses its own exp
       },
     ]}
   />
-</ArticleSection>
+</Figure>
 
 In [Transcription Network Basics: Part Three](/series/systems-biology/transcription-network-basics-3), we explored the topic of dynamics and response time for simple regulation, and identified it as an important measure of cellular performance. Using this as a baseline, let's now look at the dynamics and response time for negative autoregulation and compare.
 
@@ -73,9 +68,9 @@ At early times, since <MathFormula tex="X" /> levels are very low, the removal t
 
 Once <MathFormula tex="X" /> reaches the threshold <MathFormula tex="K" />, production immediately goes to zero (as per our step function). To make all of this a little more clear, let's look at this graphically:
 
-<ArticleSection variant="medium">
+<Figure width="wide">
   <NegativeAutoregAccumulationTutorial />
-</ArticleSection>
+</Figure>
 
 From the graph, we can see that the steady state concentration of <MathFormula tex="X" /> is the same as its repression coefficient, <MathFormula tex="K" />:
 
@@ -116,9 +111,9 @@ which, when equated, gives us:
 
 We now have an equation that fairly compares the two designs. Let's explore this mathematically controlled comparison graphically, and see how the response time of negative autoregulation compares with simple regulation.
 
-<ArticleSection variant="large">
+<Figure width="wide">
   <NegativeAutoregResponseTimeComparisonTutorial />
-</ArticleSection>
+</Figure>
 
 For simple regulation, making the promoter stronger increases the steady-state value, possibly to a level that is too high for the cell to function properly. With negative autoregulation, on the other hand, you can pair a very strong promoter, which gives a fast initial rise and then cuts off at the steady-state level. The stronger it is, the faster the rise. Paraphrasing Uri Alon: you can drive fast if you have a powerful engine and good brakes.
 
@@ -126,7 +121,7 @@ For simple regulation, making the promoter stronger increases the steady-state v
 
 Negative autoregulation's speed-up has been proven experimentally in [a paper](https://pubmed.ncbi.nlm.nih.gov/12417193/) by Nitzan Rosenfeld, Michael B. Elowitz, and Uri Alon. The image below shows an adaption of their experimental chart:
 
-<ArticleSection variant="medium">
+<Figure width="wide">
   <ImageSeries images={[{
     src: "/images/negative-autoreg-experiment-chart.png",
     alt: "Negative autoregulation experiment chart",
@@ -134,13 +129,13 @@ Negative autoregulation's speed-up has been proven experimentally in [a paper](h
     height: 958,
     caption: "Adaptation of chart from Rosenfeld et al. (2002) taken from An Introduction to Systems Biology.",
   }]} maxWidth="450px" />
-</ArticleSection>
+</Figure>
 
 The response time of negative autoregulation in their synthetic gene circuit is about 5x as fast as the simple regulation version.
 
 An example that's more relatable easily is our immune cells. When bacteria or viruses invade our body, immune cells need to multiply rapidly to fight the infection. Too many immune cells, however, can cause inflammation and damage healthy tissue. Negative autoregulation helps maintain this delicate balance, allowing for a quick response to a threat but also preventing the immune system from overreacting. The system also enables reaching normal cell levels once the threat is neutralized.
 
-<ArticleSection variant="medium">
+<Figure width="wide">
   <ImageSeries images={[{
     src: "/images/cart-attacking-cancer.jpeg",
     alt: "CAR-T cells attacking cancer",
@@ -148,7 +143,7 @@ An example that's more relatable easily is our immune cells. When bacteria or vi
     height: 467,
     caption: <span>An electron microscopic image showing CAR-T cells (blue) attacking cancer cells (pink). Courtesy of Dr. Prasad Adusumilli, taken from <a href="https://www.mskcc.org/news/how-msk-is-improving-car-t-cell-therapy-for-cancer-treatment" target="_blank" rel="noopener noreferrer">Memorial Sloan Kettering Cancer Center</a>.</span>,
   }]} maxWidth="450px" />
-</ArticleSection>
+</Figure>
 
 Speeding up responses is one of the key advantages of negative autoregulation. In the next article, and the final part on autoregulation, we'll explore another advantage: robustness.
 

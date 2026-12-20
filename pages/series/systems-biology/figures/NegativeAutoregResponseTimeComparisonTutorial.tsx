@@ -1,17 +1,19 @@
 import { useState } from "react";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-  Slider,
-} from "@ui/controls";
+import { Derivation, ParamSlider } from "@ui/controls";
 import { InlineCode } from "@ui/prose";
 import MathFormula from "@ui/prose/MathFormula";
 import { SlideDeck } from "@viz/slides";
-import { VisuallyHidden } from "radix-ui";
 import { cn } from "@lib/utils";
-import { Axes, CURVE, Curve, Guide, Plot, scaleFor, Sub, type Tick } from "./chart";
+import {
+  Axes,
+  CURVE,
+  Curve,
+  Guide,
+  Plot,
+  scaleFor,
+  Sub,
+  type Tick,
+} from "./chart";
 import {
   accumulationCurve,
   getNarCurveData,
@@ -34,92 +36,73 @@ type NegativeAutoregResponseTimeComparisonChartProps = {
 
 const SCALE = scaleFor(20, 210);
 
-const ExactRatioSheet = () => (
-  <Sheet>
-    <SheetTrigger asChild>
-      <button
-        type="button"
-        className="underline decoration-indigo-500 decoration-2 underline-offset-[3px] hover:bg-indigo-100"
-      >
-        the exact ratio
-      </button>
-    </SheetTrigger>
-    <SheetContent>
-      <VisuallyHidden.Root>
-        <SheetTitle>The exact response time ratio</SheetTitle>
-      </VisuallyHidden.Root>
-      <div className="flex flex-col text-sm">
-        <p className="mb-3">
-          the straight line <MathFormula variant="small" tex="X \approx \beta t" />{" "}
-          ignores removal. Keeping it in, production runs at full speed until{" "}
-          <MathFormula variant="small" tex="X" /> reaches{" "}
-          <MathFormula variant="small" tex="K" />:
-        </p>
-        <MathFormula
-          variant="small"
-          className="ml-6"
-          tex="\dfrac{dX}{dt} = \beta_{NAR} - \alpha X \qquad \text{while} \thickspace X < K"
-        />
-        <p className="mt-6 mb-3">
-          solving it the same way as simple regulation, starting from{" "}
-          <MathFormula variant="small" tex="X = 0" />:
-        </p>
-        <MathFormula
-          variant="small"
-          className="ml-6"
-          tex="X(t) = \dfrac{\beta_{NAR}}{\alpha} \left(1 - e^{-\alpha t}\right)"
-        />
-        <p className="mt-6 mb-3">
-          the response time is when <MathFormula variant="small" tex="X" />{" "}
-          reaches half its steady state, <MathFormula variant="small" tex="K/2" />:
-        </p>
-        <MathFormula
-          variant="small"
-          className="ml-6"
-          tex="\dfrac{K}{2} = \dfrac{\beta_{NAR}}{\alpha} \left(1 - e^{-\alpha T_{1/2_{NAR}}}\right)"
-        />
-        <p className="mt-6 mb-3">
-          solving for <MathFormula variant="small" tex="T_{1/2_{NAR}}" />:
-        </p>
-        <MathFormula
-          variant="small"
-          className="ml-6"
-          tex="T_{1/2_{NAR}} = -\dfrac{1}{\alpha} \ln\left(1 - \dfrac{\alpha K}{2\beta_{NAR}}\right)"
-        />
-        <p className="mt-6 mb-3">
-          in the controlled comparison,{" "}
-          <MathFormula variant="small" tex="\alpha K = \beta_{simple}" />.
-          Dividing{" "}
-          <MathFormula
-            variant="small"
-            tex="T_{1/2_{simple}} = \ln(2)/\alpha"
-          />{" "}
-          by it, the <MathFormula variant="small" tex="\alpha" />s cancel:
-        </p>
-        <MathFormula
-          variant="small"
-          className="self-center outline outline-indigo-500 py-2 px-4"
-          tex="\text{ratio} = \dfrac{\ln(2)}{-\ln\left(1 - \dfrac{\beta_{simple}}{2\beta_{NAR}}\right)}"
-        />
-        <p className="mt-6">
-          When the two promoters match, the log is{" "}
-          <MathFormula variant="small" tex="\ln(1/2) = -\ln(2)" />, so the
-          ratio is 1 and the curves are the same. When{" "}
-          <MathFormula variant="small" tex="\beta_{NAR}" /> is much bigger,
-          the fraction inside the log is small, and{" "}
-          <MathFormula variant="small" tex="-\ln(1 - x) \approx x" /> for
-          small <MathFormula variant="small" tex="x" />. That turns the ratio
-          into the simpler{" "}
-          <MathFormula
-            variant="small"
-            tex="2\ln(2) \cdot \beta_{NAR} / \beta_{simple}"
-          />
-          , and the response time into the{" "}
-          <MathFormula variant="small" tex="K / 2\beta_{NAR}" /> from before.
-        </p>
-      </div>
-    </SheetContent>
-  </Sheet>
+const ExactRatioDerivation = () => (
+  <Derivation label="the exact ratio" title="The exact response time ratio">
+    <p className="mb-3">
+      the straight line <MathFormula variant="small" tex="X \approx \beta t" />{" "}
+      ignores removal. Keeping it in, production runs at full speed until{" "}
+      <MathFormula variant="small" tex="X" /> reaches{" "}
+      <MathFormula variant="small" tex="K" />:
+    </p>
+    <MathFormula
+      variant="small"
+      className="ml-6"
+      tex="\dfrac{dX}{dt} = \beta_{NAR} - \alpha X \qquad \text{while} \thickspace X < K"
+    />
+    <p className="mt-6 mb-3">
+      solving it the same way as simple regulation, starting from{" "}
+      <MathFormula variant="small" tex="X = 0" />:
+    </p>
+    <MathFormula
+      variant="small"
+      className="ml-6"
+      tex="X(t) = \dfrac{\beta_{NAR}}{\alpha} \left(1 - e^{-\alpha t}\right)"
+    />
+    <p className="mt-6 mb-3">
+      the response time is when <MathFormula variant="small" tex="X" /> reaches
+      half its steady state, <MathFormula variant="small" tex="K/2" />:
+    </p>
+    <MathFormula
+      variant="small"
+      className="ml-6"
+      tex="\dfrac{K}{2} = \dfrac{\beta_{NAR}}{\alpha} \left(1 - e^{-\alpha T_{1/2_{NAR}}}\right)"
+    />
+    <p className="mt-6 mb-3">
+      solving for <MathFormula variant="small" tex="T_{1/2_{NAR}}" />:
+    </p>
+    <MathFormula
+      variant="small"
+      className="ml-6"
+      tex="T_{1/2_{NAR}} = -\dfrac{1}{\alpha} \ln\left(1 - \dfrac{\alpha K}{2\beta_{NAR}}\right)"
+    />
+    <p className="mt-6 mb-3">
+      in the controlled comparison,{" "}
+      <MathFormula variant="small" tex="\alpha K = \beta_{simple}" />. Dividing{" "}
+      <MathFormula variant="small" tex="T_{1/2_{simple}} = \ln(2)/\alpha" /> by
+      it, the <MathFormula variant="small" tex="\alpha" />s cancel:
+    </p>
+    <MathFormula
+      variant="small"
+      className="self-center outline outline-indigo-500 py-2 px-4"
+      tex="\text{ratio} = \dfrac{\ln(2)}{-\ln\left(1 - \dfrac{\beta_{simple}}{2\beta_{NAR}}\right)}"
+    />
+    <p className="mt-6">
+      When the two promoters match, the log is{" "}
+      <MathFormula variant="small" tex="\ln(1/2) = -\ln(2)" />, so the ratio is
+      1 and the curves are the same. When{" "}
+      <MathFormula variant="small" tex="\beta_{NAR}" /> is much bigger, the
+      fraction inside the log is small, and{" "}
+      <MathFormula variant="small" tex="-\ln(1 - x) \approx x" /> for small{" "}
+      <MathFormula variant="small" tex="x" />. That turns the ratio into the
+      simpler{" "}
+      <MathFormula
+        variant="small"
+        tex="2\ln(2) \cdot \beta_{NAR} / \beta_{simple}"
+      />
+      , and the response time into the{" "}
+      <MathFormula variant="small" tex="K / 2\beta_{NAR}" /> from before.
+    </p>
+  </Derivation>
 );
 
 const Xst = <Sub base="X" sub="st" />;
@@ -195,8 +178,8 @@ export const NegativeAutoregResponseTimeComparisonChart = ({
 // steady state directly, the others derive it from beta/alpha.
 const useParams = <T extends Record<string, number>>(initial: T) => {
   const [params, setParams] = useState(initial);
-  const set = (key: keyof T) => (values: number[]) =>
-    setParams((current) => ({ ...current, [key]: values[0] }));
+  const set = (key: keyof T) => (value: number) =>
+    setParams((current) => ({ ...current, [key]: value }));
 
   return [params, set] as const;
 };
@@ -265,9 +248,8 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
       text: (
         <>
           <p>
-            Let's start by plotting both the negative
-            autoregulation curve (in green) and the simple regulation curve (in
-            grey).
+            Let's start by plotting both the negative autoregulation curve (in
+            green) and the simple regulation curve (in grey).
           </p>
           <p className="mt-4">
             The simple regulation curve, as seen before, is given by the
@@ -332,33 +314,26 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
             controlled comparison).
           </p>
           <div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="\alpha_{simple}" />:{" "}
-                {free.alphaSimpleReg.toFixed(2)}
-              </label>
-              <Slider
-                value={[free.alphaSimpleReg]}
-                onValueChange={setFree("alphaSimpleReg")}
-                min={0.1}
-                max={0.2}
-                step={0.01}
-                className="w-11/12"
-              />
-            </div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="\beta_{NAR}" />: {free.betaNAR.toFixed(2)}
-              </label>
-              <Slider
-                value={[free.betaNAR]}
-                onValueChange={setFree("betaNAR")}
-                min={28}
-                max={50}
-                step={1}
-                className="w-11/12"
-              />
-            </div>
+            <ParamSlider
+              label={<MathFormula tex="\alpha_{simple}" />}
+              name="α simple, removal rate"
+              value={free.alphaSimpleReg}
+              onChange={setFree("alphaSimpleReg")}
+              min={0.1}
+              max={0.2}
+              step={0.01}
+              className="w-11/12"
+            />
+            <ParamSlider
+              label={<MathFormula tex="\beta_{NAR}" />}
+              name="β NAR, promoter strength"
+              value={free.betaNAR}
+              onChange={setFree("betaNAR")}
+              min={28}
+              max={50}
+              step={1}
+              className="w-11/12"
+            />
           </div>
         </>
       ),
@@ -386,19 +361,16 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
             Try changing <MathFormula variant="small" tex="K" /> and see what
             happens:
           </p>
-          <div className="mt-4">
-            <label className="font-medium block mb-1.5">
-              <MathFormula tex="K" />: {free.K.toFixed(2)}
-            </label>
-            <Slider
-              value={[free.K]}
-              onValueChange={setFree("K")}
-              min={60}
-              max={130}
-              step={1}
-              className="w-11/12"
-            />
-          </div>
+          <ParamSlider
+            label={<MathFormula tex="K" />}
+            name="K, repression threshold"
+            value={free.K}
+            onChange={setFree("K")}
+            min={60}
+            max={130}
+            step={1}
+            className="w-11/12"
+          />
         </>
       ),
       interactive: (
@@ -425,59 +397,48 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
             compare?
           </p>
           <div>
+            <ParamSlider
+              label={<MathFormula tex="\beta_{simple}" />}
+              name="β simple, promoter strength"
+              value={matched.betaSimpleReg}
+              onChange={setMatched("betaSimpleReg")}
+              min={12}
+              max={20}
+              step={1}
+              className="w-11/12 mt-6"
+            />
+            <ParamSlider
+              label={<MathFormula tex="\alpha_{simple}" />}
+              name="α simple, removal rate"
+              value={matched.alphaSimpleReg}
+              onChange={setMatched("alphaSimpleReg")}
+              min={0.1}
+              max={0.25}
+              step={0.01}
+              className="w-11/12"
+            />
+            <ParamSlider
+              label={<MathFormula tex="\beta_{NAR}" />}
+              name="β NAR, promoter strength"
+              value={matchedBetaNAR}
+              onChange={setMatched("betaNAR")}
+              min={matched.betaSimpleReg}
+              max={25}
+              step={1}
+              className="w-11/12"
+            />
             <div className="mt-6">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="\beta_{simple}" />:{" "}
-                {matched.betaSimpleReg.toFixed(2)}
-              </label>
-              <Slider
-                value={[matched.betaSimpleReg]}
-                onValueChange={setMatched("betaSimpleReg")}
-                min={12}
-                max={20}
-                step={1}
-                className="w-11/12"
-              />
-            </div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="\alpha_{simple}" />:{" "}
-                {matched.alphaSimpleReg.toFixed(2)}
-              </label>
-              <Slider
-                value={[matched.alphaSimpleReg]}
-                onValueChange={setMatched("alphaSimpleReg")}
-                min={0.1}
-                max={0.25}
-                step={0.01}
-                className="w-11/12"
-              />
-            </div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="\beta_{NAR}" />: {matchedBetaNAR.toFixed(2)}
-              </label>
-              <Slider
-                value={[matchedBetaNAR]}
-                onValueChange={setMatched("betaNAR")}
-                min={matched.betaSimpleReg}
-                max={25}
-                step={1}
-                className="w-11/12"
-              />
-              <div className="mt-6">
-                <MathFormula tex="K" />:{" "}
-                <InlineCode
-                  className={cn(
-                    "bg-slate-200 text-slate-800",
-                    matchedK.toFixed(2) === "100.00"
-                      ? "bg-green-200 text-green-800"
-                      : "bg-red-200 text-red-800"
-                  )}
-                >
-                  {matchedK.toFixed(2)}
-                </InlineCode>
-              </div>
+              <MathFormula tex="K" />:{" "}
+              <InlineCode
+                className={cn(
+                  "bg-slate-200 text-slate-800",
+                  matchedK.toFixed(2) === "100.00"
+                    ? "bg-green-200 text-green-800"
+                    : "bg-red-200 text-red-800"
+                )}
+              >
+                {matchedK.toFixed(2)}
+              </InlineCode>
             </div>
           </div>
         </>
@@ -514,7 +475,7 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
             />
             <p className="mt-2 text-sm text-slate-500">
               for a promoter much stronger than simple regulation's. Here's{" "}
-              <ExactRatioSheet />.
+              <ExactRatioDerivation />.
             </p>
           </div>
           <p>
@@ -538,48 +499,36 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
         <>
           <p>Combining everything:</p>
           <div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula variant="small" tex="\beta_{simple}" />:{" "}
-                {combined.betaSimpleReg.toFixed(2)}
-              </label>
-              <Slider
-                value={[combined.betaSimpleReg]}
-                onValueChange={setCombined("betaSimpleReg")}
-                min={12}
-                max={20}
-                step={1}
-                className="w-11/12"
-              />
-            </div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula variant="small" tex="\alpha_{simple}" />:{" "}
-                {combined.alphaSimpleReg.toFixed(2)}
-              </label>
-              <Slider
-                value={[combined.alphaSimpleReg]}
-                onValueChange={setCombined("alphaSimpleReg")}
-                min={0.1}
-                max={0.25}
-                step={0.01}
-                className="w-11/12"
-              />
-            </div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula variant="small" tex="\beta_{NAR}" />:{" "}
-                {combinedBetaNAR.toFixed(2)}
-              </label>
-              <Slider
-                value={[combinedBetaNAR]}
-                onValueChange={setCombined("betaNAR")}
-                min={combined.betaSimpleReg}
-                max={26}
-                step={1}
-                className="w-11/12"
-              />
-            </div>
+            <ParamSlider
+              label={<MathFormula variant="small" tex="\beta_{simple}" />}
+              name="β simple, promoter strength"
+              value={combined.betaSimpleReg}
+              onChange={setCombined("betaSimpleReg")}
+              min={12}
+              max={20}
+              step={1}
+              className="w-11/12"
+            />
+            <ParamSlider
+              label={<MathFormula variant="small" tex="\alpha_{simple}" />}
+              name="α simple, removal rate"
+              value={combined.alphaSimpleReg}
+              onChange={setCombined("alphaSimpleReg")}
+              min={0.1}
+              max={0.25}
+              step={0.01}
+              className="w-11/12"
+            />
+            <ParamSlider
+              label={<MathFormula variant="small" tex="\beta_{NAR}" />}
+              name="β NAR, promoter strength"
+              value={combinedBetaNAR}
+              onChange={setCombined("betaNAR")}
+              min={combined.betaSimpleReg}
+              max={26}
+              step={1}
+              className="w-11/12"
+            />
             <div className="mt-6 flex flex-col space-y-4 w-11/12">
               <div className="flex justify-between items-center">
                 <label className="font-medium block mb-1.5">
@@ -595,11 +544,7 @@ export const NegativeAutoregResponseTimeComparisonTutorial = () => {
               </div>
               <div className="mt-4 flex justify-between items-center">
                 <label className="font-medium block mb-1.5">
-                  <MathFormula
-                    variant="small"
-                    tex="T_{1/2_{NAR}}"
-                  />
-                  :
+                  <MathFormula variant="small" tex="T_{1/2_{NAR}}" />:
                 </label>
                 <span>
                   <InlineCode variant="medium">{`${tHalfNAR.toFixed(

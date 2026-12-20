@@ -28,18 +28,21 @@ type BindingMorphPlayerProps = {
   url: string;
   /** When false the render loop and playback are paused (off-screen). */
   active?: boolean;
+  label: string;
   className?: string;
 };
 
 export default function BindingMorphPlayer({
   url,
   active = true,
+  label,
   className,
 }: BindingMorphPlayerProps) {
   return (
     <MorphPlayer
       url={url}
       active={active}
+      label={label}
       className={className}
       accentColor={FE_COLOR}
       emphasis={{
