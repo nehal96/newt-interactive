@@ -1,22 +1,9 @@
-// Single source of truth for the hemoglobin essay's color language. Every
-// surface reads its colors from here — the flat SVG schematics, the
-// cooperativity charts, the 3D Mol* viewers, and the color-coded prose terms —
-// so a given entity is the same color everywhere it appears.
-//
-// Chains use ONE scheme, taken from the T<->R switch figure: hue = which αβ
-// half (blue = the fixed reference half, magenta = the half that rotates),
-// lightness = α (lighter) vs β (deeper). The anatomy build-up introduces the
-// chains in the blue/reference half; the magenta half appears only once the
-// second dimer is added and in the quaternary-motion figures, where it reads as
-// "the other identical copy". The flat parts-manifest icons and the 3D anatomy
-// ribbons are tweaked to match this switch palette rather than carrying their
-// own (older blue/green and red/blue) chain colors.
-//
-// `fill` is the shape color; `ink` is a darker, text-legible variant for the
-// color-coded prose terms (see Term.tsx); `light`/`rim` feed the shaded atom
-// spheres and shape outlines where needed.
+// The hemoglobin essay's colours: SVG schematics, charts, Mol* viewers and the
+// colour-coded prose terms all read them from here. `fill` is the shape colour,
+// `ink` a darker text-legible variant for prose terms, `light`/`rim` the atom
+// shading and outlines.
 
-// Must equal Tailwind's `paper`, or the canvas reads as a rectangle on the page.
+// Must equal `--paper` in globals.css, or the canvas reads as a rectangle on the page.
 export const PAPER = "#FBFAF7";
 
 export type Swatch = {
@@ -47,13 +34,8 @@ export const HB = {
   carbon: swatch("#47B894", "#176A50", "#A8E6D2", "#207E62"),
   hydrogen: swatch("#EFEEE9", "#8A897F", "#FFFFFF", "#CDCCC4"),
 
-  // --- chains, colored by TYPE: the molecule is built component-by-component,
-  //     so α and β must read as two distinct parts everywhere (3D ribbons, the
-  //     2D switch, the parts manifest, the prose). Two hues from the switch
-  //     palette — α = blue, β = magenta. In the switch the two αβ halves are then
-  //     told apart by their motion (one half rotates), not by color. ---
-  // `light` carries the soft tint used as the Goodsell chain-blob body fill (the
-  // saturated `fill` stays the blob's outline + inner subunit marks).
+  // --- chains, coloured by type: α blue, β magenta. `light` is the chain-blob
+  //     body fill; `fill` its outline and subunit marks. ---
   alpha: swatch("#3F71D8", "#2A4FA6", "#93B2EC", "#28488F"), // α chain — blue
   beta: swatch("#C04E92", "#8C2F6B", "#DCA0C9", "#8C2F6B"), // β chain — magenta
 
@@ -64,12 +46,8 @@ export const HB = {
   fetalHb: swatch("#D4628A", "#A53C61"), // fetal hemoglobin — lighter rose
 } as const;
 
-// The 2D T<->R switch (and the BPG doorstop that reuses it) draw FOUR chain
-// colors: each chain type keeps its hue (α blue, β magenta), and the two copies
-// are told apart by lightness — the mobile half (₂, the one that rotates) uses
-// the deep canonical hue so it reads as the bold "active" half, and the fixed
-// reference half (₁) a lighter tint. Darker rims on every blob. (The 3D ribbons,
-// manifest and prose stay at the two flat type colors above.)
+// The 2D switch tells the two αβ copies apart by lightness: the mobile half (₂)
+// takes the type hue, the fixed half (₁) a lighter tint.
 export const SWITCH_CHAINS = {
   alpha1: "#7099E8", // α₁ — light blue (fixed reference half)
   alpha2: HB.alpha.fill, // α₂ — deep blue (mobile half, rotates)

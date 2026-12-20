@@ -59,7 +59,7 @@ const SubscribeForm = ({ variant = "card" }: SubscribeFormProps) => {
       className={cn(
         "w-full self-center font-ui",
         card &&
-          "max-w-2xl rounded-xl border border-indigo-200/85 bg-indigo-50/50 p-6 sm:p-9"
+          "max-w-2xl rounded-xl border border-card-edge/85 bg-card/50 p-6 sm:p-9"
       )}
     >
       <h3 className="font-title text-2xl text-ink-900 mb-2">

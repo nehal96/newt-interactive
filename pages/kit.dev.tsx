@@ -80,6 +80,15 @@ export default function Kit() {
             onValueChange={setN}
             options={["1", "2", "4", "10", "50"].map((v) => ({ value: v, label: v }))}
           />
+          <p className="mt-3 text-sm text-ink-500">Inside a panel, <code>variant="tabs"</code>:</p>
+          <Segmented
+            variant="tabs"
+            label="Hill coefficient"
+            value={n}
+            onValueChange={setN}
+            options={["1", "2", "4", "10", "50"].map((v) => ({ value: v, label: v }))}
+            className="mt-2"
+          />
           <p className="mt-3 text-sm text-ink-500">Existing Tabs, for comparison:</p>
           <Tabs value={n} onValueChange={setN} className="mt-2">
             <TabsList>

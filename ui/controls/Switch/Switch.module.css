@@ -2,7 +2,7 @@
   @apply min-w-[42px] min-h-[25px] bg-slate-400 rounded-full relative;
 }
 .switch-root:focus-visible {
-  outline: 2px solid theme("colors.slate.700");
+  outline: 2px solid rgb(var(--slate-700));
   outline-offset: 2px;
 }
 .switch-root[data-state="checked"] {

@@ -2,24 +2,19 @@ import Head from "next/head";
 import Image from "next/image";
 import Link from "next/link";
 import { MdxLayout, PostArticleSubscribe, NextArticleLink, ArticleNavigationContainer } from "@ui/article";
-import { ArticleSection } from "@ui/layout";
+import { ArticleSection, Figure } from "@ui/layout";
 import { ImageSeries } from "@ui/prose";
 import MathFormula from "@ui/prose/MathFormula";
+import { definePart } from "@lib/piece";
+import series from "./meta";
 
-export const metadata = {
+export const metadata = definePart(series, "/series/systems-biology/transcription-network-basics-1", {
   title: "Transcription Network Basics: Part One",
   subtitle: "Understanding the fundamental concepts of transcription networks",
   description: "Explore the fundamental concepts of transcription networks in systems biology. Learn about gene expression, transcription factors, and how cells respond to signals.",
   keywords: "transcription networks, gene expression, transcription factors, systems biology, cell signaling",
-  ogImage: "https://www.newtinteractive.com/images/og/network-layered.png",
-  url: "https://www.newtinteractive.com/series/systems-biology/transcription-network-basics-1",
-  published: "2024-09-26",
   updated: "2024-09-28",
-  series: {
-    name: "Systems Biology",
-    href: "/series/systems-biology",
-  },
-};
+});
 
 Let's say that in one of your cells, the membrane that houses the cell has been damaged. In order to fix it, your cell needs to produce repair proteins. How might it do so?
 
@@ -31,7 +26,7 @@ So, we have a very simple framework so far: a cell receives a signal, begins pro
 
 Proteins are encoded in genes, so when we talk about protein production, we're really talking about gene expression. In our simple model, the presence of a signal promotes gene expression, and its absence stops it. We can show this in a simple diagram:
 
-<ArticleSection variant="medium" className="mt-5 md:mt-4">
+<Figure width="wide">
   <ImageSeries 
     images={[{
       src: "/images/gene-expression-diagram-1.svg",
@@ -41,13 +36,13 @@ Proteins are encoded in genes, so when we talk about protein production, we're r
     }]}
     maxWidth="400px"
   />
-</ArticleSection>
+</Figure>
 
 Let's take a quick look into how gene expression works. A gene is a stretch of DNA that encodes a protein, normally represented in text by a series of bases: ACTAGCC, for example. An enzyme, RNA polymerase, attaches itself to a binding site just preceding the gene, and moves along the gene and uses the information to synthesize messenger RNA, or mRNA for short. This process is called **transcription**. The mRNA is transported to the ribosome, the cell's molecular factory, where it is used to synthesize — amino acid by amino acid — the new protein, in a process known as **translation**. The newly minted protein is then transported, either inside or outside the cell, where it can begin its job.
 
 We can update our diagram to include some of these details:
 
-<ArticleSection variant="medium" className="mt-5 md:mt-4">
+<Figure width="wide">
   <ImageSeries
     images={[
     {
@@ -60,7 +55,7 @@ We can update our diagram to include some of these details:
   ]}
     maxWidth="500px"
   />
-</ArticleSection>
+</Figure>
 
 It still illustrates the same process as the very simplified one above, but with the specific machinery that enable gene expression. There's a small part of the puzzle still missing: how the signal **S** plays a role here. We know, from the simple framework we set up above, that it should play the role of a switch: turn on gene expression when the signal is present; turn off gene expression when it's not.
 
@@ -68,7 +63,7 @@ The missing piece, the macromolecule that enables this switch-like functionality
 
 Let's update our diagram again. The first shows just the changes, the second is the fully labeled diagram:
 
-<ArticleSection variant="medium" className="mt-5 md:mt-4">
+<Figure width="wide">
   <ImageSeries
     images={[
     {
@@ -91,13 +86,13 @@ Let's update our diagram again. The first shows just the changes, the second is 
     },
     ]}
   />
-</ArticleSection>
+</Figure>
 
 This is a simple model of how a cell responds to a signal. Our example, membrane damage, is just one of the many signals cells can send to communicate changes in their environment. Higher temperature, an influx of nutrients or toxins, damage to DNA, and even signaling molecules from other cells (hormones are one example of this) all have their own signals that interact with transcription factors.
 
 Transcription factors are also proteins, so they themselves are encoded in genes, which can be regulated by other transcription factors, which in turn can be regulated by other transcription factors, and so on. This creates a pretty complex set of interactions, and can be modeled as a network — **transcription networks**. As we will uncover in this series, combining transcription factors result in some very interesting properties and incredible solutions life has found for problems it faces. We'll explore how cells can respond instantly, or with a delay when necessary; how they can perform logical operations, their own version of OR and AND gates from computers; how different network structures keep showing up in different forms of life and how they give organisms an evolutionary advantage; how cells can create memory, and much, much more.
 
-<ArticleSection variant="medium" className="mt-5 md:mt-4">  
+<Figure width="wide">
   <ImageSeries
     images={[
       {
@@ -110,7 +105,7 @@ Transcription factors are also proteins, so they themselves are encoded in genes
     ]}
     maxWidth="600px"
   />
-</ArticleSection>
+</Figure>
 
 For now, I'll leave you with this picture of a transcription network that includes about 20% of the genes in *E. coli*. It's pretty complex, but we'll break them into smaller networks and find understandable patterns in this upcoming series. In Part Two, we'll learn about the two types of transcription factors, mathematically model increases or decreases in protein production, and take a closer look at what those arrows in the network represent.
 

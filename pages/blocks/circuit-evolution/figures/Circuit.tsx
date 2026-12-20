@@ -1,8 +1,18 @@
 import { memo, useState } from "react";
-import { ReactFlow, Background, Controls, StraightEdge } from "@xyflow/react";
+import { Background, Controls, StraightEdge } from "@xyflow/react";
 import { FiInfo } from "react-icons/fi";
-import { Button, Checkbox, Dialog, DialogContent, DialogFooter, DialogTitle, DialogHeader, Tabs, TabsTrigger, TabsList, Popover } from "@ui/controls";
-import { CircleNode, NANDNode } from "@viz/flow";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Popover,
+  Segmented,
+} from "@ui/controls";
+import { CircleNode, FlowCanvas, NANDNode } from "@viz/flow";
 import { CIRCUIT_CONFIG } from "./config";
 import {
   SimulationType,
@@ -34,7 +44,7 @@ const Circuit = ({ nodes, edges, onNodesChange, onEdgesChange, theme }) => (
       }
     )}
   >
-    <ReactFlow
+    <FlowCanvas
       fitView
       nodes={nodes}
       edges={edges}
@@ -59,7 +69,7 @@ const Circuit = ({ nodes, edges, onNodesChange, onEdgesChange, theme }) => (
             theme === Theme.EVANGELION,
         })}
       />
-    </ReactFlow>
+    </FlowCanvas>
   </div>
 );
 
@@ -107,16 +117,16 @@ const SimulationTypeToggle = ({
 
   return (
     <div className="flex items-center">
-      <Tabs value={simulationType} onValueChange={handleSimulationTypeChange}>
-        <TabsList>
-          <TabsTrigger className="text-sm" value={SimulationType.MUTATION}>
-            Mutation
-          </TabsTrigger>
-          <TabsTrigger className="text-sm" value={SimulationType.GENERATION}>
-            Generation
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <Segmented
+        label="Simulation type"
+        value={simulationType}
+        onValueChange={handleSimulationTypeChange}
+        className="[&>button]:px-3"
+        options={[
+          { value: SimulationType.MUTATION, label: "Mutation" },
+          { value: SimulationType.GENERATION, label: "Generation" },
+        ]}
+      />
 
       <Dialog open={showResetWarning} onOpenChange={setShowResetWarning}>
         <DialogContent
@@ -227,8 +237,11 @@ const CircuitDisplay = ({
             <Popover
               side={isMobile ? "bottom" : "right"}
               trigger={
-                <button className="text-slate-800 hover:text-slate-900 hover:bg-slate-100 rounded-md p-1 mr-1">
-                  <FiInfo size={16} />
+                <button
+                  aria-label="About simulation types"
+                  className="text-slate-800 hover:text-slate-900 hover:bg-slate-100 rounded-md p-1 mr-1"
+                >
+                  <FiInfo aria-hidden size={16} />
                 </button>
               }
               content={<SimulationTypeInfoPopoverContent />}

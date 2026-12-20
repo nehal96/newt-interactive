@@ -1,6 +1,6 @@
 # Site sweep, December 2026
 
-**Status:** in progress. P1 (#66), P2 (#67) and P3 are done; P4 is next.
+**Status:** in progress. P1 (#66) and P2 (#67) are merged; P3 and P4 are done in #68; P5 is next.
 
 The sweep covers everything published from Systems Biology onward, and the shared `ui/`, `viz/` and `lib/` layers. Reading and Writing Proteins and First Structures are out of scope.
 
@@ -13,33 +13,6 @@ Marks: ✓ means the finding was checked against the code, data or source. ⚠ m
 1. Bio pieces first: Systems Biology, Erdős–Rényi, Circuit Evolution, C1-FFL, Hemoglobin. Plassey comes last.
 2. Within that: behaviour, then waste, then design consistency. Text and fact changes come last, one diff each for Nehal to review. Only mechanical slips (typos, self-contradictions, counts that disagree with the data) go in earlier.
 3. One branch and one PR per phase, shown before committing.
-
-## P4: Roll the kit through the pieces
-
-The kit is on `/kit` (dev server only): `Segmented`, `Chip`, `Label`, `ParamSlider`, `Derivation`, `Figure`, `FlowCanvas`, and `useTextScale` / `scaledFont` in `@viz/chart`.
-
-- **SB:**
-  - `Figure` everywhere, and off the `border rounded-md` / `bg-white` frames.
-  - `ParamSlider` (~8 copies) and `Derivation` (6 spans plus the NAR exact-ratio panel).
-  - Part 3's n tabs → `Segmented`.
-  - `chart.tsx`: text through `useTextScale`. ✓ Its labels render ~7 px at 375 px wide.
-  - The shared Accordion in place of `ErdosReyniAccordion`.
-  - Per-part `url`/`ogImage` derived from `meta.ts` through a `definePart`.
-  - Nav and MDX part titles matched to `meta.ts`.
-  - The direct `@radix-ui/react-*` imports replaced with `radix-ui`.
-- **ER, CE, C1-FFL:**
-  - `Figure` and `FlowCanvas`; ER's graph type and CE's mode tabs → `Segmented`.
-  - Tokens in place of hex.
-  - Labelled icon buttons.
-- **C1-FFL:**
-  - Stack the two panels on phones.
-  - Add a keyboard toggle for Sx; today it's drag-only.
-- **Hemoglobin:**
-  - Native ranges → Slider; chips → `Chip`; T/R → `Segmented`.
-  - `cooperativity/chart.tsx`: text through `useTextScale`.
-  - P50 labelled at the dots, not only in hover tooltips.
-  - Names for the 3D panes.
-  - Comment-policy cleanup: headers that contradict the palette and switch code.
 
 ## P5: Heavier work
 
@@ -59,6 +32,7 @@ The kit is on `/kit` (dev server only): `Segmented`, `Chip`, `Label`, `ParamSlid
 ## Text and facts (last, one diff each)
 
 **Systems Biology**
+- **Part titles:** the nav links and MDX titles ("Transcription Network Basics: Part Two") differ from `meta.ts` ("Activators and Repressors"). `definePart` now derives everything else, so the title is the last hand-typed field.
 - **FormulaReview:** `dX/dt = f(X*) − αX*` should be `− αX` ✓, and its X* definition ("the protein concentration") conflicts with part 2.
 - **autoreg-2:141–151:** immune-cell expansion and CAR-T are population feedback, not transcriptional NAR. TetR (the Rosenfeld circuit) or LexA would fit. ⚠
 - **autoreg-2:153:** promises a "next article … robustness" that doesn't exist. ✓
@@ -126,11 +100,9 @@ The kit is on `/kit` (dev server only): `Segmented`, `Chip`, `Label`, `ParamSlid
 
 ## Open questions for Nehal
 
-- **Circuit Evolution's Evangelion theme:** keep it, or fold it onto site tokens? (P4)
 - **Neutral drift:** accept equal-fitness mutations and allow longer runs? Today almost no run reaches fitness 1. (P5)
 - **Mol\* LRU disposal:** do it in P5, or separately?
 - **KaTeX at build time:** in scope?
-- **BPG doorstop:** the β chains overlap in T, so there's no β–β cleft to put BPG in without redrawing the subunits. (P4)
 - **Distal-His morph camera:** the O₂ crosses the His on screen mid-path, though it's ≥2.7 Å away in 3D. Change the camera?
 
 ## Decisions
@@ -142,6 +114,14 @@ The kit is on `/kit` (dev server only): `Segmented`, `Chip`, `Label`, `ParamSlid
 - **P2, not doing:**
   - Moving the Prism theme out of `globals.css`. It's ~2.9 KB gzipped, and Pages Router only allows global CSS from `_app`, so moving it means a CSS-module rewrite.
   - An immutable cache for public files: og cards and morph PDBs are regenerated under the same names, so they get a day's cache.
+- **P4:**
+  - Flow canvases and the blocks' simulator panels keep their `border-slate-200` frames (Nehal).
+  - `Segmented` has two looks: `pill` on the paper, `tabs` inside a grey panel (Nehal). Part 3's n and the ER explorer use `tabs`.
+  - Circuit Evolution's Evangelion theme stays and covers the whole page (Nehal). The neutrals became CSS-variable tokens and the theme swaps their values on `<html>`; the figure's own Evangelion classes still style its insides. Its theme picker keeps `Tabs`.
+  - The BPG doorstop stays as drawn (Nehal).
+  - "Tokens in place of hex" in the blocks became one `FLOW` palette in `viz/flow`, at the same zinc values: React Flow styles nodes inline, so they can't be classes, and a hue change would be a design change.
+  - `Chip` forwards its ref so the hemoglobin chips keep their tooltips; `ParamSlider` took a `hint` slot for the ER explorer's "max: N".
+  - Hemoglobin comment cleanup stopped at the files P4 touched: the palette and switch headers that contradicted the code, and the headers of the cooperativity and doorstop files. Older multi-paragraph headers elsewhere in the essay are untouched.
 - **P3:**
   - Controls inside figures use `slate`, per CLAUDE.md; the plan's "Slider zinc → ink" was wrong, so zinc became slate.
   - Secondary small text (dates, counts, the footer) stays `ink-400`: Nehal preferred its step below the subtitle to AA (3.28:1). The wall and library keep it too.
@@ -170,3 +150,9 @@ The kit is on `/kit` (dev server only): `Segmented`, `Chip`, `Label`, `ParamSlid
   - Slider/Switch/Accordion/Button/Dialog/Sheet/Tooltip reskinned; Sheet opens in 300 ms and closes in 200 ms, on out-quint.
   - Footnotes on Radix Popover (hover, tap, keyboard), `@tippyjs/react` removed: −12 KB on pages with footnotes, ~+1 KB elsewhere.
   - New `Segmented`, `Chip`, `Label`, `ParamSlider`, `Derivation`, `Figure`, `FlowCanvas`, chart text scaling, and the dev-only `/kit`.
+- **P4:** the kit rolled through the bio pieces (#68).
+  - Systems Biology: `Figure` on every figure; `ParamSlider`, `Derivation` (now keyboard-reachable buttons), `Segmented` for part 3's n, the shared Accordion; chart text holds 11 px on phones; `definePart` derives each part's url, og card, date and series link.
+  - Erdős–Rényi, Circuit Evolution, C1-FFL: `FlowCanvas`, so the page scrolls over them; `Segmented` for graph type and mode; named icon buttons; the Evangelion theme now covers the whole page; one `FLOW` palette. C1-FFL stacks its panels on phones and has a Signal Sx switch that moves Sx as a drag does.
+  - Hemoglobin: `Slider` for both ranges, `Chip` for the effectors, `Segmented` for T/R and the doorstop; P50 numbers at the dots; named 3D panes; chart text scaled.
+  - The design rules moved out of CLAUDE.md into `docs/design-system.md`, which CLAUDE.md imports.
+  - Page JS, gzipped: +1.4 KB on every route, because the new components join the shared barrel chunk and the icon module splits out; +2.2 KB more on SB parts 2, 3 and 5 and +2.1 KB on hemoglobin, for the Radix controls.

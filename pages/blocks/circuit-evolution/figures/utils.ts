@@ -6,11 +6,12 @@ import {
   Theme,
 } from "./types";
 import { CIRCUIT_CONFIG } from "./config";
+import { FLOW } from "@viz/flow";
 
 export const getThemeStyles = (theme: string): NodeStyle => ({
   backgroundColor: theme === Theme.EVANGELION ? "#E65B08" : "#fff",
-  color: theme === Theme.EVANGELION ? "white" : "#3f3f46",
-  borderColor: theme === Theme.EVANGELION ? "#E65B08" : "#3f3f46",
+  color: theme === Theme.EVANGELION ? "white" : FLOW.node,
+  borderColor: theme === Theme.EVANGELION ? "#E65B08" : FLOW.node,
 });
 
 export const formatInitialNodes = (nodes: CircuitNode[], theme: string) => {

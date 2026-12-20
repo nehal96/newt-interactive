@@ -1,6 +1,7 @@
 import { EdgeMarker, MarkerType } from "@xyflow/react";
 import { CircuitNode, CircuitEdge, CircuitNodeTypes } from "./types";
 import { CIRCUIT_CONFIG } from "./config";
+import { FLOW } from "@viz/flow";
 
 export const chartStyles = {
   view: {
@@ -9,7 +10,7 @@ export const chartStyles = {
     padding: { top: 5, right: 10, bottom: 10, left: 25 },
   },
   frame: "#64748b",
-  line: "#3f3f46",
+  line: FLOW.node,
   threshold: "#94a3b8",
   marker: "#ef4444",
   delay: "rgba(254, 243, 199, 0.6)",
@@ -18,12 +19,12 @@ export const chartStyles = {
 export const edgeStyles = {
   markerEnd: {
     type: MarkerType.ArrowClosed,
-    color: "#a1a1aa",
+    color: FLOW.edge,
     width: 8,
     height: 8,
   },
   style: {
-    stroke: "#a1a1aa",
+    stroke: FLOW.edge,
     strokeWidth: 2,
     strokeDasharray: "5,5", // why does changing this to 4,4 make the line animation stutter?
   },
@@ -36,18 +37,18 @@ export const circuitStyles = {
       strokeWidth: 2,
     },
     inactive: {
-      stroke: "#52525b",
+      stroke: FLOW.outline,
       strokeWidth: 1.5,
     },
   },
   edge: {
     active: {
-      stroke: "#3f3f46",
-      markerColor: "#3f3f46",
+      stroke: FLOW.node,
+      markerColor: FLOW.node,
     },
     inactive: {
-      stroke: "#a1a1aa",
-      markerColor: "#a1a1aa",
+      stroke: FLOW.edge,
+      markerColor: FLOW.edge,
     },
   },
   proximityZone: {

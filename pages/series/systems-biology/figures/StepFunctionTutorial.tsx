@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Tabs, TabsList, TabsTrigger } from "@ui/controls";
+import { Segmented } from "@ui/controls";
 import { InlineCode } from "@ui/prose";
 import MathFormula from "@ui/prose/MathFormula";
 import { SlideDeck } from "@viz/slides";
@@ -10,6 +10,8 @@ import {
   getActivatorHillFunctionData,
   getRepressorHillFunctionData,
 } from "./helpers";
+
+const HILL_NS = [1, 2, 4, 10, 50];
 
 export function StepFunctionTutorial() {
   const [activatorN, setActivatorN] = useState(1);
@@ -106,29 +108,14 @@ export function StepFunctionTutorial() {
             </InlineCode>{" "}
             to see how it changes the curve:
           </p>
-          <Tabs
+          <Segmented
+            label="Hill coefficient n"
             value={String(activatorN)}
             onValueChange={(value) => setActivatorN(Number(value))}
-            className="mt-2"
-          >
-            <TabsList className="w-full">
-              <TabsTrigger className="grow" value="1">
-                1
-              </TabsTrigger>
-              <TabsTrigger className="grow" value="2">
-                2
-              </TabsTrigger>
-              <TabsTrigger className="grow" value="4">
-                4
-              </TabsTrigger>
-              <TabsTrigger className="grow" value="10">
-                10
-              </TabsTrigger>
-              <TabsTrigger className="grow" value="50">
-                50
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+            options={HILL_NS.map((n) => ({ value: String(n), label: n }))}
+            variant="tabs"
+            className="mt-2 w-full *:grow"
+          />
           <p className="mt-8">
             You'll notice that as <MathFormula tex="n" /> gets large, the curve
             becomes more and more like the step function. In fact, the step

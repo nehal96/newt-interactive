@@ -1,7 +1,16 @@
-import { createContext, type ReactNode, useContext, useId } from "react";
-import { Slider, Switch } from "@ui/controls";
+import {
+  createContext,
+  type CSSProperties,
+  type ReactNode,
+  useContext,
+  useId,
+  useRef,
+} from "react";
+import { Label, ParamSlider, Switch } from "@ui/controls";
 import { InlineCode } from "@ui/prose";
 import MathFormula from "@ui/prose/MathFormula";
+import { scaledFont, useTextScale } from "@viz/chart";
+import { cn } from "@lib/utils";
 import {
   getResponseCurveData,
   type Point,
@@ -32,6 +41,8 @@ const FRAME = {
   marker: "#334155",
 };
 
+const LABEL_FONT = scaledFont(11);
+
 export type Scale = { x: (v: number) => number; y: (v: number) => number };
 
 export const scaleFor = (xMax: number, yMax: number): Scale => ({
@@ -57,10 +68,10 @@ export const Sub = ({
 }) => (
   <>
     {base}
-    <tspan dy="3.5" fontSize="0.75em">
+    <tspan dy="0.42em" fontSize="0.75em">
       {sub}
     </tspan>
-    {after && <tspan dy="-3.5">{after}</tspan>}
+    {after && <tspan dy="-0.32em">{after}</tspan>}
   </>
 );
 
@@ -80,11 +91,17 @@ export function Plot({
   children: ReactNode;
 }) {
   const id = useId();
+  const ref = useRef<SVGSVGElement>(null);
+  const textScale = useTextScale(ref, VIEW.W);
   const { X0, X1, YT, YB } = PLOT;
   return (
     <svg
+      ref={ref}
       viewBox={`0 0 ${VIEW.W} ${VIEW.H}`}
       className="block h-auto w-full font-ui"
+      style={
+        { "--text-scale": textScale, overflow: "visible" } as CSSProperties
+      }
       role="img"
       aria-labelledby={`${id}-title ${id}-desc`}
     >
@@ -92,12 +109,7 @@ export function Plot({
       <desc id={`${id}-desc`}>{desc}</desc>
       <defs>
         <clipPath id={`${id}-clip`}>
-          <rect
-            x={X0 - 3}
-            y={YT}
-            width={X1 - X0 + 6}
-            height={YB - YT + 3}
-          />
+          <rect x={X0 - 3} y={YT} width={X1 - X0 + 6} height={YB - YT + 3} />
         </clipPath>
       </defs>
       <ClipContext.Provider value={`${id}-clip`}>
@@ -130,7 +142,7 @@ export function Axes({
         x={X1 + 16}
         y={YB}
         fill={FRAME.label}
-        fontSize={11}
+        style={LABEL_FONT}
         dominantBaseline="central"
       >
         {xLabel}
@@ -140,7 +152,7 @@ export function Axes({
           x={16}
           y={yMid}
           fill={FRAME.label}
-          fontSize={11}
+          style={LABEL_FONT}
           textAnchor="middle"
           transform={`rotate(-90 16 ${yMid})`}
         >
@@ -160,7 +172,7 @@ export function Axes({
             x={scale.x(value)}
             y={YB + 14}
             fill={FRAME.label}
-            fontSize={11}
+            style={LABEL_FONT}
             textAnchor="middle"
             dominantBaseline="hanging"
           >
@@ -181,7 +193,7 @@ export function Axes({
             x={X0 - 10}
             y={scale.y(value)}
             fill={FRAME.label}
-            fontSize={11}
+            style={LABEL_FONT}
             textAnchor="end"
             dominantBaseline="central"
           >
@@ -272,7 +284,7 @@ export function Curve({
           x={scale.x(end.x) + 7}
           y={labelY ?? scale.y(end.y)}
           fill={FRAME.comparisonLabel}
-          fontSize={11}
+          style={LABEL_FONT}
           dominantBaseline="central"
         >
           {label}
@@ -477,6 +489,87 @@ type ResponseTimeControlsProps = {
   onShowHalfLife: (value: boolean) => void;
 };
 
+export function SwitchRow({
+  label,
+  checked,
+  onCheckedChange,
+  className,
+}: {
+  label: ReactNode;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  className?: string;
+}) {
+  const id = useId();
+  return (
+    <div
+      className={cn(
+        "mt-8 flex w-11/12 items-center justify-between",
+        className
+      )}
+    >
+      <Label htmlFor={id} className="mr-8 text-base font-normal text-inherit">
+        {label}
+      </Label>
+      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
+    </div>
+  );
+}
+
+const oneDecimal = (v: number) => v.toFixed(1);
+
+export const HillSliders = ({
+  beta,
+  onBeta,
+  K,
+  onK,
+  n,
+  onN,
+}: {
+  beta: number;
+  onBeta: (value: number) => void;
+  K: number;
+  onK: (value: number) => void;
+  n: number;
+  onN: (value: number) => void;
+}) => (
+  <div>
+    <ParamSlider
+      label={<MathFormula tex="\beta" />}
+      name="β, maximal promoter activity"
+      value={beta}
+      onChange={onBeta}
+      min={0}
+      max={20}
+      step={0.1}
+      format={oneDecimal}
+      className="w-11/12"
+    />
+    <ParamSlider
+      label={<MathFormula tex="K" />}
+      name="K, threshold concentration"
+      value={K}
+      onChange={onK}
+      min={1}
+      max={10}
+      step={0.1}
+      format={oneDecimal}
+      className="w-11/12"
+    />
+    <ParamSlider
+      label={<MathFormula tex="n" />}
+      name="n, Hill coefficient"
+      value={n}
+      onChange={onN}
+      min={1}
+      max={4}
+      step={0.1}
+      format={oneDecimal}
+      className="w-11/12"
+    />
+  </div>
+);
+
 export const ResponseTimeControls = ({
   steadyState,
   onSteadyState,
@@ -486,37 +579,33 @@ export const ResponseTimeControls = ({
   onShowHalfLife,
 }: ResponseTimeControlsProps) => (
   <>
-    <div className="flex justify-between mt-8 w-11/12">
-      <label className="flex-start mr-8">Show half-life indicator:</label>
-      <Switch checked={showHalfLife} onCheckedChange={onShowHalfLife} />
-    </div>
+    <SwitchRow
+      label="Show half-life indicator:"
+      checked={showHalfLife}
+      onCheckedChange={onShowHalfLife}
+    />
     <div>
-      <div className="mt-4">
-        <label className="font-medium block mb-1.5">
-          <MathFormula variant="small" tex="Y_{st}" />: {steadyState}
-        </label>
-        <Slider
-          value={[steadyState]}
-          onValueChange={(values) => onSteadyState(values[0])}
-          min={20}
-          max={100}
-          step={1}
-          className="w-11/12"
-        />
-      </div>
-      <div className="mt-4">
-        <label className="font-medium block mb-1.5">
-          <MathFormula variant="small" tex="\alpha" />: {alpha.toFixed(2)}
-        </label>
-        <Slider
-          value={[alpha]}
-          onValueChange={(values) => onAlpha(values[0])}
-          min={0.1}
-          max={1}
-          step={0.01}
-          className="w-11/12"
-        />
-      </div>
+      <ParamSlider
+        label={<MathFormula variant="small" tex="Y_{st}" />}
+        name="Y steady state"
+        value={steadyState}
+        onChange={onSteadyState}
+        min={20}
+        max={100}
+        step={1}
+        format={(v) => v.toFixed(0)}
+        className="w-11/12"
+      />
+      <ParamSlider
+        label={<MathFormula variant="small" tex="\alpha" />}
+        name="α, removal rate"
+        value={alpha}
+        onChange={onAlpha}
+        min={0.1}
+        max={1}
+        step={0.01}
+        className="w-11/12"
+      />
     </div>
     <p className="mt-4">
       Response time <MathFormula variant="small" tex="T_{1/2}" />:{" "}

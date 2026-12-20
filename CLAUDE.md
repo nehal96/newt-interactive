@@ -80,13 +80,12 @@ it as `metadata` and default-exports
 and the homepage is the one exception, skipping `ArticleContainer`.
 
 ```bash
-npm run check                      # tsc + layer lint + content invariants
 npm run new:piece block my-slug    # scaffold prose, meta and figures
 ```
 
-`mdx-components.tsx` themes markdown with an **offset heading map: `###` → `H2`,
-`####` → `H3`.** Author prose in markdown; reach for JSX only for props the
-mapping can't express.
+`mdx-components.tsx` themes markdown, with an offset heading map (see the design
+system). Author prose in markdown; reach for JSX only for props the mapping
+can't express.
 
 ## Rules
 
@@ -105,26 +104,15 @@ mapping can't express.
   catalogue. `sitemap.xml` and `feed.xml` are built from the same rows, so a
   piece with no row is a piece search engines and feed readers never see. Import
   its `meta.ts`; don't retype the title.
-- **Never set a page background.** `bg-paper` is on `<body>` in
-  `styles/globals.css`.
-- **Figures sit on the paper** — no white fill, no frame. The Mol\* canvas
-  clears to `PAPER` in `palette.ts`, which must equal Tailwind's `paper`. White
-  stays for the T↔R tab thumb and the `PartsManifest` frame.
-- **`ink`, not Tailwind `slate`,** for anything framing a page. `slate` stays in
-  the UI *inside* figures (Slider, Tabs, Dialog, Sheet, Popover, tooltips, Flow
-  nodes), which sits against a figure's palette rather than paper.
-- **Three type registers:** `font-title` titles, `font-ui`
-  standfirst/subtitles/dates, `font-mono` labels and code; prose is `font-body`.
-  A new face means a `next/font` loader in `lib/fonts.ts` plus a key in
-  `tailwind.config.js` — a family named directly in Tailwind won't resolve,
-  since next/font hashes family names, and the classes go on `<html>` in
-  `_document.page.tsx` so Radix portals into `<body>` stay in scope.
-- **One `<h1>` per page**, in document order. Index rows are `<h2>`.
-- **Dynamic class names need the Tailwind `safelist`.** Content globs cover
-  `pages/`, `ui/`, `viz/` — not `lib/`, so a colour decided there travels as a
-  CSS variable (`--accent`), never a class.
-- **Never hardcode a hemoglobin figure colour** — `palette.ts` is the source of
-  truth.
+
+## Design
+
+**`docs/design-system.md` governs all UI, figure and styling work** (imported
+below): colour tokens, type registers, figure rules, which control does which
+job, and motion. When a review settles a design question, update it in the same
+PR.
+
+@docs/design-system.md
 
 ## Comments
 
@@ -169,27 +157,6 @@ work, removing what shipped (one line under Done, with the PR) and what was
 dropped (one line under Decisions, with why). When the work ends, mark the
 status closed and keep the file as the record. Mark unchecked claims ⚠.
 Private notes and to-dos don't go here — the repo is public.
-
-## Design detail
-
-Columns are `max-w-prose` (45rem) for essays, `max-w-column` (46rem) for the
-homepage. The index meta line has **no middots** — kind, extent and date are
-separated by their registers and a `gap-x-4`.
-
-**Covers (`ui/site/CoverArt/`)** are drawn, not screenshotted: inline SVG
-from three primitives (node, edge, field), so a new piece means a ~20-line motif
-beside the others (`art: "<motif>"`, or `cover: "<path>"` as the escape hatch).
-Its ramp is literal hex on purpose — that's the motif vocabulary — while colours
-outside it take Tailwind classes to track the site's tokens (`fill-paper`,
-`stroke-ink-400`). Four rules keep the set related:
-
-- **No text inside the art** — illegible at the 160px thumb, sliced by any crop.
-- **Everything inside the safe band** (x 40–280, y 30–150 of 320×180), so one
-  drawing serves thumb and featured sizes.
-- **Space repetitions by their edges, not their centres** — they're different
-  widths, so centre spacing clumps the wide ones.
-- **Exactly one red element**, on the thing worth looking at. Indigo carries
-  structure.
 
 ## The hemoglobin essay (`pages/essays/hemoglobin/figures/`)
 

@@ -4,6 +4,79 @@
 @tailwind utilities;
 
 @layer base {
+  /* The neutrals as "r g b", read by tailwind.config.js. */
+  :root {
+    --paper: 251 250 247;
+    --white: 255 255 255;
+    --ink-100: 238 237 242;
+    --ink-200: 221 220 229;
+    --ink-300: 177 175 192;
+    --ink-400: 139 136 160;
+    --ink-500: 106 104 125; /* 5.17:1 on paper */
+    --ink-600: 88 84 110;
+    --ink-700: 73 70 93;
+    --ink-800: 50 47 65;
+    --ink-900: 26 24 37;
+    --glass-pane: 235 233 249;
+    --glass-edge: 211 206 236;
+    --card: 238 242 255;
+    --card-edge: 199 210 254;
+    --slate-50: 248 250 252;
+    --slate-100: 241 245 249;
+    --slate-150: 233 238 244;
+    --slate-200: 226 232 240;
+    --slate-300: 203 213 225;
+    --slate-400: 148 163 184;
+    --slate-500: 100 116 139;
+    --slate-600: 71 85 105;
+    --slate-700: 51 65 85;
+    --slate-800: 30 41 59;
+    --slate-900: 15 23 42;
+    --slate-950: 2 6 23;
+  }
+
+  /* Circuit Evolution's Evangelion theme, set on <html> by the figure while
+     it's on: the neutral scales flip to dark orange-on-black. */
+  html[data-theme="evangelion"] {
+    color-scheme: dark;
+    --paper: 3 0 1;
+    --white: 49 19 2;
+    --ink-100: 30 12 3;
+    --ink-200: 72 29 4;
+    --ink-300: 98 40 6;
+    --ink-400: 176 76 15;
+    --ink-500: 230 91 8;
+    --ink-600: 249 148 87;
+    --ink-700: 250 172 125;
+    --ink-800: 252 198 165;
+    --ink-900: 253 220 201;
+    --glass-pane: 18 7 2;
+    --glass-edge: 98 40 6;
+    --card: 30 12 3;
+    --card-edge: 98 40 6;
+    --slate-50: 14 5 1;
+    --slate-100: 22 8 2;
+    --slate-150: 30 11 3;
+    --slate-200: 49 19 2;
+    --slate-300: 98 40 6;
+    --slate-400: 150 63 12;
+    --slate-500: 200 82 10;
+    --slate-600: 230 91 8;
+    --slate-700: 247 111 30;
+    --slate-800: 250 172 125;
+    --slate-900: 253 220 201;
+    --slate-950: 254 236 226;
+  }
+
+  html[data-theme="evangelion"] .react-flow__attribution {
+    background: transparent;
+  }
+
+  html[data-theme="evangelion"] .font-title {
+    font-family: var(--font-evangelion), Impact, sans-serif;
+    text-transform: uppercase;
+  }
+
   body {
     @apply bg-paper text-ink-900;
   }
@@ -21,7 +94,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid theme("colors.ink.900");
+    outline: 2px solid rgb(var(--ink-900));
     outline-offset: 2px;
   }
 }

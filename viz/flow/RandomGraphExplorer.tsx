@@ -1,24 +1,37 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
-  ReactFlow,
   Controls,
   Background,
   ReactFlowProvider,
   useReactFlow,
 } from "@xyflow/react";
-import { Button, Slider, Tabs, TabsList, TabsTrigger, Switch, TooltipTrigger, Tooltip, TooltipContent } from "@ui/controls";
-import { InteractiveContainer, InteractiveTutorialContainer, TextContainer } from "@ui/layout";
+import {
+  Button,
+  Label,
+  ParamSlider,
+  Segmented,
+  Switch,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@ui/controls";
+import {
+  InteractiveContainer,
+  InteractiveTutorialContainer,
+  TextContainer,
+} from "@ui/layout";
 import MathFormula from "@ui/prose/MathFormula";
 import "@xyflow/react/dist/style.css";
 import { CircleNode } from "./custom-nodes/CircleNode";
 import FloatingEdge from "./FloatingEdge";
+import { FlowCanvas } from "./FlowCanvas";
 import { getMaxEdges, GraphType, getEdgeOptions } from "./random-graph";
 import { FiInfo } from "react-icons/fi";
 import { useRandomGNMNetwork } from "./hooks";
 
 const GraphTypeTooltip = () => (
   <Tooltip>
-    <TooltipTrigger>
+    <TooltipTrigger aria-label="About graph types">
       <FiInfo size={14} className="ml-[3px] -translate-y-1 inline-block" />
     </TooltipTrigger>
     <TooltipContent>
@@ -35,7 +48,7 @@ const GraphTypeTooltip = () => (
 );
 const AllowSelfLoopsTooltip = () => (
   <Tooltip>
-    <TooltipTrigger>
+    <TooltipTrigger aria-label="About self-loops">
       <FiInfo size={14} className="ml-[3px] -translate-y-1 inline-block" />
     </TooltipTrigger>
     <TooltipContent>
@@ -53,7 +66,9 @@ const edgeTypes = {
 
 type RandomGraphExplorerProps = { selfLoops?: boolean };
 
-const RandomGraphExplorer = ({ selfLoops = false }: RandomGraphExplorerProps) => {
+const RandomGraphExplorer = ({
+  selfLoops = false,
+}: RandomGraphExplorerProps) => {
   const [graphType, setGraphType] = useState<GraphType>("undirected");
   const [withSelfLoops, setWithSelfLoops] = useState(selfLoops);
 
@@ -61,6 +76,7 @@ const RandomGraphExplorer = ({ selfLoops = false }: RandomGraphExplorerProps) =>
   const [numEdges, setNumEdges] = useState(14);
 
   const { fitView } = useReactFlow();
+  const selfLoopsId = useId();
 
   const { nodes, edges, maxEdges, generateNetwork } = useRandomGNMNetwork({
     numNodes,
@@ -111,81 +127,76 @@ const RandomGraphExplorer = ({ selfLoops = false }: RandomGraphExplorerProps) =>
   return (
     <InteractiveTutorialContainer className="flex-col">
       <TextContainer className="lg:w-1/2 w-full max-w-[550px] self-center">
-        <div className="space-y-4">
-          <div className="justify-between flex items-center">
-            <label className="text-sm font-medium">
+        <div className="space-y-4 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-medium text-slate-800">
               Graph type
               <GraphTypeTooltip />
-            </label>
-            <Tabs
-              defaultValue="directed"
+            </span>
+            <Segmented
+              label="Graph type"
+              variant="tabs"
+              className="bg-slate-150 [&>button:hover]:bg-transparent"
               value={graphType}
               onValueChange={onGraphTypeChange}
-            >
-              <TabsList className="bg-slate-150">
-                <TabsTrigger className="hover:bg-transparent" value="directed">
-                  Directed
-                </TabsTrigger>
-                <TabsTrigger
-                  className="hover:bg-transparent"
-                  value="undirected"
-                >
-                  Undirected
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
+              options={[
+                { value: "directed", label: "Directed" },
+                { value: "undirected", label: "Undirected" },
+              ]}
+            />
           </div>
           <div className="flex items-center justify-between">
-            <label className="text-sm font-medium">
+            <Label htmlFor={selfLoopsId}>
               Allow self-loops
               <AllowSelfLoopsTooltip />
-            </label>
+            </Label>
             <Switch
+              id={selfLoopsId}
               checked={withSelfLoops}
               onCheckedChange={onWithSelfLoopsChange}
             />
           </div>
-          <div className="space-y-2">
-            <label className="text-sm font-medium">
-              Number of nodes (
-              <MathFormula variant="small" tex="n" />
-              ): {numNodes}
-            </label>
-            <Slider
-              value={[numNodes]}
-              onValueChange={([value]) => onNumNodesChange(value)}
-              min={2}
-              max={20}
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="text-sm font-medium">
-              Number of edges (
-              <MathFormula variant="small" tex="M" />
-              ): {numEdges}
-              <span className="text-xs text-slate-500 float-right mt-2">
-                max: {maxEdges}
-              </span>
-            </label>
-            <Slider
-              value={[numEdges]}
-              onValueChange={([value]) => setNumEdges(value)}
-              min={0}
-              max={maxEdges}
-            />
-          </div>
+          <ParamSlider
+            label={
+              <>
+                Number of nodes (<MathFormula variant="small" tex="n" />)
+              </>
+            }
+            name="Number of nodes"
+            value={numNodes}
+            onChange={onNumNodesChange}
+            min={2}
+            max={20}
+            step={1}
+            format={(v) => v.toFixed(0)}
+          />
+          <ParamSlider
+            label={
+              <>
+                Number of edges (<MathFormula variant="small" tex="M" />)
+              </>
+            }
+            name="Number of edges"
+            value={numEdges}
+            onChange={setNumEdges}
+            min={0}
+            max={maxEdges}
+            step={1}
+            format={(v) => v.toFixed(0)}
+            hint={`max: ${maxEdges}`}
+          />
         </div>
         <Button
           variant="primary"
-          className="max-w-fit px-4 mt-10 self-center mb-2 bg-zinc-700 hover:bg-zinc-800"
+          className="max-w-fit px-4 mt-10 self-center mb-2"
           onClick={() => generateNetwork(callback)}
         >
           Generate Network
         </Button>
       </TextContainer>
       <InteractiveContainer className="lg:w-1/2">
-        <div className="h-[400px] p-3 border border-gray-200 rounded-md">
-          <ReactFlow
+        <div className="h-[400px] p-3 border border-slate-200 rounded-md">
+          <FlowCanvas
             fitView
             fitViewOptions={{
               maxZoom: 0.7,
@@ -198,7 +209,7 @@ const RandomGraphExplorer = ({ selfLoops = false }: RandomGraphExplorerProps) =>
           >
             <Background />
             <Controls />
-          </ReactFlow>
+          </FlowCanvas>
         </div>
       </InteractiveContainer>
     </InteractiveTutorialContainer>

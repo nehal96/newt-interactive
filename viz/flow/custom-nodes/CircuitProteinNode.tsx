@@ -1,5 +1,6 @@
 import { Handle, Position } from "@xyflow/react";
 import { useEffect, useRef } from "react";
+import { FLOW } from "../palette";
 
 interface CircuitProteinNodeProps {
   data: {
@@ -61,7 +62,7 @@ const CircuitProteinNode = ({ data }: CircuitProteinNodeProps) => {
           cy="15"
           r="12.5"
           fill={isComplete ? "#dcfce7" : "white"}
-          stroke={isComplete ? "#86efac" : "#52525b"}
+          stroke={isComplete ? "#86efac" : FLOW.outline}
           strokeWidth="1"
         />
 

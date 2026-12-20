@@ -1,5 +1,10 @@
 const plugin = require("tailwindcss/plugin");
 
+// Neutrals read an "r g b" triple from globals.css, so a theme can swap them.
+const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+const scale = (name, steps) =>
+  Object.fromEntries(steps.map((step) => [step, token(`${name}-${step}`)]));
+
 const UI_STACK = [
   "var(--font-ui)",
   "system-ui",
@@ -20,29 +25,16 @@ module.exports = {
         xs: "480px",
       },
       colors: {
-        paper: "#FBFAF7",
-        ink: {
-          100: "#EEEDF2",
-          200: "#DDDCE5",
-          300: "#B1AFC0",
-          400: "#8B88A0",
-          500: "#6A687D", // 5.17:1 on paper
-          600: "#58546E",
-          700: "#49465D",
-          800: "#322F41",
-          900: "#1A1825",
-        },
-        glass: {
-          pane: "#EBE9F9",
-          edge: "#D3CEEC",
-        },
+        paper: token("paper"),
+        white: token("white"),
+        ink: scale("ink", [100, 200, 300, 400, 500, 600, 700, 800, 900]),
+        glass: { pane: token("glass-pane"), edge: token("glass-edge") },
+        card: { DEFAULT: token("card"), edge: token("card-edge") },
         "newt-blue": {
           50: "#e9f9ff",
           100: "#d5f5ff",
         },
-        slate: {
-          150: "#e9eef4",
-        },
+        slate: scale("slate", [50, 100, 150, 200, 300, 400, 500, 600, 700, 800, 900, 950]),
         "evangelion-black": "#030001",
         "evangelion-orange": {
           50: "#fddcc9",

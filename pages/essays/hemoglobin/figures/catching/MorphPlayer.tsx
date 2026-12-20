@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import type { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
 import { PluginCommands } from "molstar/lib/mol-plugin/commands";
 import {
@@ -6,6 +6,7 @@ import {
   useMolstarViewer,
   type LoadedStructure,
 } from "../molstar-engine";
+import { Slider } from "@ui/controls";
 import { HB } from "../palette";
 
 // Generic play/scrub player for a baked multi-MODEL morph PDB. The engine
@@ -93,6 +94,8 @@ type MorphPlayerProps = {
   accentColor?: string;
   /** One forward pass duration, ms. */
   durationMs?: number;
+  /** What the 3D pane shows, for screen readers. */
+  label: string;
   className?: string;
 };
 
@@ -109,6 +112,7 @@ export default function MorphPlayer({
   showInteractions = false,
   accentColor = HB.iron.fill,
   durationMs = DEFAULT_DURATION_MS,
+  label: paneLabel,
   className,
 }: MorphPlayerProps) {
   const modelRefRef = useRef<string | null>(null);
@@ -310,6 +314,8 @@ export default function MorphPlayer({
     <div className={className}>
       <div
         ref={outerRef}
+        role="img"
+        aria-label={paneLabel}
         className="relative h-[300px] w-full overflow-hidden rounded-lg bg-paper lg:h-[360px]"
       >
         <div ref={containerRef} className="absolute inset-0" />
@@ -332,17 +338,18 @@ export default function MorphPlayer({
         >
           <ControlIcon kind={icon} />
         </button>
-        <input
-          type="range"
+        <Slider
           min={0}
           max={frameCount - 1}
           step={1}
-          value={frame}
-          onChange={(e) => scrub(Number(e.target.value))}
+          value={[frame]}
+          onValueChange={([value]) => scrub(value)}
           disabled={!ready}
-          aria-label="Animation progress"
-          className="h-1.5 w-full cursor-pointer disabled:cursor-not-allowed"
-          style={{ accentColor }}
+          label="Animation progress"
+          valueText={`Frame ${frame + 1} of ${frameCount}`}
+          style={{ "--accent": accentColor } as CSSProperties}
+          rangeClassName="bg-[var(--accent)]"
+          thumbClassName="border-[var(--accent)] focus-visible:ring-[var(--accent)]"
         />
       </div>
     </div>

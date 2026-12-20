@@ -37,7 +37,8 @@ interface PieceFields {
 }
 
 /** `art` wins if both are set. With neither, the homepage has no image to draw. */
-type PieceImage = { art: Motif; cover?: string } | { art?: never; cover: string };
+type PieceImage =
+  { art: Motif; cover?: string } | { art?: never; cover: string };
 
 export type PieceInput = PieceFields & PieceImage;
 
@@ -54,7 +55,36 @@ export type Piece = PieceInput & {
 export function definePiece(input: PieceInput): Piece {
   const ogImage =
     input.ogImage ??
-    (input.art ? `${SITE_URL}/images/og/${input.art}.png` : `${SITE_URL}${input.cover}`);
+    (input.art
+      ? `${SITE_URL}/images/og/${input.art}.png`
+      : `${SITE_URL}${input.cover}`);
 
   return { ...input, url: `${SITE_URL}${input.href}`, ogImage };
+}
+
+interface PartPage {
+  title: string;
+  subtitle: string;
+  description: string;
+  keywords: string;
+  updated?: string;
+}
+
+/**
+ * A series part's page metadata. Its address, date, og card and series link
+ * come from the series' `meta.ts`, so a part that isn't listed there fails the
+ * build instead of falling out of the index.
+ */
+export function definePart(series: Piece, href: string, page: PartPage) {
+  const part = series.parts?.find((p) => p.href === href);
+  if (!part)
+    throw new Error(`${href} is not listed in ${series.href}'s parts.`);
+
+  return {
+    ...page,
+    url: `${SITE_URL}${href}`,
+    ogImage: series.ogImage,
+    published: part.published,
+    series: { name: series.title, href: series.href },
+  };
 }

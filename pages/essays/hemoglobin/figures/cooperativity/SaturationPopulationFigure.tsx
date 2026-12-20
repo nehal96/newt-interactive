@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
+import { Slider } from "@ui/controls";
 import { cn } from "@lib/utils";
 import {
   CHART,
@@ -13,14 +14,7 @@ import {
   SaturationCurve,
 } from "./chart";
 
-// The saturation curve drawn as a population average: the S-curve up top, and a
-// single row of hemoglobin molecules beneath it. Drag the oxygen pressure and
-// the crowd fills — each molecule is a 2×2 of four O₂ seats (the four hemes from
-// the T↔R figure). Because binding is cooperative, molecules tip nearly all-or-
-// nothing between empty (T) and full (R); the smooth curve is just the average
-// fraction of filled seats over the whole crowd. Pure SVG + a little state, so it
-// renders the resting state on the server and updates only on the reader's input.
-// Model, plot geometry and axes come from the shared ./chart primitives.
+// The saturation curve as a population average: a crowd of molecules whose seats fill as pO₂ rises.
 
 // ---- population row ----------------------------------------------------------
 const N = 12; // molecules in the crowd
@@ -44,7 +38,8 @@ const PRESETS = [
   { p: 40, label: "resting tissue" },
   { p: 95, label: "lungs" },
 ];
-const THUMB = 16; // approx native range-thumb width, to align each preset tick under its value
+// The slider thumb's width: Radix keeps the thumb inside the track, so each preset tick shifts with it.
+const THUMB = 20;
 
 const filledSeatsAt = (f: number) =>
   ORDER.map((rank) => {
@@ -81,15 +76,18 @@ export default function SaturationPopulationFigure({ className }: { className?: 
           </div>
 
           {/* pressure slider — full width, so its right end is always 100 mmHg */}
-          <input
-            type="range"
+          <Slider
             min={0}
             max={100}
             step={1}
-            value={po2}
-            onChange={(e) => setPo2(e.target.valueAsNumber)}
-            aria-label="Oxygen partial pressure in mmHg"
-            className="mt-2 w-full cursor-pointer accent-[#E2533C]"
+            value={[po2]}
+            onValueChange={([value]) => setPo2(value)}
+            label="Oxygen partial pressure"
+            valueText={`${po2} mmHg`}
+            className="mt-2"
+            style={{ "--accent": OXYGEN } as CSSProperties}
+            rangeClassName="bg-[var(--accent)]"
+            thumbClassName="border-[var(--accent)] focus-visible:ring-[var(--accent)]"
           />
 
           {/* tissue presets, pointed under their pressure on the track; clicking moves the slider.

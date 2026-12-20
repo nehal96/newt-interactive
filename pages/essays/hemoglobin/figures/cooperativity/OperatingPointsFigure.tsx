@@ -4,6 +4,7 @@ import {
   ChartFrame,
   Dot,
   N_HILL,
+  NOTE_FONT,
   OXYGEN,
   P50,
   PLOT,
@@ -11,17 +12,11 @@ import {
   py,
   saturation,
   SaturationCurve,
+  TICK_FONT,
 } from "./chart";
 import { ZONES } from "../palette";
 
-// Figure 2 of the Cooperativity section: the same saturation curve, now read for
-// what its shape buys you. The four physiological operating points sit on the
-// curve; a "delivery cliff" band covers the steep middle and a "loading shelf"
-// band covers the high plateau (the 90–100% region, its left edge meeting the
-// curve where saturation crosses 90%). The two right-angle markers make the
-// prose's point literal — the same 20 mmHg pressure drop is a long fall on the
-// cliff (resting→working) but a flat hop on the shelf (lungs→mountain). Static,
-// pure SVG; model, plot box and axes come from the shared ./chart module.
+// The saturation curve read for its shape: operating points, the delivery cliff and the loading shelf.
 
 // The shelf is the high-saturation plateau: the band spans 90–100% saturation and
 // its left edge meets the curve exactly where saturation crosses 90% (≈55 mmHg).
@@ -66,10 +61,10 @@ export default function OperatingPointsFigure({ className }: { className?: strin
           curve where saturation crosses 90% */}
       <rect x={px(12)} y={PLOT.YT} width={px(45) - px(12)} height={PLOT.YB - PLOT.YT} fill={ZONES.cliff} />
       <rect x={px(SHELF_FROM)} y={PLOT.YT} width={PLOT.X1 - px(SHELF_FROM)} height={py(SHELF_SAT) - PLOT.YT} fill={ZONES.shelf} />
-      <text x={(px(12) + px(45)) / 2} y={20} fill={ZONES.cliffInk} fontSize={11} textAnchor="middle">
+      <text x={(px(12) + px(45)) / 2} y={20} fill={ZONES.cliffInk} style={TICK_FONT} textAnchor="middle">
         delivery cliff
       </text>
-      <text x={(px(SHELF_FROM) + PLOT.X1) / 2} y={20} fill={ZONES.shelfInk} fontSize={11} textAnchor="middle">
+      <text x={(px(SHELF_FROM) + PLOT.X1) / 2} y={20} fill={ZONES.shelfInk} style={TICK_FONT} textAnchor="middle">
         loading shelf
       </text>
 
@@ -87,7 +82,7 @@ export default function OperatingPointsFigure({ className }: { className?: strin
         return (
           <g key={pt.p}>
             <Dot x={X} y={Y} fill={OXYGEN} />
-            <text x={X + pt.dx} y={Y + pt.dy} fill={ZONES.pointLabel} fontSize={10} textAnchor={pt.anchor} dominantBaseline="central">
+            <text x={X + pt.dx} y={Y + pt.dy} fill={ZONES.pointLabel} style={NOTE_FONT} textAnchor={pt.anchor} dominantBaseline="central">
               {pt.name}
             </text>
           </g>

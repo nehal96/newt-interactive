@@ -40,6 +40,7 @@ export default function BohrFigure() {
           url={BOHR_MORPH_URL}
           active={active}
           accentColor={PROTON_COLOR}
+          label="3D animation of a proton binding β-His146, which swings to clasp Asp94"
           emphasis={{ element: "H", hex: PROTON_HEX, sizeFactor: PROTON_SIZE }}
           showInteractions
         />

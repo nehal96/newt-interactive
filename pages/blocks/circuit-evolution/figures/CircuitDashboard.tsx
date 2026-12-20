@@ -1,7 +1,14 @@
 import { Fragment, memo, useState } from "react";
 import { Dot, Line, Plot, XAxis, YAxis } from "@viz/chart";
 import { FiInfo, FiSettings, FiX } from "react-icons/fi";
-import { Button, Slider, Popover, TabsTrigger, TabsList, Tabs } from "@ui/controls";
+import {
+  Button,
+  Slider,
+  Popover,
+  TabsTrigger,
+  TabsList,
+  Tabs,
+} from "@ui/controls";
 import MathFormula from "@ui/prose/MathFormula";
 import { SimulationType, Theme } from "./types";
 import { CIRCUIT_CONFIG, fitnessChartColors } from "./config";
@@ -231,13 +238,14 @@ const MutationLog = ({ theme, simulationType, logs, onHide }) => (
       <Button
         variant="ghost"
         onClick={onHide}
+        aria-label="Hide mutation log"
         className={cn("text-sm", {
           "text-evangelion-orange-100 hover:bg-evangelion-orange-100 hover:text-evangelion-black":
             theme === Theme.EVANGELION,
           "text-slate-800": theme !== Theme.EVANGELION,
         })}
       >
-        <FiX size={16} />
+        <FiX aria-hidden size={16} />
       </Button>
     </div>
     <div
@@ -290,6 +298,7 @@ const CircuitOptions = ({
       })}
       trigger={
         <button
+          aria-label="Settings"
           className={cn("rounded-md p-1", {
             "text-evangelion-orange-500 hover:text-evangelion-black hover:bg-evangelion-orange-500":
               theme === Theme.EVANGELION,
@@ -297,7 +306,7 @@ const CircuitOptions = ({
               theme !== Theme.EVANGELION,
           })}
         >
-          <FiSettings size={16} />
+          <FiSettings aria-hidden size={16} />
         </button>
       }
       content={
@@ -317,6 +326,7 @@ const CircuitOptions = ({
                   max={CIRCUIT_CONFIG.VARIATIONS_PER_GENERATION.MAX}
                   min={CIRCUIT_CONFIG.VARIATIONS_PER_GENERATION.MIN}
                   step={CIRCUIT_CONFIG.VARIATIONS_PER_GENERATION.STEP}
+                  label="Variations per generation"
                   className="flex-grow"
                   trackClassName={cn({
                     "bg-evangelion-orange-50": theme === Theme.EVANGELION,
@@ -449,6 +459,7 @@ const CircuitDashboard = ({
                 side={isMobile ? "bottom" : "right"}
                 trigger={
                   <button
+                    aria-label="About the fitness score"
                     className={cn("rounded-md p-1", {
                       "text-evangelion-orange-500 hover:bg-evangelion-orange-500 hover:text-evangelion-black":
                         theme === Theme.EVANGELION,
@@ -456,7 +467,7 @@ const CircuitDashboard = ({
                         theme !== Theme.EVANGELION,
                     })}
                   >
-                    <FiInfo size={16} />
+                    <FiInfo aria-hidden size={16} />
                   </button>
                 }
                 content={<FitnessInfoPopoverContent />}
@@ -502,13 +513,14 @@ const CircuitDashboard = ({
                   <Button
                     variant="ghost"
                     onClick={() => setShowTruthTable(false)}
+                    aria-label="Hide truth table"
                     className={cn("text-sm", {
                       "text-evangelion-orange-100 hover:bg-evangelion-orange-100 hover:text-evangelion-black":
                         theme === Theme.EVANGELION,
                       "text-slate-800": theme !== Theme.EVANGELION,
                     })}
                   >
-                    <FiX size={16} />
+                    <FiX aria-hidden size={16} />
                   </Button>
                 </div>
                 <TruthTable

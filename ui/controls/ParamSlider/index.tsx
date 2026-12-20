@@ -12,6 +12,7 @@ export function ParamSlider({
   max,
   step,
   format = (v) => v.toFixed(2),
+  hint,
   className,
 }: {
   /** What the reader sees, usually a <MathFormula>. */
@@ -24,12 +25,17 @@ export function ParamSlider({
   max: number;
   step: number;
   format?: (value: number) => string;
+  /** A quiet note at the right of the label row, such as the current maximum. */
+  hint?: ReactNode;
   className?: string;
 }) {
   return (
     <div className={cn("mt-4", className)}>
-      <div aria-hidden className="mb-1.5 font-medium">
-        {label}: <span className="tabular-nums">{format(value)}</span>
+      <div className="mb-1.5 flex items-baseline justify-between gap-4">
+        <div aria-hidden className="font-medium">
+          {label}: <span className="tabular-nums">{format(value)}</span>
+        </div>
+        {hint && <span className="text-xs text-slate-500">{hint}</span>}
       </div>
       <Slider
         value={[value]}

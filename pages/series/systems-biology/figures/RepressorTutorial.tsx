@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Slider, Switch } from "@ui/controls";
 import { InlineCode } from "@ui/prose";
 import MathFormula from "@ui/prose/MathFormula";
 import { SlideDeck } from "@viz/slides";
 import { RepressorGraph } from "./RepressorGraph";
+import { HillSliders, SwitchRow } from "./chart";
 import { getRepressorHillFunctionData } from "./helpers";
 
 interface RepressorTutorialProps {
@@ -35,6 +35,17 @@ export const RepressorTutorial = ({
     repressorN,
     0,
     20
+  );
+
+  const sliders = (
+    <HillSliders
+      beta={repressorBeta}
+      onBeta={setRepressorBeta}
+      K={repressorK}
+      onK={setRepressorK}
+      n={repressorN}
+      onN={setRepressorN}
+    />
   );
 
   const slides = [
@@ -77,56 +88,17 @@ export const RepressorTutorial = ({
             <MathFormula variant="small" tex="n" /> to see how they affect the
             curve:
           </p>
-          <div className="flex justify-between mt-6 w-11/12">
-            <label className="flex-start mr-8">
-              Show <MathFormula variant="small" tex="K" /> indicator:
-            </label>
-            <Switch
-              checked={showKIndicator}
-              onCheckedChange={(checked) => setShowKIndicator(checked)}
-            />
-          </div>
-          <div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="\beta" />: {repressorBeta}
-              </label>
-              <Slider
-                value={[repressorBeta]}
-                onValueChange={(values) => setRepressorBeta(values[0])}
-                min={0}
-                max={20}
-                step={0.1}
-                className="w-11/12"
-              />
-            </div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="K" />: {repressorK}
-              </label>
-              <Slider
-                value={[repressorK]}
-                onValueChange={(values) => setRepressorK(values[0])}
-                min={1}
-                max={10}
-                step={0.1}
-                className="w-11/12"
-              />
-            </div>
-            <div className="mt-4">
-              <label className="font-medium block mb-1.5">
-                <MathFormula tex="n" />: {repressorN}
-              </label>
-              <Slider
-                value={[repressorN]}
-                onValueChange={(values) => setRepressorN(values[0])}
-                min={1}
-                max={4}
-                step={0.1}
-                className="w-11/12"
-              />
-            </div>
-          </div>
+          <SwitchRow
+            label={
+              <>
+                Show <MathFormula variant="small" tex="K" /> indicator:
+              </>
+            }
+            checked={showKIndicator}
+            onCheckedChange={setShowKIndicator}
+            className="mt-6"
+          />
+          {sliders}
         </>
       ),
       interactive: (
