@@ -33,16 +33,9 @@ and not the other.**
 
 ### The browserslist floor
 
-`package.json` pins `safari >= 15.4` / `ios_saf >= 15.4`. **Don't "modernise"
-that query to `last N versions` or `defaults` alone** — Safari ships 26.x now,
-so those resolve to Safari 26 only, and autoprefixer stops emitting
-`-webkit-backdrop-filter`. Safari didn't take that property unprefixed until
-18.0, so the navbar's frosted glass degrades to a flat translucent pane on every
-Safari and iOS below 18, with a clean build and no warning.
-
-Hand-writing the prefix doesn't rescue it: autoprefixer owns `backdrop-filter`
-and `remove: true` is its default, so it deletes any prefixed declaration its
-targets say is unnecessary. The targets are the only lever.
+**Don't "modernise" the `browserslist` query in `package.json`.** It keeps the
+navbar's frosted glass working on Safari below 18, and breaking it gives no
+warning. Why: `.claude/rules/browser-support.md`.
 
 ## Architecture
 
@@ -68,7 +61,8 @@ which shows the shared controls) — that's what lets a piece keep its figures i
 its own folder.
 `_app`, `_document`, `404` and `pages/api/*` carry the suffix too or Next stops
 seeing them. Pieces are grouped by kind (`essays/`, `series/`, `blocks/`,
-`notes/`); there are no per-kind landing pages, the homepage indexes everything.
+`notes/`, `campaigns/`); there are no per-kind landing pages, the
+homepage indexes everything.
 
 A piece's `meta.ts` calls `definePiece()` and is its single source of identity —
 `lib/content.ts` imports it rather than restating the title, and `url` and
@@ -76,8 +70,10 @@ A piece's `meta.ts` calls `definePiece()` and is its single source of identity �
 it as `metadata` and default-exports
 `({children}) => <MdxLayout metadata={metadata}>{children}</MdxLayout>`.
 `MdxLayout` is `SeoHead` + `PageShell` (Navbar/`<main>`/Footer) +
-`ArticleContainer`; hand-built pages pass a `metadata` object through it too,
-and the homepage is the one exception, skipping `ArticleContainer`.
+`ArticleContainer`; most hand-built pages pass a `metadata` object through it too.
+The homepage, the 404 and the library use `SeoHead` + `PageShell` directly;
+campaigns use `CampaignLayout`, and the design wall `SeoHead` alone, with no site
+chrome.
 
 ```bash
 npm run new:piece block my-slug    # scaffold prose, meta and figures
@@ -86,6 +82,9 @@ npm run new:piece block my-slug    # scaffold prose, meta and figures
 `mdx-components.tsx` themes markdown, with an offset heading map (see the design
 system). Author prose in markdown; reach for JSX only for props the mapping
 can't express.
+
+Don't create an `app/` directory: it makes Next force `strictNullChecks` into
+`tsconfig.json`, and this repo doesn't type-check under it.
 
 ## Rules
 
@@ -105,21 +104,36 @@ can't express.
   piece with no row is a piece search engines and feed readers never see. Import
   its `meta.ts`; don't retype the title.
 
-## Design
+## Area rules (`.claude/rules/`)
 
-**`docs/design-system.md` governs all UI, figure and styling work** (imported
-below): colour tokens, type registers, figure rules, which control does which
-job, and motion. When a review settles a design question, update it in the same
-PR.
+Each file's `paths` list says which files it covers. Claude Code loads a rule
+when it reads a matching file, so **when planning, or creating files in an area
+you haven't opened yet, read its rule first.**
 
-@docs/design-system.md
+| Rule | Covers |
+| --- | --- |
+| `design-system.md` | All UI, figure and styling work: colour, type, controls, motion, covers |
+| `hemoglobin.md` | The hemoglobin essay: Mol\* engine, lazy 3D, PDBs |
+| `campaigns.md` | Map stories: engine, staging, bakes |
+| `design-in-biology.md` | The design wall: page, data, inbox, artists |
+| `nehals-library.md` | The library: page, data, adding books |
+| `data-and-connectors.md` | Neon, Vercel region, MCP routes, local credentials |
+| `social-cards.md` | Motifs and their 1200×630 cards |
+| `article-export.md` | Essay to Substack export |
+| `browser-support.md` | Why the browserslist query is pinned |
+
+Put an instruction here only if most sessions need it. One that belongs to an
+area goes in that area's rule, and a long reference goes in `docs/` with a
+pointer from the rule. Don't use `@` imports to shorten this file: they load at
+launch all the same. When a review settles a design question, update
+`design-system.md` in the same PR.
 
 ## Comments
 
 Comments drift; the code doesn't. One that restates a value, a decision, or a
 cross-file relationship goes stale the moment either side moves, and the next
 reader takes it as truth. **The default is no comment.** The *why* lives in this
-file and in `docs/hemoglobin/molstar.md` — don't re-narrate it inline.
+file, `.claude/rules/` and `docs/` — don't re-narrate it inline.
 
 Before writing one, ask: *is this a non-obvious invariant at this line that I
 can't recover by reading the code?* If not, don't. Never write:
@@ -157,204 +171,3 @@ work, removing what shipped (one line under Done, with the PR) and what was
 dropped (one line under Decisions, with why). When the work ends, mark the
 status closed and keep the file as the record. Mark unchecked claims ⚠.
 Private notes and to-dos don't go here — the repo is public.
-
-## The hemoglobin essay (`pages/essays/hemoglobin/figures/`)
-
-The reference pattern for interactive-heavy work: narrative sections
-(`anatomy/`, `catching/`, `release/`, `cooperativity/`, `quaternary/`) over
-shared infrastructure.
-
-- `molstar-engine.ts` / `molstar-chrome.ts` / `boot-queue.ts` — the shared Mol\*
-  engine; `boot-queue.ts` caps concurrent plugin boots so a fast scroll past
-  several viewers doesn't jank.
-- `Lazy3DFigure.tsx` — each heavy player is `next/dynamic({ ssr: false })`, boots
-  near the viewport, idles off-screen. This is what the Turbopack bug breaks.
-- `palette.ts` for colour, `Term.tsx` for a term's first mention in prose.
-- Cooperativity's charts are hand-rolled SVG on `cooperativity/chart.tsx`, not
-  Victory.
-- PDBs in `public/structures/` are regenerated from `2HHB.pdb` by the Python
-  scripts in `scripts/`. `anatomy/beats.ts` stays free of Mol\* imports to stay
-  outside the lazy boundary.
-
-**Read `docs/hemoglobin/molstar.md` before touching the 3D code.**
-
-## Nehal's Library (`pages/nehals-library/`)
-
-An unlisted page of every book on the shelves. **Its data is not in the repo.**
-Rows live in a Neon Postgres `books` table (`lib/library/db.ts`), covers in a
-**public** Vercel Blob store (a private store rejects public uploads, and the
-access mode is fixed at creation). The page is ISR: `getStaticProps` reads the
-table, and every write regenerates it through `/api/library/revalidate`.
-
-Books are added by talking to Claude, not by editing code. The MCP connector at
-`/api/mcp/<LIBRARY_MCP_SECRET>` exposes lookup, add, update, cover and search
-tools; its `INSTRUCTIONS` hold the edition rules (the record describes the
-owned copy, so cover and publisher must match the photo). The secret in the
-path is the only auth — rotate the env var to revoke it.
-
-The connector is a **Pages** API route that adapts Node req/res to the Web
-`Request` mcp-handler expects. Don't move it to `app/`: an `app/` directory
-makes Next force `strictNullChecks` into `tsconfig.json`, and this repo
-doesn't type-check under it.
-
-Locally, `vercel env pull .env.development.local` brings the database and Blob
-credentials; `.env.local` is left alone.
-
-**Functions run in `iad1` (`vercel.json`) because the Neon project is in AWS
-`us-east-1`.** Every page rebuild and API call queries it, so a function region
-on the other coast adds a cross-country round trip to each query. Move them
-together.
-
-## Campaigns (`viz/campaign/`, `pages/campaigns/`)
-
-Full-screen map stories rather than articles. The engine is `viz/campaign/`
-(PixiJS, loaded lazily); a campaign is a piece folder whose MDX holds one
-`<Step>` per step and whose `figures/` holds the staging as data, keyed by the
-same step ids. Sprites and grounds are baked offline, never computed in the
-reader's browser. Plassey is unlisted (`UNLISTED` in
-`scripts/check-content.mjs`) until it gets a catalogue row and a motif.
-**Read `docs/campaigns/README.md` before touching the engine or a bake** —
-the maps run at different scales and the chapter zoom depends on that ratio.
-
-## Design in Biology (`pages/design-in-biology/`)
-
-An unlisted, endless wall of modern design in biology: covers, diagrams,
-renderings, posters. **Its data is not in the repo either.** Rows live in a
-`designs` table beside `books`. Originals and resized WebPs are in a Cloudflare
-R2 bucket served at `IMAGES_URL` (`lib/designs/storage.ts`; setup in
-`docs/design-wall/notes/cloudflare.md`, kept out of git). The library's covers stay in Vercel Blob.
-One optional catch-all page serves the wall and every
-`/design-in-biology/<slug>`, so opening a piece is a shallow route change and
-the canvas never remounts. Don't split it into two routes. Its top-level
-segments `inbox`, `artists` and `about` are pages (`RESERVED` in
-`lib/designs/design.ts`), so no piece takes those slugs.
-
-A piece moves through stages, the tabs of `/design-in-biology/inbox`.
-**Finds** are research results in their own `design_finds` table, links and
-thumbnails only. Nothing is downloaded or looked up until Nehal picks one.
-**Inbox** holds what is wanted: picks and uploads waiting for their details, and
-filled-in pieces waiting for approval. **Decide later** holds pieces set aside
-from the inbox (status `later`): leave them there. **Wall** is public. Cleared finds keep
-their row, so the same image is never offered twice. The MCP
-connector at `/api/mcp/designs/<LIBRARY_MCP_SECRET>` lets Claude catalogue them;
-its `INSTRUCTIONS` hold the cataloguing rules. The inbox asks for the same
-secret and sends it as a header, never in a URL.
-
-- `lib/designs/layout.ts` is pure. Each column loops at its own height, so there is no
-  seam. `lib/designs/spread.ts` deals each maker's pieces evenly through the order
-  and the layout avoids stacking lookalikes; a plain shuffle clumps. The order is
-  fixed by the pieces, not random per visit. Search results and a small collection use a finite grid instead.
-- **The homepage's window opens into the wall with nothing moving.**
-  `lib/designs/window.ts` cuts its tiles from the wall's own first layout, and
-  `lib/designs/handoff.ts` passes the wall its starting camera and the images
-  already decoded. Anything that changes the wall's first view (order, stacks,
-  `METRICS`, the home camera) changes both, or the swap jumps.
-- **One microscope lens serves both pages** (`ui/site/WallWindow/Microscope.tsx`): the
-  homepage window and the wall's button. It draws its own magnified copies of
-  the tiles under it from whatever it floats over (`tilesIn`, and the wall's
-  camera each frame), so it never touches the wall's tiles.
-- `wall/Wall.tsx` moves the layer by writing its transform directly. React
-  re-renders only when the view leaves the mounted rectangle, so keep camera
-  state out of `useState`.
-- **A piece's image is never on screen twice.** Opening one moves the camera in
-  on its tile and the floating card holds only words; closing moves the camera
-  back. The page has no site nav: title, search and card float over the wall.
-- Filtered results ripple up in place. Don't send tiles travelling between the
-  wall and the results: where a tile sat on the wall is arbitrary, so the
-  direction reads as noise. Typing animates only the first letter.
-- **The database stores bucket keys, never URLs.** Rows are turned into URLs as
-  they are read, so the images domain is the one setting `IMAGES_URL`, and the
-  details cache's version hash changes with it.
-- Tiles load the WebPs directly, not through `next/image`: zoom changes the
-  width wanted, and each new width would be a billed transformation.
-- **The page ships only `Piece`s**, what it takes to draw and place a tile. Add a
-  field to `Piece` only if the wall itself needs it at once. The rest is fetched
-  when it is needed, each cached for good under the wall's version: `facts`
-  (makers, publication, format, colours) once the wall is up, `words` when
-  someone searches, and a piece's full record from `details?slug=` when its card
-  opens or a mouse rests on it. A new field a card shows goes in the record; one
-  a filter or an artist's page needs goes in `Facts`.
-- **Piece and single-artist pages don't carry the `Piece`s**; they fetch
-  `/api/designs/pieces`. Anything about the whole wall in their props would
-  rewrite every one of them in ISR at each edit.
-- **Every write to `designs` sets `updated_at`.** The wall's pages read the
-  table through `lib/designs/wall.ts`, which re-reads it only when the count of
-  wall pieces or their latest `updated_at` moves, and names the version from
-  that. A write that skips it is never seen until a new deployment. Neon bills
-  every byte it sends, so pages read only the light columns.
-- Search is in the browser (`lib/designs/search.ts`), so a piece's `description`
-  is what makes it findable by look.
-- Tiles at rest load files for at most twice the screen's pixels
-  (`restingSharpness`), on the wall and in the homepage's window alike. The open
-  piece gets the screen's full sharpness.
-
-Research and adding run through `npm run designs -- <command>`
-(`scripts/designs/README.md`): read an article's images at full size, pull
-stills from a video, add a batch to the inbox, check usage, back up to this Mac.
-
-A piece's `sourceText` is the source page's own words and is always shown with
-its credit. `description` is ours and says what the piece looks like: search and
-screen readers use it, and the card never prints it.
-
-`Card.tsx` prints a piece's words for both the wall's card and the inbox, so what
-gets approved is what goes up. Change it there, not in either one.
-
-**Artists** are derived, not stored: `lib/designs/artists.ts` groups the wall's
-pieces by maker name, and a name's slug is its page,
-`/design-in-biology/artists/<slug>`. So one person spelled two ways is two
-artists: keep a maker's name identical on every piece. What we add about them
-(website, their own words with its source, links, Nehal's note) is in the
-`artists` table (`lib/designs/artist-info.ts`), keyed by that slug, and every
-field is optional. A link carries a `kind` (shop, agent, studio, work, more) unless
-it is a social profile: profiles and shops become icons, the rest rows in the
-card's facts. `/artists` lists them by surname (`sort_as` overrides);
-`/about` is the about card. All of these are views of the same catch-all page:
-the card holds a piece, an artist, the list or the about text, and an artist's
-pieces sit in a grid beside their card (`aside` on the wall).
-
-An animated piece keeps its original (`motion_url`, untouched) and a small
-H.264 copy (`video_url`) made by `npm run designs -- videos` with ffmpeg, which
-can't run on Vercel: a piece added through the connector gets its copy only
-when that command is run. A tile plays the copy once, the first time it is in view on a visit; the open tile plays it once over the still,
-with one button for pause, play and replay; it never loops.
-
-A competition's entries go in `competition` and `award`, not `series`: a series
-is stacked into a few tiles. A series made only of covers isn't stacked: each has
-its own tile, in issue order in the card. Picking another from the card swaps the
-two covers' places, so it opens where the reader is and none is on the wall
-twice. `details` holds label and value pairs for facts only
-some pieces have (Technique, Medium); don't add a column for one of those.
-`latin` lists the species and genus names in a piece's words, and `Latin.tsx` sets
-them in italics. The words stay plain text: titles also become URLs and alt text.
-
-## Social cards (`scripts/og-cards.mjs`)
-
-Every `CoverArt` motif rasterised to a 1200×630 PNG in `public/images/og/`, which
-is what the pieces point `ogImage` at. Needs the dev server up; it shoots
-`/og-card`, a capture surface that 404s outside development.
-
-```bash
-node scripts/og-cards.mjs        # → public/images/og/<motif>.png
-```
-
-A new motif means adding it to `lib/motifs.ts` — the `Motif` type and the
-capture surface both read that list, and the script rasterises whatever the
-surface renders — and re-running this. `npm run
-check` fails on a motif with no PNG. Pieces using the `cover:` escape hatch have
-no motif, so their card is hand-made at the same 1200×630.
-
-## Article export (`scripts/article-export/`)
-
-A live essay → Substack-ready markdown + figure screenshots, into
-`docs/<slug>/export/`. Needs the dev server up.
-
-```bash
-node scripts/article-export/cli.mjs all hemoglobin      # extract → shoot → link captions
-node scripts/article-export/cli.mjs record hemoglobin   # animated figures as GIFs (needs ffmpeg)
-```
-
-It relies on every figure rendering as a `<figure>` in document order, so prose
-placeholders and screenshots line up 1:1. `rules.mjs` encodes the project's
-component vocabulary — update it there when shared essay components change. The
-remaining commands and the headless-WebGL gotcha are in that folder's
-`README.md`.

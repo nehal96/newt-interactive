@@ -93,7 +93,7 @@ molstar.org's `villin-md.molx` snapshot.
 
 | Prop | Value | Notes |
 |---|---|---|
-| `renderer.backgroundColor` | `0xffffff` (beats) / `0xfcfbf9` (overview) | warm near-white |
+| `renderer.backgroundColor` | `PAPER` (`palette.ts`) | must equal `--paper`, or the canvas shows as a rectangle |
 | `renderer.ambientIntensity` | `0.4` | |
 | `renderer.interiorDarkening` | `0.5` | |
 | `postprocessing.occlusion` | samples `32`, radius `5`, bias `0.8`, blurKernelSize `15` | the costly part at playback (see §5) |
@@ -150,7 +150,7 @@ pocket.)
 
 ---
 
-## 4. Cinematic techniques (imperative Mol\* calls, verified against 5.9.0)
+## 4. Cinematic techniques (imperative Mol\* calls, verified against 5.9.0; recheck on the installed version)
 
 Things that are easy to get backwards or that drift between versions — confirmed
 against the installed source.
@@ -220,9 +220,7 @@ distance/angle measurements, camera snapshot save/restore.
   `dynamic(..., { ssr: false })` viewers — the lazy chunk is never fetched, so every
   viewer hangs on "Loading 3D…" with **zero console errors and zero failed requests**.
   `next dev` (also Turbopack) loads them fine, so it only bites a deployed / `next
-  start` build — this was the "3D doesn't load on Vercel" bug. The webpack build then
-  needs the `exportsPresence` relaxation in `next.config.js` (drei → three-mesh-bvh
-  imports `BatchedMesh`, absent from the pinned `three@0.139.2`). To verify a
+  start` build — this was the "3D doesn't load on Vercel" bug. To verify a
   *deployed* build renders, scroll a real (or SwiftShader) Chrome and count `canvas` /
   `.msp-plugin` nodes — headless-software GL still won't draw geometry.
 
@@ -244,5 +242,5 @@ bake fewer morph frames, or limit per-frame re-render to the morph subtree.
 - After editing styles/structures, **hard-refresh** (Fast Refresh trap above).
 - For "does it render / look right," use a **real browser**, not headless.
 - The installed Mol\* source under `node_modules/molstar/lib` is the ground truth, but
-  it's pinned to 5.9.0 and not in git — prefer symbol names over line numbers when
+  it isn't in git, and it is newer than the 5.9.0 the techniques in §4 were checked against — prefer symbol names over line numbers when
   citing it, since lines drift.

@@ -20,7 +20,7 @@ Adding a book from a photo or screenshot:
 3. Compare against the photo and fix what's wrong when you call add_book:
    - title with the printed capitalisation (catalogues often return sentence case);
    - publisher = the imprint whose logo is on the spine (e.g. "The Bodley Head", not just "Penguin"); catalogue publishers can be badly wrong;
-   - format: hardcover, paperback, or mass-market (small pocket size);
+   - format: hardcover, paperback, mass-market (small pocket size), or magazine;
    - first_published = the year the work first appeared, not this printing; catalogues often give a reissue year, and nonsense for ancient works (use negative years for BC);
    - kind and genre: reuse an existing genre from list_genres where one fits.
 4. Choose the cover by comparing each candidate with the photo. The right one is this exact edition: same artwork, same type, same publisher logo. Different printings under one ISBN can carry different covers, so a matching title is not enough.
@@ -49,7 +49,7 @@ const editable = {
   kind: KIND,
   genre: z.string(),
   first_published: z.number().int().nullable().describe("Year the work first appeared; negative for BC"),
-  edition_year: z.number().int().nullable(),
+  edition_year: z.number().int().nullable().describe("Year this edition was published, which can be later than first_published"),
   series: z.string().nullable(),
   series_index: z.number().int().nullable(),
   notes: z.string().nullable().describe("Translator, edition details, provenance"),
@@ -140,7 +140,7 @@ function server(origin: string) {
         "add_book",
         {
           title: "Add a book",
-          description: "Add a book to the library and publish it. Pass cover_source (from lookup_isbn's candidates), cover_url, or skip_cover; with none, it uses the first problem-free candidate.",
+          description: "Add a book to the library and publish it. Pass cover_source (from lookup_isbn's candidates), cover_url, or skip_cover; with none, it uses the first problem-free candidate, or the tallest one if every candidate has a problem.",
           inputSchema: z.object({
             isbn: z.string().nullable().describe("ISBN-13 from the photo; null only for books printed without one"),
             ...editable,

@@ -132,7 +132,7 @@ function server(revalidate: (path: string) => Promise<unknown>) {
           "add_from_url",
           {
             title: "Add a piece from a link",
-            description: "Bring an image into the inbox from a direct link to the image file, with any details already known.",
+            description: "Bring an image into the inbox from a direct link to the image file, with any details already known. Stores the still only: a pick's motion_url is not kept, and passing find_id takes the pick off the list, so tell Nehal when a pick is animated. `npm run designs -- add` with its motion field stores the moving version.",
             inputSchema: z.object({
               image_url: z.string().url(),
               details: FIELDS.optional(),
