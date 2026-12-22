@@ -1,7 +1,9 @@
 import { MdxLayout, PostArticleSubscribe } from "@ui/article";
+import UpNext from "@ui/article/UpNext";
 import { ArticleSection } from "@ui/layout";
 import { RobotLocalization } from "./figures";
 import meta from "./meta";
+import next from "../kalman-filters/meta";
 
 export const metadata = meta;
 
@@ -17,6 +19,8 @@ The interactive below has three sections: a general overview, a walkthrough expl
 <ArticleSection variant="large">
   <RobotLocalization />
 </ArticleSection>
+
+<UpNext piece={next} />
 
 <PostArticleSubscribe />
 

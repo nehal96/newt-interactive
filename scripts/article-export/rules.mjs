@@ -29,7 +29,7 @@ export const RULES = {
   headings: { H1: "#", H2: "##", H3: "###", H4: "####" },
 
   // Block components removed entirely (CTAs, layout, subscribe forms).
-  dropBlock: ["PostArticleSubscribe", "PostArticleCTA"],
+  dropBlock: ["UpNext", "PostArticleSubscribe", "PostArticleCTA"],
 
   // Everything else that appears as a block-level capitalized JSX element is
   // treated as a FIGURE → image placeholder. (After inline/heading/drop

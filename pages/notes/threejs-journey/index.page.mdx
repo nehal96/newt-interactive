@@ -1,7 +1,9 @@
 import { MdxLayout, PostArticleSubscribe } from "@ui/article";
+import UpNext from "@ui/article/UpNext";
 import { ArticleSection } from "@ui/layout";
 import { AnimationsSection, CamerasSection, ShadersCodeSandbox, ShaderPatternsCodeSandbox } from "./figures";
 import meta from "./meta";
+import next from "../../blocks/dna/meta";
 
 export const metadata = {
   ...meta,
@@ -46,6 +48,8 @@ A camera is, as you can imagine, what you use to see the scene in Three.js.
 <ArticleSection variant="large" className="mt-5 md:mt-4">
   <ShaderPatternsCodeSandbox />
 </ArticleSection>
+
+<UpNext piece={next} />
 
 <PostArticleSubscribe />
 

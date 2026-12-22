@@ -1,8 +1,10 @@
 import { MdxLayout, PostArticleSubscribe } from "@ui/article";
+import UpNext from "@ui/article/UpNext";
 import { Figure } from "@ui/layout";
 import MathFormula from "@ui/prose/MathFormula";
 import { ErdosRenyiGNMNetwork } from "./figures";
 import meta from "./meta";
+import next from "../circuit-evolution/meta";
 
 export const metadata = meta;
 
@@ -18,6 +20,8 @@ Below is an Erdős-Rényi graph generator for the <MathFormula tex="G(n, M)" /> 
 <Figure width="wide">
   <ErdosRenyiGNMNetwork />
 </Figure>
+
+<UpNext piece={next} />
 
 <PostArticleSubscribe />
 

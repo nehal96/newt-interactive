@@ -1,7 +1,9 @@
 import { MdxLayout, PostArticleSubscribe } from "@ui/article";
+import UpNext from "@ui/article/UpNext";
 import { Figure } from "@ui/layout";
 import { C1FFLDynamicsSimulator } from "./figures";
 import meta from "./meta";
+import next from "../circuit-evolution/meta";
 
 export const metadata = meta;
 
@@ -16,6 +18,8 @@ Try it out below and notice it yourself! Drag signal Sx near protein X to activa
 </Figure>
 
 Sign-sensitive delay here refers to the fact that target gene (Z) accumulation (positive sign) has a delay, but its depletion (negative sign) does not; i.e. it begins depleting immediately after either of the two regulators is removed from the circuit. The delays are shown by yellow boxes in the Z concentration chart. Persistence detection refers to the fact that target gene only begins accumulating after Y* crosses a threshold, making it filter out noise in the circuit, or, in other words, it only responds to a sustained, persistent signal.
+
+<UpNext piece={next} />
 
 <PostArticleSubscribe />
 

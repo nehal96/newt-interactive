@@ -1,10 +1,12 @@
 import { MdxLayout, PostArticleSubscribe } from "@ui/article";
+import UpNext from "@ui/article/UpNext";
 import { Accordion } from "@ui/controls";
 import { Figure } from "@ui/layout";
 import { UnorderedList } from "@ui/prose";
 import MathFormula from "@ui/prose/MathFormula";
 import { CircuitEvolutionSimulation } from "./figures";
 import meta from "./meta";
+import next from "../../essays/hemoglobin/meta";
 
 export const metadata = meta;
 
@@ -46,6 +48,8 @@ The simulator has two types:
 2. **Generation**: In this mode, we simulate <MathFormula tex="N" /> variants of the circuit, each with a single mutation. From these, the highest scoring variant is chosen. This models the process of natural selection, and shows how the circuit reaches closer to the goal over time (and other interesting phenomena, like logarithmic slowdown).
 
 This simulator will be part of the [Systems Biology series](/series/systems-biology), where a more thorough walkthrough will be provided. A future version will also include a more complex model showing how evolution can lead to modularity of circuits when the goals are changed.
+
+<UpNext piece={next} />
 
 <PostArticleSubscribe />
 

@@ -1,4 +1,5 @@
 import { MdxLayout, ArticleNavigationContainer, PreviousArticleLink, PostArticleSubscribe } from "@ui/article";
+import UpNext from "@ui/article/UpNext";
 import TippyTooltip from "@ui/controls/TippyTooltip";
 import { ArticleSection, Figure } from "@ui/layout";
 import { ImageSeries } from "@ui/prose";
@@ -10,6 +11,7 @@ import {
 } from "./figures";
 import { definePart } from "@lib/piece";
 import series from "./meta";
+import next from "../../blocks/c1-ffl/meta";
 
 export const metadata = definePart(series, "/series/systems-biology/autoregulation-2", {
   title: "Dynamics of Negative Autoregulation",
@@ -155,6 +157,8 @@ Speeding up responses is one of the key advantages of negative autoregulation. I
     />
   </ArticleNavigationContainer>
 </ArticleSection>
+
+<UpNext piece={next} />
 
 <PostArticleSubscribe />
 

@@ -1,7 +1,9 @@
 import { MdxLayout, PostArticleSubscribe } from "@ui/article";
+import UpNext from "@ui/article/UpNext";
 import { ArticleSection } from "@ui/layout";
 import { GaussianParameterUpdateTutorial } from "./figures";
 import meta from "./meta";
+import next from "../../essays/hemoglobin/meta";
 
 export const metadata = meta;
 
@@ -14,6 +16,8 @@ In this block, we're going to introduce a simplified version of a very powerful 
 <ArticleSection variant="large">
   <GaussianParameterUpdateTutorial />
 </ArticleSection>
+
+<UpNext piece={next} />
 
 <PostArticleSubscribe />
 
