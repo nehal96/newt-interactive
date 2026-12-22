@@ -19,6 +19,9 @@ module.exports = withMDX({
     "page.tsx",
     ...(process.env.NODE_ENV === "production" ? [] : ["dev.tsx"]),
   ],
+  // Otherwise `next dev` writes an AGENTS.md into the repo.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
   },
