@@ -271,6 +271,9 @@ secret and sends it as a header, never in a URL.
   records come from `/api/designs/details?v=<version>` once the wall is up, cached
   for good under that version. Add a field to `Piece` only if the wall
   itself needs it before then.
+- **Piece and single-artist pages don't carry the `Piece`s**; they fetch
+  `/api/designs/pieces`. Anything about the whole wall in their props would
+  rewrite every one of them in ISR at each edit.
 - **Every write to `designs` sets `updated_at`.** The wall's pages read the
   table through `lib/designs/wall.ts`, which re-reads it only when the count of
   wall pieces or their latest `updated_at` moves, and names the version from

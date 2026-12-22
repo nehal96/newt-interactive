@@ -7,11 +7,12 @@ const RETRY_MS = 4000;
  * The full records, fetched once the wall is up and kept in its order. `settled` turns true when they arrive or
  * the first try fails, so nothing waits for them for ever.
  */
-export function useDetails(pieces: Piece[], version: string) {
+export function useDetails(pieces: Piece[], version: string | null) {
   const [got, setGot] = useState<Map<string, Design>>();
   const [settled, setSettled] = useState(false);
 
   useEffect(() => {
+    if (!version) return;
     let live = true;
     let retry: ReturnType<typeof setTimeout>;
     const load = async (again: boolean) => {
