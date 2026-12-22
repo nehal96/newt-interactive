@@ -1,12 +1,13 @@
-// Everything a card and the search need, which the wall fetches once it is up.
+// One piece's full record, which its card fetches.
 import type { NextApiRequest, NextApiResponse } from "next";
-import { fullWall } from "@lib/designs/wall";
+import { cacheUnder, wallDesign, wallVersion } from "@lib/designs/wall";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") return res.status(405).end();
-  const { designs, version } = await fullWall();
-  // A page from just before or after an edit names another version: answer it, but don't let that answer stick.
-  const current = req.query.v === version;
-  res.setHeader("Cache-Control", current ? "public, max-age=31536000, s-maxage=31536000, immutable" : "public, s-maxage=30");
-  return res.json(designs);
+  const { slug, v } = req.query;
+  if (typeof slug !== "string") return res.status(400).json({ error: "Which piece?" });
+  const [version, design] = await Promise.all([wallVersion(), wallDesign(slug)]);
+  if (!design) return res.status(404).json({ error: "Not on the wall." });
+  cacheUnder(res, v === version);
+  return res.json(design);
 }

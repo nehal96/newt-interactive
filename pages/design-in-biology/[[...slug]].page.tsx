@@ -20,7 +20,7 @@ import { Wall, type WallHandle } from "./wall/Wall";
 import { METRICS, isBounded, layoutFor } from "@lib/designs/layout";
 import { takeArrival } from "@lib/designs/handoff";
 import { arrange, bringToFront, seriesOf } from "@lib/designs/series";
-import { useDetails } from "./wall/use-details";
+import { fetchRecord, useFacts, useRecord, useWords } from "./wall/use-details";
 import { type Pieces, usePieces } from "./wall/use-pieces";
 import { ScopeButton, WallLens, useScope } from "./wall/Scope";
 import { WallLink, FLOAT } from "./Card";
@@ -75,6 +75,8 @@ type Props = {
   /** The path this page was built for, which stands in for the router's until it is ready. */
   at: string[];
 };
+
+const LOOK_MS = 80;
 
 type Page = typeof ARTISTS | typeof ABOUT;
 
@@ -164,7 +166,7 @@ export default function DesignInBiology({ wall: seed, linked, linkedArtist, link
   const input = useRef<HTMLInputElement>(null);
 
   const { pieces, version, loading, failed } = usePieces(seed);
-  const { details, designs, settled } = useDetails(pieces, version);
+  const { facts, listed, settled: factsSettled } = useFacts(pieces, version);
   const members = useMemo(() => seriesOf(pieces), [pieces]);
   const path = router.isReady ? ((router.query.slug as string[] | undefined) ?? []) : at;
   const onArtists = path[0] === ARTISTS;
@@ -172,11 +174,11 @@ export default function DesignInBiology({ wall: seed, linked, linkedArtist, link
   const slug = onArtists || aboutOpen ? null : (path[0] ?? null);
   const by = onArtists ? (path[1] ?? null) : router.isReady && slug && typeof router.query.by === "string" ? router.query.by : null;
   const listOpen = (onArtists && !path[1]) || aboutOpen;
-  const selected = useMemo(() => {
-    const piece = pieces.find((p) => p.slug === slug);
-    const own = linked?.slug === slug ? linked : null;
-    return piece ? (details?.get(piece.slug) ?? own ?? outline(piece)) : own;
-  }, [pieces, details, linked, slug]);
+  const own = slug && linked?.slug === slug ? linked : null;
+  const piece = useMemo(() => pieces.find((p) => p.slug === slug) ?? null, [pieces, slug]);
+  const { record, failed: unread } = useRecord(own ? null : (piece?.slug ?? null), version);
+  const full = own ?? record;
+  const selected = useMemo(() => full ?? (piece && outline(piece, facts?.get(piece.slug))), [full, piece, facts]);
   // The piece last opened in each series stays in front of its stack for the rest of the visit. It takes the front as
   // soon as it opens, so the wall reshapes around it in the same render the camera moves to it.
   const [fronts, setFronts] = useState<ReadonlyMap<string, Piece>>(new Map());
@@ -199,12 +201,12 @@ export default function DesignInBiology({ wall: seed, linked, linkedArtist, link
 
   const info = useArtistInfo(linkedArtist?.info ?? null);
   const artists = useMemo(() => {
-    if (designs) return artistsOf(designs);
+    if (listed) return artistsOf(listed);
     const seed = new Map<string, Artist>();
     if (linkedArtist) seed.set(linkedArtist.artist.slug, linkedArtist.artist);
     for (const a of linkedList ?? []) seed.set(a.slug, a);
     return seed;
-  }, [designs, linkedArtist, linkedList]);
+  }, [listed, linkedArtist, linkedList]);
   const artist = by ? (artists.get(by) ?? null) : null;
   const view = useMemo<View | null>(() => {
     if (artist && !slug) return { kind: "artist", artist, info: info.get(artist.slug) ?? null };
@@ -213,10 +215,15 @@ export default function DesignInBiology({ wall: seed, linked, linkedArtist, link
     return null;
   }, [artist, slug, listOpen, aboutOpen, artists, info, pieces.length]);
 
-  const index = useMemo(() => designs && buildIndex(designs), [designs]);
+  const asking = Boolean(filters.q.trim());
+  const words = useWords(version, searching || asking, () => asking && wall.current?.snapshot());
+  const index = useMemo(() => listed && buildIndex(listed, (d) => words.data?.[d.slug]), [listed, words.data]);
+  // Results wait for the words: found without them, they would change a moment later.
+  const ready = !asking || words.settled;
+  const settled = factsSettled && ready;
   const options = useMemo(() => (index ? facets(index) : NO_OPTIONS), [index]);
   const filtered = isFiltered(filters);
-  const found = useMemo(() => (index && filtered ? search(index, filters) : null), [index, filters, filtered]);
+  const found = useMemo(() => (index && filtered && ready ? search(index, filters) : null), [index, filters, filtered, ready]);
 
   // Two queries with the same results share a layout, so typing a word out doesn't reshuffle the wall at each letter.
   const results = useMemo(() => {
@@ -341,6 +348,15 @@ export default function DesignInBiology({ wall: seed, linked, linkedArtist, link
     return list ? { name: selected!.series!, at: list.findIndex((p) => p.slug === selected!.slug), members: list } : null;
   }, [selected, members]);
   const pick = useCallback((p: Piece) => open(p, false), [open]);
+  // Someone resting on a piece has its record by the time they click. One only passed over isn't fetched.
+  const looking = useRef<ReturnType<typeof setTimeout>>();
+  const look = useCallback(
+    (s: string) => {
+      clearTimeout(looking.current);
+      if (version) looking.current = setTimeout(() => fetchRecord(s, version).catch(() => {}), LOOK_MS);
+    },
+    [version],
+  );
 
   const notice = !found || (results.length > 0 && !found.closest) ? null : results.length ? "Nothing matches all of that. These are the closest." : "Nothing matches.";
 
@@ -354,6 +370,7 @@ export default function DesignInBiology({ wall: seed, linked, linkedArtist, link
         {/* Before the wall: refs attach in tree order, and the wall measures this card to fit a piece beside it. */}
         <Panel
           design={selected}
+          complete={Boolean(full) || unread}
           view={view}
           card={card}
           focus={byKeyboard}
@@ -364,6 +381,7 @@ export default function DesignInBiology({ wall: seed, linked, linkedArtist, link
           onBack={artist && fromList === artist.slug ? openList : undefined}
           series={series}
           onPick={pick}
+          onLook={look}
         />
         {pieces.length === 0 && !loading ? (
           <p className="grid h-full place-items-center font-ui text-ink-500">{failed ? "The wall didn’t load. Reload to try again." : "Nothing on the wall yet."}</p>
@@ -380,6 +398,7 @@ export default function DesignInBiology({ wall: seed, linked, linkedArtist, link
               start={arrival}
               onOpen={open}
               onDismiss={close}
+              onLook={look}
             />
           )
         )}

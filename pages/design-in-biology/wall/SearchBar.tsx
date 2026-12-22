@@ -107,6 +107,7 @@ export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
           enterKeyHint="search"
           value={filters.q}
           onChange={(e) => onChange({ ...filters, q: e.target.value })}
+          onFocus={() => onExpand(true)}
           onBlur={(e) => {
             if (!filters.q && !box.current?.contains(e.relatedTarget)) onExpand(false);
           }}

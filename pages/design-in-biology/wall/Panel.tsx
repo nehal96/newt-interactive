@@ -15,7 +15,7 @@ export type View =
   | { kind: "artists"; artists: Artist[]; info: ReadonlyMap<string, ArtistInfo> }
   | { kind: "about"; count: number; artists: number };
 
-type Shown = { kind: "piece"; design: Design } | View;
+type Shown = { kind: "piece"; design: Design; complete: boolean } | View;
 
 const keyOf = (s: Shown) => (s.kind === "piece" ? `piece:${s.design.slug}` : s.kind === "artist" ? `artist:${s.artist.slug}` : s.kind);
 const labelOf = (s: Shown) => (s.kind === "piece" ? s.design.title : s.kind === "artist" ? s.artist.name : s.kind === "artists" ? "Artists" : "About");
@@ -25,6 +25,8 @@ const FLING_CLOSED = 0.5;
 
 type Props = {
   design: Design | null;
+  /** False while the piece's full record is on its way. */
+  complete: boolean;
   /** Shown when no piece is open. */
   view: View | null;
   card: RefObject<HTMLElement | null>;
@@ -39,12 +41,14 @@ type Props = {
   /** The open piece's series, when it has one: its pieces in order, and where this one falls. */
   series: { name: string; at: number; members: Piece[] } | null;
   onPick: (piece: Piece) => void;
+  /** A piece is being looked at, so it may be opened next. */
+  onLook: (slug: string) => void;
 };
 
-type StripProps = { series: NonNullable<Props["series"]> } & Pick<Props, "onPick">;
+type StripProps = { series: NonNullable<Props["series"]> } & Pick<Props, "onPick" | "onLook">;
 
 /** Stays mounted while its series is open, so its scroll survives a pick. */
-function Strip({ series, onPick }: StripProps) {
+function Strip({ series, onPick, onLook }: StripProps) {
   const list = useRef<HTMLUListElement>(null);
   const placed = useRef(false);
   useLayoutEffect(() => {
@@ -65,6 +69,7 @@ function Strip({ series, onPick }: StripProps) {
         <li key={m.slug} className="shrink-0">
           <button
             onClick={() => onPick(m)}
+            onPointerEnter={(e) => e.pointerType === "mouse" && onLook(m.slug)}
             aria-current={i === series.at}
             aria-label={m.title}
             className={cn(
@@ -82,8 +87,8 @@ function Strip({ series, onPick }: StripProps) {
 }
 
 /** The words about a piece. The picture itself stays on the wall, so it is never shown twice. */
-export function Panel({ design, view, card, focus, onClose, onSearch, onArtist, onList, onBack, series, onPick }: Props) {
-  const now: Shown | null = design ? { kind: "piece", design } : view;
+export function Panel({ design, complete, view, card, focus, onClose, onSearch, onArtist, onList, onBack, series, onPick, onLook }: Props) {
+  const now: Shown | null = design ? { kind: "piece", design, complete } : view;
   // Outlives what it shows by the length of the closing fade.
   const [shown, setShown] = useState(now);
   const wasOpen = useRef(false);
@@ -91,7 +96,7 @@ export function Panel({ design, view, card, focus, onClose, onSearch, onArtist, 
   // Where the list of artists was scrolled to, so coming back from an artist lands on the same names.
   const listScroll = useRef(0);
 
-  if (now && (!shown || keyOf(now) !== keyOf(shown) || (now.kind === "piece" ? now.design !== (shown as typeof now).design : now !== shown))) setShown(now);
+  if (now && (!shown || keyOf(now) !== keyOf(shown) || (now.kind === "piece" ? now.design !== (shown as typeof now).design || complete !== (shown as typeof now).complete : now !== shown))) setShown(now);
   const open = Boolean(now);
   const key = now && keyOf(now);
 
@@ -210,13 +215,18 @@ export function Panel({ design, view, card, focus, onClose, onSearch, onArtist, 
           {shown.kind === "piece" && (
             <>
               <Heading key={`h:${shown.design.slug}`} design={shown.design} onArtist={(name) => onArtist(artistSlug(name))} />
-              {series && <Strip key={series.name} series={series} onPick={onPick} />}
-              <Details
-                key={`d:${shown.design.slug}`}
-                design={shown.design}
-                onSearch={onSearch}
-                series={series && { name: series.name, place: `${series.at + 1} of ${series.members.length}` }}
-              />
+              {series && <Strip key={series.name} series={series} onPick={onPick} onLook={onLook} />}
+              {shown.complete ? (
+                <Details
+                  key={`d:${shown.design.slug}`}
+                  design={shown.design}
+                  onSearch={onSearch}
+                  series={series && { name: series.name, place: `${series.at + 1} of ${series.members.length}` }}
+                />
+              ) : (
+                // Holds a phone's sheet at full height, which most records fill, so the open piece isn't fitted twice.
+                <div className="h-[44vh] md:h-0" />
+              )}
             </>
           )}
           {shown.kind === "artist" && onBack && (

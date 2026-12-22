@@ -11,7 +11,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { cn } from "@lib/utils";
-import { WALL_PATH, srcAt, widthFor } from "@lib/designs/design";
+import { WALL_PATH, restingSharpness, srcAt, widthFor } from "@lib/designs/design";
 import { arriveAt, decoded } from "@lib/designs/handoff";
 import type { WindowTile, WindowTiles } from "@lib/designs/window";
 import { FiX } from "react-icons/fi";
@@ -139,7 +139,7 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
         wide: matchMedia("(min-width: 768px)").matches,
         w: el.clientWidth,
         h: el.clientHeight,
-        dpr: Math.min(3, devicePixelRatio),
+        dpr: restingSharpness(),
       });
     measure();
     const ro = new ResizeObserver(measure);

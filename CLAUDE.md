@@ -267,10 +267,13 @@ secret and sends it as a header, never in a URL.
   details cache's version hash changes with it.
 - Tiles load the WebPs directly, not through `next/image`: zoom changes the
   width wanted, and each new width would be a billed transformation.
-- **The page ships only `Piece`s**, what it takes to draw and place a tile. Full
-  records come from `/api/designs/details?v=<version>` once the wall is up, cached
-  for good under that version. Add a field to `Piece` only if the wall
-  itself needs it before then.
+- **The page ships only `Piece`s**, what it takes to draw and place a tile. Add a
+  field to `Piece` only if the wall itself needs it at once. The rest is fetched
+  when it is needed, each cached for good under the wall's version: `facts`
+  (makers, publication, format, colours) once the wall is up, `words` when
+  someone searches, and a piece's full record from `details?slug=` when its card
+  opens or a mouse rests on it. A new field a card shows goes in the record; one
+  a filter or an artist's page needs goes in `Facts`.
 - **Piece and single-artist pages don't carry the `Piece`s**; they fetch
   `/api/designs/pieces`. Anything about the whole wall in their props would
   rewrite every one of them in ISR at each edit.
@@ -281,6 +284,9 @@ secret and sends it as a header, never in a URL.
   every byte it sends, so pages read only the light columns.
 - Search is in the browser (`lib/designs/search.ts`), so a piece's `description`
   is what makes it findable by look.
+- Tiles at rest load files for at most twice the screen's pixels
+  (`restingSharpness`), on the wall and in the homepage's window alike. The open
+  piece gets the screen's full sharpness.
 
 Research and adding run through `npm run designs -- <command>`
 (`scripts/designs/README.md`): read an article's images at full size, pull
