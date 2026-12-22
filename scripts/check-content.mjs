@@ -2,7 +2,7 @@
 // search engines never see, an og card that was never generated 404s in every
 // share preview, and a canonical on the apex points at a 308.
 
-import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, statSync, globSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const problems = [];
@@ -109,6 +109,24 @@ for (const file of routeFiles) {
   const text = readFileSync(file, "utf8");
   if (!/(export\s+(const|\{)\s*metadata|const\s+metadata\s*=)/.test(text)) {
     fail(`${file} declares no metadata — SeoHead will render an untitled page.`);
+  }
+}
+
+// ── every agent rule still points at real files ───────────────────────────
+// A rule whose path matches nothing never loads, and nothing says so.
+const RULES = ".claude/rules";
+for (const name of readdirSync(RULES).filter((f) => f.endsWith(".md"))) {
+  const text = readFileSync(join(RULES, name), "utf8");
+  const paths = text.match(/^---\npaths:\n((?:  - ".+"\n)+)---\n/);
+  if (!paths) {
+    fail(`${RULES}/${name} has no paths list — it would load in every session.`);
+    continue;
+  }
+  for (const [, pattern] of paths[1].matchAll(/"(.+)"/g)) {
+    if (!globSync(pattern).length) fail(`${RULES}/${name}: "${pattern}" matches no file.`);
+  }
+  if (!readFileSync("CLAUDE.md", "utf8").includes(`\`${name}\``)) {
+    fail(`${RULES}/${name} is missing from the table in CLAUDE.md.`);
   }
 }
 

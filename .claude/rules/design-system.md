@@ -1,3 +1,15 @@
+---
+paths:
+  - "{pages,ui,viz}/**/*.{tsx,jsx,js,mdx,css}"
+  - "pages/**/figures/**"
+  - "viz/**"
+  - "styles/**"
+  - "tailwind.config.js"
+  - "mdx-components.tsx"
+  - "lib/fonts.ts"
+  - "lib/motifs.ts"
+---
+
 # Design system
 
 The site's visual rules, one line each. `/kit` on the dev server shows every

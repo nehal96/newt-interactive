@@ -25,7 +25,7 @@ docs/hemoglobin/export/
 
 Two halves that share an ordered **figure manifest**:
 
-- **`extract`** reads `pages/essays/<slug>/index.mdx` and produces the markdown:
+- **`extract`** reads `pages/essays/<slug>/index.page.mdx` and produces the markdown:
   - `TippyTooltip` footnotes → `[^n]` markers collected under `## Footnotes`
   - `Term` wrappers stripped, `<H2>` → `##`, `&mdash;`/`<sub>` normalized
   - every block-level figure component → a placeholder:

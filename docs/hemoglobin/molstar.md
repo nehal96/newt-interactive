@@ -93,7 +93,7 @@ molstar.org's `villin-md.molx` snapshot.
 
 | Prop | Value | Notes |
 |---|---|---|
-| `renderer.backgroundColor` | `0xffffff` (beats) / `0xfcfbf9` (overview) | warm near-white |
+| `renderer.backgroundColor` | `PAPER` (`palette.ts`) | must equal `--paper`, or the canvas shows as a rectangle |
 | `renderer.ambientIntensity` | `0.4` | |
 | `renderer.interiorDarkening` | `0.5` | |
 | `postprocessing.occlusion` | samples `32`, radius `5`, bias `0.8`, blurKernelSize `15` | the costly part at playback (see §5) |
@@ -150,7 +150,7 @@ pocket.)
 
 ---
 
-## 4. Cinematic techniques (imperative Mol\* calls, verified against 5.9.0)
+## 4. Cinematic techniques (imperative Mol\* calls, verified against 5.9.0; recheck on the installed version)
 
 Things that are easy to get backwards or that drift between versions — confirmed
 against the installed source.
@@ -205,32 +205,29 @@ distance/angle measurements, camera snapshot save/restore.
   once in the mount effect; editing the protein *style* or the structure list looks
   like "nothing changed" under HMR. You need a **full reload** (Cmd+Shift+R) or a
   dev-server restart.
-- **Headless / software GL cannot render Mol\*'s geometry.** Headless Chrome
-  (SwiftShader) draws the gizmo and UI but **not** the instanced structure reps — the
-  canvas comes back empty, with *zero* console errors. A clean headless screenshot
-  proves "the plugin mounted," **not** "it renders." **Visual checks must happen in a
-  real browser** (e.g. the Chrome extension).
-- **RCSB is network-blocked** here (`files.rcsb.org` → 403). Vendor every structure
-  into `/public` and load locally; never fetch at runtime.
+- **A mounted plugin can still be missing its molecules.** The canvas and the axis
+  gizmo draw even when the structures fail, so counting canvases proves nothing.
+  Look at a screenshot and check the console for `TypeError`s. Headless Chrome works
+  for this: a webpack build draws the structures there, with or without the
+  article-export capture flags (tested with Mol\* 5.11.0).
+- **Never fetch structures at runtime.** Vendor every one into `/public` and load it
+  locally. `files.rcsb.org` has been blocked (403) from some work environments.
 - **Mol\* must be client-only.** Loaded via `dynamic(() => import(...), { ssr: false })`,
   needs its CSS imported, and `beats.ts` (the per-beat config) stays Mol\*-import-free
   so the shell can read it server-side without pulling the engine into the bundle.
 - **Build with webpack, not Turbopack** (`next build --webpack`, wired in
-  `package.json`). Next 16.2.6's Turbopack *production* build silently breaks the
-  `dynamic(..., { ssr: false })` viewers — the lazy chunk is never fetched, so every
-  viewer hangs on "Loading 3D…" with **zero console errors and zero failed requests**.
-  `next dev` (also Turbopack) loads them fine, so it only bites a deployed / `next
-  start` build — this was the "3D doesn't load on Vercel" bug. The webpack build then
-  needs the `exportsPresence` relaxation in `next.config.js` (drei → three-mesh-bvh
-  imports `BatchedMesh`, absent from the pinned `three@0.139.2`). To verify a
-  *deployed* build renders, scroll a real (or SwiftShader) Chrome and count `canvas` /
-  `.msp-plugin` nodes — headless-software GL still won't draw geometry.
+  `package.json`). On Next 16.2.6, Turbopack's *production* build never fetched the
+  `dynamic(..., { ssr: false })` chunk, so every viewer hung on "Loading 3D…" with no
+  console errors. This was the "3D doesn't load on Vercel" bug. On 16.2.12 the
+  viewers mount, but Mol\* throws `TypeError`s (`reading 'create'`, `reading
+  'Empty'`) and the molecules are missing (three of 11 checked). `next dev` also uses Turbopack and loads
+  them, so the fault shows only in a deployed or `next start` build.
 
 ---
 
 ## 6. Known perf caveat
 
-Morph playback felt low-FPS (**never measured** — `TODO(perf)`). Likely culprits:
+Morph playback felt low-FPS (**never measured**). Likely culprits:
 `AnimateModelIndex` rebuilds the morph structure every frame, and the whole canvas
 re-renders through the costly villin post-processing (32-sample AO + outline) each
 tick. Levers to explore, *measure first*: drop AO/outline quality during playback,
@@ -242,7 +239,7 @@ bake fewer morph frames, or limit per-frame re-render to the morph subtree.
 
 - `npm run dev` → http://localhost:3000/essays/hemoglobin
 - After editing styles/structures, **hard-refresh** (Fast Refresh trap above).
-- For "does it render / look right," use a **real browser**, not headless.
-- The installed Mol\* source under `node_modules/molstar/lib` is the ground truth, but
-  it's pinned to 5.9.0 and not in git — prefer symbol names over line numbers when
-  citing it, since lines drift.
+- To check that a figure renders, look at it or at a screenshot (see §5).
+- The installed Mol\* source under `node_modules/molstar/lib` is the ground truth. It
+  isn't in git, and it is newer than the 5.9.0 the techniques in §4 were checked
+  against. Cite symbol names, since line numbers move.

@@ -1,30 +1,38 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Newt Interactive
 
-## Getting Started
+The source of [newtinteractive.com](https://www.newtinteractive.com), a site of
+interactive science essays. The prose is MDX. The figures are React components
+that sit inline with the text: SVG charts, 3D structures in Mol\* and
+react-three-fiber, and flow diagrams.
 
-First, run the development server:
+## Run it
+
+Needs Node 22 or later.
 
 ```bash
-npm run dev
-# or
-yarn dev
+npm install
+npm run dev      # http://localhost:3000
+npm run check    # types, import layers and content checks
+npm run build    # production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The essays need no setup. The library and the design wall read a Postgres
+database, so those pages, and a full production build, need `DATABASE_URL`. With
+access to the Vercel project, `vercel env pull .env.development.local` fetches it.
 
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
+## Layout
 
-## Learn More
+| Folder | Holds |
+| --- | --- |
+| `pages/` | Each piece in its own folder: prose, `meta.ts` and figures |
+| `viz/` | What figures are built from: charts, slides, flow diagrams, campaign maps |
+| `ui/` | Shared controls, prose styles and page layout |
+| `lib/` | Plain TypeScript: the catalogue, data access and helpers |
+| `scripts/` | Checks, social cards, article export and structure generation |
+| `docs/` | Longer references and plans |
 
-To learn more about Next.js, take a look at the following resources:
+`npm run new:piece block my-slug` starts a new piece.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/import?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+[`CLAUDE.md`](CLAUDE.md) explains the architecture and the project's rules.
+`.claude/rules/` covers each area in more depth, including the
+[design system](.claude/rules/design-system.md).

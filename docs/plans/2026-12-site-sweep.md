@@ -96,7 +96,7 @@ Marks: ✓ means the finding was checked against the code, data or source. ⚠ m
 - `antialias` only below 2× DPR.
 - Pause the 15 Hz idle render when nothing animates.
 
-**Code:** one `engine/palette.ts`; CLAUDE.md to list `campaigns/` and its exceptions.
+**Code:** one `engine/palette.ts`.
 
 ## Open questions for Nehal
 
@@ -154,5 +154,6 @@ Marks: ✓ means the finding was checked against the code, data or source. ⚠ m
   - Systems Biology: `Figure` on every figure; `ParamSlider`, `Derivation` (now keyboard-reachable buttons), `Segmented` for part 3's n, the shared Accordion; chart text holds 11 px on phones; `definePart` derives each part's url, og card, date and series link.
   - Erdős–Rényi, Circuit Evolution, C1-FFL: `FlowCanvas`, so the page scrolls over them; `Segmented` for graph type and mode; named icon buttons; the Evangelion theme now covers the whole page; one `FLOW` palette. C1-FFL stacks its panels on phones and has a Signal Sx switch that moves Sx as a drag does.
   - Hemoglobin: `Slider` for both ranges, `Chip` for the effectors, `Segmented` for T/R and the doorstop; P50 numbers at the dots; named 3D panes; chart text scaled.
-  - The design rules moved out of CLAUDE.md into `docs/design-system.md`, which CLAUDE.md imports.
+  - The design rules moved out of CLAUDE.md into `docs/design-system.md`, which CLAUDE.md imports
+    (now `.claude/rules/design-system.md`, loaded for UI files only).
   - Page JS, gzipped: +1.4 KB on every route, because the new components join the shared barrel chunk and the icon module splits out; +2.2 KB more on SB parts 2, 3 and 5 and +2.1 KB on hemoglobin, for the Radix controls.

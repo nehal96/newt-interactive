@@ -44,7 +44,7 @@ The other fields are `lib/designs/schema.ts`.
 
 For an animated piece, add `motion`: the MP4, WebM or GIF, as a file or a link.
 It is stored beside the still, untouched, and `add` makes a small H.264 copy
-(`video_url`) that the wall plays once when the piece is opened.
+(`video_url`) that plays once when its tile first comes into view and once when the piece is opened.
 
 A piece from a competition also takes `competition` (no year) and `award`. Facts
 with no field of their own go in `details`:
