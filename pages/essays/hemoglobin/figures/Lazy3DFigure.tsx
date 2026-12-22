@@ -1,5 +1,6 @@
 import { type ReactNode, useRef } from "react";
 import { useInViewport } from "@hooks";
+import { chunkStatus } from "./PaneStatus";
 
 // The shared shell for an inline 3D-morph figure. Owns the lazy lifecycle every
 // such figure needs — boot the (heavy, client-only) player only once it scrolls
@@ -8,15 +9,10 @@ import { useInViewport } from "@hooks";
 // next/dynamic) and a caption. See MorphFigure (catching) and BohrFigure
 // (releasing) for the two callers.
 
-// Loading state for a lazily-imported player chunk (pass as dynamic()'s
-// `loading`). Same height as the player so the layout doesn't jump.
-export function Loading3D() {
-  return (
-    <div className="flex h-[300px] w-full items-center justify-center rounded-lg bg-paper text-xs text-slate-400 lg:h-[360px]">
-      Loading 3D…
-    </div>
-  );
-}
+/** The `loading` option for a player's `next/dynamic` import. */
+export const playerStatus: typeof chunkStatus = (state) => (
+  <div className="h-[300px] lg:h-[360px]">{chunkStatus(state)}</div>
+);
 
 type Lazy3DFigureProps = {
   /**

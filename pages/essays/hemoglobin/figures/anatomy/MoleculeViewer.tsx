@@ -6,6 +6,7 @@ import {
   useMolstarViewer,
   type LoadedStructure,
 } from "../molstar-engine";
+import MolstarPane from "../MolstarPane";
 import { HB, toHex } from "../palette";
 
 // A lightweight, self-contained Mol* viewer for the *anatomy* build-up: load one
@@ -133,6 +134,8 @@ export type MoleculeViewerProps = {
    * is instant (no re-boot). Defaults to true.
    */
   active?: boolean;
+  /** What the pane shows, for screen readers. */
+  label: string;
   className?: string;
 };
 
@@ -148,6 +151,7 @@ export default function MoleculeViewer({
   orientation,
   zoom = 1,
   active = true,
+  label,
   className,
 }: MoleculeViewerProps) {
   // Add this beat's representations to the freshly loaded structure, then lock
@@ -252,7 +256,7 @@ export default function MoleculeViewer({
     if (orientation || zoom !== 1) applyCameraView(plugin, orientation, zoom);
   };
 
-  const { outerRef, containerRef } = useMolstarViewer({
+  const viewer = useMolstarViewer({
     url,
     active,
     build,
@@ -270,20 +274,5 @@ export default function MoleculeViewer({
     ],
   });
 
-  return (
-    <div
-      ref={outerRef}
-      className={className}
-      style={{
-        position: "relative",
-        width: "100%",
-        height: "100%",
-        // Clip Mol*'s (non-composited) viewport chrome to the rounded corners;
-        // the WebGL canvas itself is rounded directly after boot (see engine).
-        overflow: "hidden",
-      }}
-    >
-      <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />
-    </div>
-  );
+  return <MolstarPane viewer={viewer} label={label} className={className} />;
 }

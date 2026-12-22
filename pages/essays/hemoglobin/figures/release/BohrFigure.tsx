@@ -1,5 +1,5 @@
 import dynamic from "next/dynamic";
-import Lazy3DFigure, { Loading3D } from "../Lazy3DFigure";
+import Lazy3DFigure, { playerStatus } from "../Lazy3DFigure";
 import { HB, toHex } from "../palette";
 
 // The Bohr salt-bridge morph: an incoming proton lands on β-His146 and its ring
@@ -21,7 +21,7 @@ const PROTON_SIZE = 0.55;
 // kept out of SSR / the initial bundle and only mounted once it nears the screen.
 const MorphPlayer = dynamic(() => import("../catching/MorphPlayer"), {
   ssr: false,
-  loading: () => <Loading3D />,
+  loading: playerStatus,
 });
 
 export default function BohrFigure() {

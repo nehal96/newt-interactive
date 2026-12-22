@@ -21,6 +21,9 @@ playbook, and the styles reference. The shipped essay reads start-to-finish inli
 | `pages/essays/hemoglobin/figures/molstar-chrome.ts` | Viewport chrome: `VIEWPORT_CHROME_OFF`, the `AXES_GIZMO`, and the `onWith` helper for rebuilding full "on" param sets. |
 | `pages/essays/hemoglobin/figures/boot-queue.ts` | A tiny FIFO semaphore (`acquireBootSlot`) that caps how many plugins boot at once, so a fast scroll past several viewers doesn't jank the main thread. |
 | `pages/essays/hemoglobin/figures/Lazy3DFigure.tsx` | Shared lazy figure shell — wraps each viewer in `dynamic(..., { ssr: false })` + an in-viewport mount, with a "Loading 3D…" fallback. |
+| `pages/essays/hemoglobin/figures/MolstarPane.tsx` | What every viewer renders: the canvas (hidden until ready), the loading and failure messages with "Try again", and "Reset view" once the reader has moved the camera. |
+| `pages/essays/hemoglobin/figures/pane-gestures.ts` | Keeps the page scrolling over a pane. A sideways one-finger drag rotates; two fingers or Ctrl/⌘-wheel zoom. |
+| `pages/essays/hemoglobin/figures/PaneStatus.tsx` | The loading and failure messages. No Mol\* import, so `next/dynamic` can show them before the engine arrives. |
 | `pages/essays/hemoglobin/figures/anatomy/MoleculeViewer.tsx` | Static anatomy-beat viewer. Loads one small structure and frames it per `beats.ts`. |
 | `pages/essays/hemoglobin/figures/anatomy/beats.ts` | Per-beat config: which structure, camera framing, and emphasis (the iron spacefill, etc.). **Deliberately free of any Mol\* import** (lazy-boundary trap below). |
 | `pages/essays/hemoglobin/figures/catching/MorphPlayer.tsx` | Plays a baked multi-model morph (trajectory scrub / palindrome loop). |

@@ -77,6 +77,8 @@ review settles a design question, the rule changes here in the same PR.
 - **Static by default.** Keep an interaction only where moving one control shows
   a cause.
 - **Figure text is short and plain:** subtitles, panel notes and captions.
+- **A figure never captures the page's scroll:** a plain wheel or a vertical swipe
+  over a 3D pane or canvas scrolls the page.
 - **Accessible names:** an SVG figure is `role="img"` with a `<title>` and
   `<desc>`; a 3D pane is `role="img"` with an `aria-label`; an icon-only button has
   an `aria-label` and its icon is `aria-hidden`.

@@ -21,11 +21,11 @@ export type BeatConfig = {
   label: string;
   /**
    * How to draw this beat's 3D model — exactly MoleculeViewer's props minus the
-   * runtime-controlled `active`/`className`, which AnatomyBeatBlock supplies. The
+   * runtime-controlled `active`/`label`/`className`, which AnatomyBeatBlock supplies. The
    * viewer's prop contract (and its per-field docs) lives in one place: see
    * MoleculeViewerProps.
    */
-  viewer: Omit<MoleculeViewerProps, "active" | "className">;
+  viewer: Omit<MoleculeViewerProps, "active" | "label" | "className">;
 };
 
 // Iron's element color in Mol* (matches the SVG sphere) so the panes read as the
