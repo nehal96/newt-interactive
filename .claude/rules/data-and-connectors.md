@@ -13,9 +13,7 @@ paths:
 Both unlisted collections, the library and the design wall, share this setup.
 
 Each MCP connector is a **Pages** API route that adapts Node req/res to the Web
-`Request` mcp-handler expects. Don't move it to `app/`: an `app/` directory
-makes Next force `strictNullChecks` into `tsconfig.json`, and this repo
-doesn't type-check under it.
+`Request` mcp-handler expects. Don't move it to `app/`; `CLAUDE.md` says why.
 
 Locally, `vercel env pull .env.development.local` brings the database and Blob
 credentials; `.env.local` is left alone.

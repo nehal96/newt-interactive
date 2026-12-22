@@ -14,28 +14,39 @@ An unlisted, endless wall of modern design in biology: covers, diagrams,
 renderings, posters. **Its data is not in the repo.** Rows live in a
 `designs` table beside `books`. Originals and resized WebPs are in a Cloudflare
 R2 bucket served at `IMAGES_URL` (`lib/designs/storage.ts`; setup in
-`docs/design-wall/notes/cloudflare.md`, kept out of git). The library's covers stay in Vercel Blob.
+`docs/design-wall/notes/cloudflare.md`, kept out of git). The library's covers stay
+in Vercel Blob.
+
 One optional catch-all page serves the wall and every
 `/design-in-biology/<slug>`, so opening a piece is a shallow route change and
 the canvas never remounts. Don't split it into two routes. Its top-level
 segments `inbox`, `artists` and `about` are pages (`RESERVED` in
 `lib/designs/design.ts`), so no piece takes those slugs.
 
-A piece moves through stages, the tabs of `/design-in-biology/inbox`.
-**Finds** are research results in their own `design_finds` table, links and
-thumbnails only. Nothing is downloaded or looked up until Nehal picks one.
-**Inbox** holds what is wanted: picks and uploads waiting for their details, and
-filled-in pieces waiting for approval. **Decide later** holds pieces set aside
-from the inbox (status `later`): leave them there. **Wall** is public. Cleared finds keep
-their row, so the same image is never offered twice. The MCP
-connector at `/api/mcp/designs/<LIBRARY_MCP_SECRET>` lets Claude catalogue them;
+## Stages and cataloguing
+
+A piece moves through stages, the tabs of `/design-in-biology/inbox`:
+
+- **Finds** are research results in their own `design_finds` table, links and
+  thumbnails only. Nothing is downloaded or looked up until Nehal picks one.
+  Cleared finds keep their row, so the same image is never offered twice.
+- **Inbox** holds what is wanted: picks and uploads waiting for their details, and
+  filled-in pieces waiting for approval.
+- **Decide later** holds pieces set aside from the inbox (status `later`). Leave them
+  there.
+- **Wall** is public.
+
+The MCP connector at `/api/mcp/designs/<LIBRARY_MCP_SECRET>` lets Claude catalogue them;
 its `INSTRUCTIONS` hold the cataloguing rules. The inbox asks for the same
 secret and sends it as a header, never in a URL.
+
+## The wall
 
 - `lib/designs/layout.ts` is pure. Each column loops at its own height, so there is no
   seam. `lib/designs/spread.ts` deals each maker's pieces evenly through the order
   and the layout avoids stacking lookalikes; a plain shuffle clumps. The order is
-  fixed by the pieces, not random per visit. Search results and a small collection use a finite grid instead.
+  fixed by the pieces and is the same on every visit. Search results and a small
+  collection use a finite grid instead.
 - **The homepage's window opens into the wall with nothing moving.**
   `lib/designs/window.ts` cuts its tiles from the wall's own first layout, and
   `lib/designs/handoff.ts` passes the wall its starting camera and the images
@@ -54,6 +65,9 @@ secret and sends it as a header, never in a URL.
 - Filtered results ripple up in place. Don't send tiles travelling between the
   wall and the results: where a tile sat on the wall is arbitrary, so the
   direction reads as noise. Typing animates only the first letter.
+
+## Data and loading
+
 - **The database stores bucket keys, never URLs.** Rows are turned into URLs as
   they are read, so the images domain is the one setting `IMAGES_URL`, and the
   details cache's version hash changes with it.
@@ -80,6 +94,8 @@ secret and sends it as a header, never in a URL.
   (`restingSharpness`), on the wall and in the homepage's window alike. The open
   piece gets the screen's full sharpness.
 
+## A piece's fields
+
 Research and adding run through `npm run designs -- <command>`
 (`scripts/designs/README.md`): read an article's images at full size, pull
 stills from a video, add a batch to the inbox, check usage, back up to this Mac.
@@ -89,9 +105,11 @@ its credit. `description` is ours and says what the piece looks like: search and
 screen readers use it, and the card never prints it.
 
 `Card.tsx` prints a piece's words for both the wall's card and the inbox, so what
-gets approved is what goes up. Change it there, not in either one.
+gets approved is what goes up. Make changes to the words there.
 
-**Artists** are derived, not stored: `lib/designs/artists.ts` groups the wall's
+## Artists
+
+**Artists are derived from the pieces.** `lib/designs/artists.ts` groups the wall's
 pieces by maker name, and a name's slug is its page,
 `/design-in-biology/artists/<slug>`. So one person spelled two ways is two
 artists: keep a maker's name identical on every piece. What we add about them
@@ -104,6 +122,8 @@ card's facts. `/artists` lists them by surname (`sort_as` overrides);
 the card holds a piece, an artist, the list or the about text, and an artist's
 pieces sit in a grid beside their card (`aside` on the wall).
 
+## Animation
+
 An animated piece keeps its original (`motion_url`, untouched) and a small
 H.264 copy (`video_url`) made with ffmpeg, which can't run on Vercel. The
 connector's `add_from_url` stores only a still, so add an animated piece with
@@ -111,6 +131,8 @@ connector's `add_from_url` stores only a still, so add an animated piece with
 copy. A tile plays the copy once, the first time it is in view on a visit; the
 open tile plays it once over the still, with one button for pause, play and
 replay; it never loops.
+
+## Series, competitions and details
 
 A competition's entries go in `competition` and `award`, not `series`: a series
 is stacked into a few tiles. A series made only of covers isn't stacked: each has
