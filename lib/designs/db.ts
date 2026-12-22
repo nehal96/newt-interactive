@@ -118,12 +118,12 @@ export async function wallStamp() {
 }
 
 const LIGHT = [
-  "slug", "title", "makers", "publication", "issue", "series", "year", "circa", "format", "subject", "latin", "palette[1:1] as palette",
+  "slug", "title", "makers", "publication", "issue", "series", "year", "circa", "format", "subject", "latin", "competition", "award", "palette",
   "original_url", "image_base", "image_widths", "image_width", "image_height", "motion_url", "video_url", "color", "placed_at", "updated_at",
 ].join(", ");
-const UNREAD = { competition: null, award: null, description: null, note: null, tags: [], details: [], credit: null, source_url: null, source_text: null };
+const UNREAD = { description: null, note: null, tags: [], details: [], credit: null, source_url: null, source_text: null };
 
-/** The wall in the order wallDesigns gives, with the words only a card shows left empty and only the first colour of each palette. */
+/** The wall in the order wallDesigns gives, with the words only a card or a search needs left empty. */
 export const lightWallDesigns = async () =>
   (await query(`select ${LIGHT} from designs where status = 'wall' order by placed_at, id`)).map((r) => ({ ...r, ...UNREAD }) as DesignRow);
 

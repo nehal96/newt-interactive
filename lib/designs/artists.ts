@@ -48,8 +48,10 @@ export const artistSlug = (name: string) =>
 const byCount = (counts: Map<string, number>) => [...counts].sort((a, b) => b[1] - a[1]).map(([k]) => k);
 const tally = (m: Map<string, number>, k: string | null | undefined) => k && m.set(k, (m.get(k) ?? 0) + 1);
 
-export function artistsOf(designs: Design[]): Map<string, Artist> {
-  const found = new Map<string, Artist & { r: Map<string, number>; p: Map<string, number>; d: Design[] }>();
+type Credited = Pick<Design, "slug" | "title" | "makers" | "publication" | "year">;
+
+export function artistsOf(designs: Credited[]): Map<string, Artist> {
+  const found = new Map<string, Artist & { r: Map<string, number>; p: Map<string, number>; d: Credited[] }>();
   for (const d of designs) {
     for (const m of d.makers) {
       const slug = artistSlug(m.name);

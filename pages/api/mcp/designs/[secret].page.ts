@@ -5,11 +5,11 @@ import { z } from "zod";
 import { addFromUrl, edit, place, refresh, remove, takeDown } from "@lib/designs/actions";
 import { isOwner } from "@lib/designs/auth";
 import { type DesignRow, getDesign, inboxDesigns, laterDesigns, wallDesigns } from "@lib/designs/db";
-import { WALL_PATH, toDesign } from "@lib/designs/design";
+import { type Design, type Facts, WALL_PATH, toDesign, toFacts } from "@lib/designs/design";
 import { FIND, addFinds, closeFind, getFind, listFinds } from "@lib/designs/finds";
 import { preview } from "@lib/designs/images";
 import { FIELDS } from "@lib/designs/schema";
-import { NO_FILTERS, buildIndex, search } from "@lib/designs/search";
+import { NO_FILTERS, buildIndex, search, wordsOf } from "@lib/designs/search";
 import { image, serveMcp, text } from "@lib/mcp";
 
 export const config = { api: { bodyParser: false }, maxDuration: 60 };
@@ -85,7 +85,7 @@ function server(revalidate: (path: string) => Promise<unknown>) {
           async ({ query, limit }) => {
             const rows = await wallDesigns();
             const bySlug = new Map(rows.map((r) => [r.slug, r]));
-            const { designs } = search(buildIndex(rows.map(toDesign)), { ...NO_FILTERS, q: query });
+            const { designs } = search(buildIndex<Design & Facts>(rows.map(toDesign).map((d) => ({ ...d, ...toFacts(d) })), wordsOf), { ...NO_FILTERS, q: query });
             return { content: [text(designs.slice(0, limit).map((d) => summary(bySlug.get(d.slug)!)))] };
           },
         );

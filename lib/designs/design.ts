@@ -99,6 +99,20 @@ export type Piece = Pick<Design, "slug" | "title" | "year" | "circa" | "image" |
   members?: Piece[];
 };
 
+/** What finding a piece and naming its makers take, beyond its tile. */
+export type Facts = Pick<Design, "slug" | "makers" | "publication" | "issue" | "competition" | "award" | "format"> & { colors: ColorName[] };
+
+export const toFacts = (d: Design): Facts => ({
+  slug: d.slug,
+  makers: d.makers,
+  publication: d.publication,
+  issue: d.issue,
+  competition: d.competition,
+  award: d.award,
+  format: d.format,
+  colors: [...new Set(d.palette.map(colorName))],
+});
+
 const latinIn = (d: Design) => d.latin.filter((n) => d.title.includes(n));
 
 export const toPiece = (d: Design): Piece => ({
@@ -117,9 +131,10 @@ export const toPiece = (d: Design): Piece => ({
 });
 
 /** A record with only what the wall knows, for a card opened before the rest has arrived. */
-export const outline = (p: Piece): Design => ({
+export const outline = (p: Piece, f?: Facts): Design => ({
   slug: p.slug, title: p.title, year: p.year, circa: p.circa, image: p.image, subject: p.subject, series: p.series,
-  makers: [], publication: null, issue: null, competition: null, award: null, format: null, description: null, note: null, tags: [],
+  makers: f?.makers ?? [], publication: f?.publication ?? null, issue: f?.issue ?? null, competition: f?.competition ?? null,
+  award: f?.award ?? null, format: f?.format ?? null, description: null, note: null, tags: [],
   details: [], latin: p.latin ?? [], credit: null,
   sourceUrl: null, sourceText: null, palette: [], video: p.video ?? null,
 });
@@ -136,6 +151,9 @@ export const awardRank = (award: string | null) => {
 };
 
 export const decadeOf = (year: number | null) => (year == null ? null : `${Math.floor(year / 10) * 10}s`);
+
+/** File pixels per screen pixel for a tile at rest. Past two, a file twice the size barely looks sharper that small. */
+export const restingSharpness = () => (typeof window === "undefined" ? 1 : Math.min(2, window.devicePixelRatio));
 
 /** The smallest file at least `px` wide, or the largest there is. */
 export function widthFor(image: DesignImage, px: number) {

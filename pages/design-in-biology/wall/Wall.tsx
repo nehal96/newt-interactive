@@ -4,7 +4,7 @@ import {
 } from "react";
 import { cn } from "@lib/utils";
 import { still } from "@lib/spring";
-import { type Piece, WALL_PATH, formatYear, widthFor } from "@lib/designs/design";
+import { type Piece, WALL_PATH, formatYear, restingSharpness, widthFor } from "@lib/designs/design";
 import { OUT } from "../Card";
 import { Latin } from "../Latin";
 import type { Layout, Rect, Tile } from "@lib/designs/layout";
@@ -18,7 +18,7 @@ const DRAG_THRESHOLD = 5;
 const GLIDE_MS = 325;
 const STOP_SPEED = 0.02;
 const MAX_SPEED = 3.5;
-// Screen pixels kept mounted beyond each edge.
+// Screen pixels kept mounted beyond each edge, or half the width of a narrower screen.
 const MARGIN = 320;
 // Clear of the floating title and search.
 const TOP = 80;
@@ -60,6 +60,8 @@ type Props = {
   start?: { x: number; y: number } | null;
   onOpen: (design: Piece, keyboard: boolean) => void;
   onDismiss: () => void;
+  /** A tile is being looked at, so it may be opened next. */
+  onLook: (slug: string) => void;
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -105,6 +107,7 @@ type TileProps = {
   /** The wall is reshaping around a stack, so the tile slides to its new place and size. */
   moving: boolean;
   onOpen: (tile: Tile, keyboard: boolean) => void;
+  onLook: (slug: string) => void;
 };
 
 // How far a stack's pieces swing out when it is hovered, before they settle back behind the front one.
@@ -135,13 +138,14 @@ function behindOf(members: Piece[], front: string) {
 }
 
 const TileView = memo(
-  function TileView({ tile, px, state, delay, near, moving, onOpen }: TileProps) {
+  function TileView({ tile, px, state, delay, near, moving, onOpen, onLook }: TileProps) {
     const { design } = tile;
     // A stack mounted off screen loads the pieces behind it only once someone looks.
     const [peeked, setPeeked] = useState(near);
     const back = useRef<(HTMLElement | null)[]>([]);
     const look = () => {
       setPeeked(true);
+      onLook(design.slug);
       if (state === "rest") swing(back.current);
     };
     const behind = design.members ? behindOf(design.members, design.slug) : [];
@@ -222,10 +226,10 @@ const TileView = memo(
   (a, b) =>
     a.tile.key === b.tile.key && a.tile.x === b.tile.x && a.tile.y === b.tile.y && a.tile.w === b.tile.w && a.tile.h === b.tile.h &&
     a.tile.design === b.tile.design && a.px === b.px && a.state === b.state && a.delay === b.delay &&
-    a.moving === b.moving && a.onOpen === b.onOpen,
+    a.moving === b.moving && a.onOpen === b.onOpen && a.onLook === b.onLook,
 );
 
-export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, selected, group, card, aside = false, step, start = null, onOpen, onDismiss }, ref) {
+export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, selected, group, card, aside = false, step, start = null, onOpen, onDismiss, onLook }, ref) {
   const asideRef = useRef(aside);
   asideRef.current = aside;
   const view = useRef<HTMLDivElement>(null);
@@ -278,9 +282,10 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
     const seen = (pad: number): Rect => ({
       x: c.x - (w / 2 + pad) / z, y: c.y - (h / 2 + pad) / z, w: (w + 2 * pad) / z, h: (h + 2 * pad) / z,
     });
+    const margin = Math.min(MARGIN, w / 2);
     const cur = winRef.current;
-    if (cur?.layout === layoutRef.current && contains(cur.rect, seen(MARGIN / 4)) && Math.abs(Math.log2(z / cur.z)) < 0.4) return;
-    winRef.current = { layout: layoutRef.current, rect: seen(MARGIN), z };
+    if (cur?.layout === layoutRef.current && contains(cur.rect, seen(margin / 4)) && Math.abs(Math.log2(z / cur.z)) < 0.4) return;
+    winRef.current = { layout: layoutRef.current, rect: seen(margin), z };
     setWin(winRef.current);
   }, []);
 
@@ -737,6 +742,7 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
 
   const tiles = win ? win.layout.tilesIn(win.rect) : [];
   const dpr = typeof window === "undefined" ? 1 : Math.min(3, window.devicePixelRatio);
+  const resting = restingSharpness();
   const inView = (t: Tile) => {
     const { x, y, z } = cam.current;
     return Math.abs(t.x + t.w / 2 - x) < t.w / 2 + size.current.w / 2 / z && Math.abs(t.y + t.h / 2 - y) < t.h / 2 + size.current.h / 2 / z;
@@ -785,12 +791,13 @@ export const Wall = forwardRef<WallHandle, Props>(function Wall({ layout, select
               key={t.key}
               tile={t}
               // Faded neighbours stay at their resting sharpness: zooming in shouldn't fetch large files for them.
-              px={widthFor(t.design.image, t.w * (openKey && openKey !== t.key ? Math.min(1, win!.z) : win!.z) * dpr)}
+              px={widthFor(t.design.image, openKey === t.key ? t.w * win!.z * dpr : t.w * (openKey ? Math.min(1, win!.z) : win!.z) * resting)}
               state={openKey === null ? "rest" : openKey === t.key ? "open" : "dim"}
               delay={intro ? introDelay(t) : null}
               near={inView(t)}
               moving={moving}
               onOpen={openFrom}
+              onLook={onLook}
             />
           ))}
         </div>
