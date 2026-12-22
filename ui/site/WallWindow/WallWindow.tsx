@@ -332,7 +332,7 @@ export function WallWindow({ tiles }: { tiles: WindowTiles }) {
         onPointerEnter={prime}
         onFocus={prime}
         onTouchStart={prime}
-        className="relative h-[21rem] cursor-pointer overflow-hidden rounded-[20px] bg-ink-100 md:h-[clamp(24rem,58vh,36rem)]"
+        className="relative mx-auto h-[21rem] max-w-[82rem] cursor-pointer overflow-hidden rounded-[20px] bg-ink-100 md:h-[clamp(24rem,58vh,36rem)]"
       >
         <div
           ref={stage}

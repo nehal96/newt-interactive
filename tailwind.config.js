@@ -30,6 +30,7 @@ module.exports = {
         ink: scale("ink", [100, 200, 300, 400, 500, 600, 700, 800, 900]),
         glass: { pane: token("glass-pane"), edge: token("glass-edge") },
         card: { DEFAULT: token("card"), edge: token("card-edge") },
+        pen: "#D9402B",
         "newt-blue": {
           50: "#e9f9ff",
           100: "#d5f5ff",

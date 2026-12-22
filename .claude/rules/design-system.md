@@ -55,7 +55,7 @@ review settles a design question, the rule changes here in the same PR.
 ## Layout
 
 - **Columns:** `max-w-prose` (45rem) for essays, `max-w-column` (46rem) for the
-  homepage.
+  navbar, footer and 404. The homepage and its wall window stop at 82rem.
 - **The index meta line has no middots:** kind, extent and date are separated by
   their registers and a `gap-x-4`.
 - **Every figure is a `Figure`** (`@ui/layout`): `width="xl"` (36rem) for a single
@@ -105,6 +105,19 @@ review settles a design question, the rule changes here in the same PR.
 - **No travel unless its direction means something**, and no animation per
   keystroke.
 - **Reduced motion** is handled once, in `globals.css`.
+
+## Homepage
+
+The featured piece is a blush card that stays in view on the left while the list
+scrolls on the right. Below `lg` they stack.
+
+Each row has a small line drawing from `lib/plots.ts`, drawn by `ui/site/PlotArt/`:
+ink lines on paper, with `pen` red only for what the hover brings out. It plays
+once on hover or focus, and on touch screens once as it scrolls into view. A
+motif with no plot falls back to its cover.
+
+`ui/site/HemePanel/` copies the look of the hemoglobin essay's Mol\* viewers without
+loading Mol\*. It moves only when dragged or clicked.
 
 ## Covers (`ui/site/CoverArt/`)
 

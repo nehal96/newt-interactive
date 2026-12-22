@@ -1,7 +1,12 @@
+import { useState, type PointerEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@lib/utils";
+import { PLOTS } from "@lib/plots";
 import CoverArt from "../CoverArt";
+import HemePanel from "../HemePanel";
+import { BLUSH } from "../HemePanel/palette";
+import PlotArt from "../PlotArt";
 import {
   KIND_LABEL,
   formatMonth,
@@ -11,7 +16,8 @@ import {
 
 const DEFAULT_ACCENT = "#4338ca";
 
-const DATE_CLASS = "font-ui text-xs tabular-nums tracking-[0.02em] text-ink-400";
+const DATE_CLASS =
+  "font-ui text-xs tabular-nums tracking-[0.02em] text-ink-400";
 
 const Cover = ({
   piece,
@@ -41,7 +47,7 @@ const Cover = ({
 };
 
 const accentVar = (piece: Piece) =>
-  ({ "--accent": piece.accent ?? DEFAULT_ACCENT } as React.CSSProperties);
+  ({ "--accent": piece.accent ?? DEFAULT_ACCENT }) as React.CSSProperties;
 
 const Meta = ({ piece }: { piece: Piece }) => (
   <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 font-ui text-xs">
@@ -57,42 +63,60 @@ const Meta = ({ piece }: { piece: Piece }) => (
   </p>
 );
 
-export const FeaturedPiece = ({ piece }: { piece: Piece }) => (
-  <Link href={piece.href} className="group block" style={accentVar(piece)}>
-    <div className="relative aspect-[16/9] max-h-[18.5rem] w-full overflow-hidden rounded bg-white ring-1 ring-ink-200/70">
-      <Cover
-        piece={piece}
-        priority
-        sizes="(min-width: 768px) 46rem, 100vw"
-        zoom="group-hover:scale-[1.02]"
-      />
-    </div>
-    <div className="mt-5">
+const TITLE_CLASS =
+  "font-title text-ink-900 underline decoration-transparent decoration-1 underline-offset-4 transition-colors group-hover:decoration-ink-300";
+
+/** Title over the molecule, filling whatever height it is given. */
+export const FeaturedPiece = ({
+  piece,
+  className,
+}: {
+  piece: Piece;
+  className?: string;
+}) => (
+  <div
+    className={cn("flex flex-col overflow-hidden rounded-[20px]", className)}
+    style={{ background: BLUSH }}
+  >
+    <Link href={piece.href} className="group block px-6 pt-6 sm:px-9 sm:pt-9">
       <Meta piece={piece} />
-      <h2 className="mt-2 font-title text-3xl leading-tight text-ink-900 transition-colors group-hover:text-[color:var(--accent)] sm:text-[2.125rem]">
+      <h2
+        className={cn(
+          "mt-2 text-[2rem] leading-[1.08] sm:text-[2.5rem]",
+          TITLE_CLASS,
+        )}
+      >
         {piece.title}
       </h2>
-      <p className="mt-2 max-w-[38rem] font-ui text-[1.0625rem] leading-relaxed text-ink-500">
+      <p className="mt-3 max-w-[24rem] font-ui text-[1.0625rem] leading-relaxed text-ink-500">
         {piece.subtitle}
       </p>
-    </div>
-  </Link>
+    </Link>
+    <HemePanel className="mx-3 mb-3 block h-[19rem] min-h-0 sm:mx-5 sm:mb-5 sm:h-[26rem] lg:h-auto lg:flex-1 lg:basis-0" />
+  </div>
 );
 
 export const PartsTable = ({
   parts,
   start = 1,
   nested = true,
+  onPoint,
 }: {
   parts: SeriesPart[];
   start?: number;
   nested?: boolean;
+  /** Called with the part under the pointer or focus, and with nothing when it leaves. */
+  onPoint?: (index?: number) => void;
 }) => (
   <ol className={cn("border-t border-ink-200/50", nested ? "mt-5" : "mt-3")}>
     {parts.map((part, i) => (
       <li key={part.href}>
         <Link
           href={part.href}
+          onPointerEnter={(e) => e.pointerType === "mouse" && onPoint?.(i)}
+          onPointerLeave={() => onPoint?.()}
+          onFocus={() => onPoint?.(i)}
+          onBlur={() => onPoint?.()}
           className="group/part flex items-baseline gap-3 border-b border-ink-200/50 py-2 sm:gap-4"
         >
           <span className="w-3 shrink-0 font-mono text-[0.6875rem] tabular-nums text-ink-400 transition-colors group-hover/part:text-indigo-700">
@@ -117,34 +141,80 @@ export const PartsTable = ({
   </ol>
 );
 
-export const PieceRow = ({ piece }: { piece: Piece }) => (
-  <div className="border-b border-ink-200/70 py-7">
-    <Link
-      href={piece.href}
-      className="group grid grid-cols-[1fr_auto] items-start gap-5 sm:gap-8"
-      style={accentVar(piece)}
+/** Plays a row's drawing while the row is hovered or focused. */
+function usePointed() {
+  const [on, setOn] = useState(false);
+  return [
+    on,
+    {
+      onPointerEnter: (e: PointerEvent) =>
+        e.pointerType === "mouse" && setOn(true),
+      onPointerLeave: () => setOn(false),
+      onFocus: () => setOn(true),
+      onBlur: () => setOn(false),
+    },
+  ] as const;
+}
+
+const Art = ({
+  piece,
+  on,
+  part,
+  className,
+}: {
+  piece: Piece;
+  on: boolean;
+  part?: number;
+  className: string;
+}) =>
+  piece.art && PLOTS[piece.art] ? (
+    <PlotArt
+      motif={piece.art}
+      on={on}
+      part={part}
+      className={cn("aspect-[8/5]", className)}
+    />
+  ) : (
+    <div
+      className={cn("relative aspect-[8/5] overflow-hidden rounded", className)}
     >
-      <div className="min-w-0">
-        <Meta piece={piece} />
-        <h2 className="mt-1.5 font-title text-xl leading-snug text-ink-900 transition-colors group-hover:text-[color:var(--accent)] sm:text-[1.375rem]">
-          {piece.title}
-        </h2>
-        <p className="mt-1.5 font-ui text-[0.9375rem] leading-relaxed text-ink-500">
-          {piece.subtitle}
-        </p>
-      </div>
-      <div className="relative aspect-[16/9] w-28 shrink-0 overflow-hidden rounded bg-white ring-1 ring-ink-200/70 sm:w-40">
-        <Cover
-          piece={piece}
-          sizes="(min-width: 640px) 160px, 112px"
-          zoom="group-hover:scale-[1.04]"
-        />
-      </div>
-    </Link>
-    {/* Outside the Link — an anchor can't contain the parts' own anchors. */}
-    {piece.parts ? <PartsTable parts={piece.parts} /> : null}
-  </div>
-);
+      <Cover piece={piece} sizes="160px" zoom="group-hover:scale-[1.04]" />
+    </div>
+  );
+
+export const PieceRow = ({ piece }: { piece: Piece }) => {
+  const [on, point] = usePointed();
+  const [part, setPart] = useState<number>();
+  return (
+    <div className="border-b border-ink-200/70 py-9 sm:py-11">
+      <Link
+        href={piece.href}
+        {...point}
+        className="group grid grid-cols-[1fr_auto] items-center gap-5 sm:gap-10"
+      >
+        <div className="min-w-0">
+          <Meta piece={piece} />
+          <h2
+            className={cn(
+              "mt-2 text-xl leading-snug sm:text-[1.375rem]",
+              TITLE_CLASS,
+            )}
+          >
+            {piece.title}
+          </h2>
+          <p className="mt-2 font-ui text-[0.9375rem] leading-relaxed text-ink-500">
+            {piece.subtitle}
+          </p>
+        </div>
+        <Art piece={piece} on={on} part={part} className="w-28 sm:w-36" />
+      </Link>
+      {/* Outside the Link — an anchor can't contain the parts' own anchors. */}
+      {piece.parts ? (
+        <PartsTable parts={piece.parts} onPoint={setPart} />
+      ) : null}
+    </div>
+  );
+};
 
 export const ArchiveRow = ({ piece }: { piece: Piece }) => (
   <Link
