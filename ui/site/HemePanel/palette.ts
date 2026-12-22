@@ -1,10 +1,4 @@
-/** The card's colour. */
+/** The card's colour, which hollow shapes and far lines fade to. */
 export const BLUSH = "#F5E9E3";
-
-// The hemoglobin essay's 3D colours (its figures/palette.ts); change them together.
-export const ELEMENT_COLOUR: Record<string, string> = {
-  C: "#1B9E77",
-  N: "#3F71D8",
-  O: "#E2533C",
-  F: "#E0762E",
-};
+export const LINE = "#872421";
+export const IRON_RED = "#D9402B";

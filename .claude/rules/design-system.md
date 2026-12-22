@@ -116,8 +116,8 @@ ink lines on paper, with `pen` red only for what the hover brings out. It plays
 once on hover or focus, and on touch screens once as it scrolls into view. A
 motif with no plot falls back to its cover.
 
-`ui/site/HemePanel/` copies the look of the hemoglobin essay's Mol\* viewers without
-loading Mol\*. It moves only when dragged or clicked.
+`ui/site/HemePanel/` is a red outline drawing of the heme, and stays one: don't give
+it the essay's solid, element-coloured look. It moves only when dragged or clicked.
 
 ## Covers (`ui/site/CoverArt/`)
 

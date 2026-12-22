@@ -1,6 +1,6 @@
-// Draws the heme as lit, outlined balls and sticks on a WebGL2 canvas with a clear background.
-import { AWAY, BONDS, ELEMENTS, FIRST_OXYGEN, FRAMES, IRON } from "./heme";
-import { ELEMENT_COLOUR } from "./palette";
+// Draws the heme as outlined balls and sticks on a WebGL2 canvas with a clear background.
+import { AWAY, BONDS, FIRST_OXYGEN, FRAMES, IRON } from "./heme";
+import { BLUSH, IRON_RED, LINE } from "./palette";
 
 type Vec = [number, number, number];
 export type Turn = [Vec, Vec, Vec];
@@ -11,40 +11,45 @@ const CENTRE = { x: 1.6, y: 0 };
 /** Half the depth range; atoms past it are clipped. */
 const DEEP = 16;
 
-const COLOURS = [...ELEMENTS].map((e) =>
-  [1, 3, 5].map((i) => parseInt(ELEMENT_COLOUR[e].slice(i, i + 2), 16) / 255),
-);
+const ATOMS = FRAMES[0].length / 3;
+const HOLLOW = 0;
+const OXYGEN = 1;
+const IRON_FILL = 2;
+
+const glsl = (hex: string) =>
+  `vec3(${[1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(4))})`;
 
 const HEAD = "#version 300 es\nprecision highp float;precision highp int;\n";
 
 const WRITE = `
 layout(location=0) out vec4 oShape;
-layout(location=1) out vec4 oColour;
-void put(vec3 n, float z, vec3 colour) {
+layout(location=1) out vec4 oKind;
+// kind: which shape, and how it is filled.
+void put(vec3 n, float z, vec2 kind) {
   float t = clamp(z / ${DEEP.toFixed(1)} * .5 + .5, 0., 1.);
   gl_FragDepth = 1. - t;
   oShape = vec4(n.xy * .5 + .5, floor(t * 255.) / 255., fract(t * 255.));
-  oColour = vec4(colour, 1.);
+  oKind = vec4(kind / 255., 0., 1.);
 }`;
 
 const BALL_VERTEX = `
 uniform vec4 uView;
 layout(location=0) in vec2 corner;
 layout(location=1) in vec4 ball;
-layout(location=2) in vec3 colour;
-out vec2 vAt; flat out vec4 vBall; flat out vec3 vColour;
+layout(location=2) in vec2 kind;
+out vec2 vAt; flat out vec4 vBall; flat out vec2 vKind;
 void main() {
-  vAt = corner * 1.05; vBall = ball; vColour = colour;
+  vAt = corner * 1.05; vBall = ball; vKind = kind;
   gl_Position = vec4((ball.xy + vAt * ball.w - uView.zw) * uView.xy, 0., 1.);
 }`;
 
 const BALL_FRAGMENT = `${WRITE}
-in vec2 vAt; flat in vec4 vBall; flat in vec3 vColour;
+in vec2 vAt; flat in vec4 vBall; flat in vec2 vKind;
 void main() {
   float k = 1. - dot(vAt, vAt);
   if (k < 0.) discard;
   float h = sqrt(k);
-  put(vec3(vAt, h), vBall.z + h * vBall.w, vColour);
+  put(vec3(vAt, h), vBall.z + h * vBall.w, vKind);
 }`;
 
 const STICK_VERTEX = `
@@ -52,8 +57,8 @@ uniform vec4 uView;
 layout(location=0) in vec2 corner;
 layout(location=1) in vec4 from;
 layout(location=2) in vec3 to;
-layout(location=3) in vec3 colour;
-out vec2 vAt; flat out vec4 vFrom; flat out vec4 vAlong; flat out vec3 vFlat; flat out vec3 vColour;
+layout(location=3) in vec2 kind;
+out vec2 vAt; flat out vec4 vFrom; flat out vec4 vAlong; flat out vec3 vFlat; flat out vec2 vKind;
 void main() {
   vec3 along = to - from.xyz;
   float size = max(length(along), 1e-4);
@@ -61,13 +66,13 @@ void main() {
   float lean = length(along.xy);
   vec2 way = lean > 1e-3 ? along.xy / lean : vec2(1., 0.);
   vAt = vec2(corner.x < 0. ? -from.w : size * lean + from.w, corner.y * from.w);
-  vFrom = from; vAlong = vec4(along, size); vFlat = vec3(way, lean); vColour = colour;
+  vFrom = from; vAlong = vec4(along, size); vFlat = vec3(way, lean); vKind = kind;
   vec2 at = from.xy + way * vAt.x + vec2(-way.y, way.x) * vAt.y;
   gl_Position = vec4((at - uView.zw) * uView.xy, 0., 1.);
 }`;
 
 const STICK_FRAGMENT = `${WRITE}
-in vec2 vAt; flat in vec4 vFrom; flat in vec4 vAlong; flat in vec3 vFlat; flat in vec3 vColour;
+in vec2 vAt; flat in vec4 vFrom; flat in vec4 vAlong; flat in vec3 vFlat; flat in vec2 vKind;
 void main() {
   if (vFlat.z < 2e-3) discard;
   float r = vFrom.w;
@@ -77,7 +82,7 @@ void main() {
   if (up.z < 0.) up = -up;
   float along = (vAt.x - h * dot(up.xy, vFlat.xy)) / vFlat.z;
   if (along < 0. || along > vAlong.w) discard;
-  put((side * vAt.y + up * h) / r, vFrom.z + vAlong.z * along + up.z * h, vColour);
+  put((side * vAt.y + up * h) / r, vFrom.z + vAlong.z * along + up.z * h, vKind);
 }`;
 
 const SHADE_VERTEX = `
@@ -86,43 +91,48 @@ void main() { gl_Position = vec4(corner, 0., 1.); }`;
 
 const SHADE_FRAGMENT = `
 uniform sampler2D uShape;
-uniform sampler2D uColour;
-/** Pixels in an ångström, and in a CSS pixel. */
-uniform vec2 uPixels;
+uniform sampler2D uKind;
+/** Pixels in a CSS pixel. */
+uniform float uPixel;
 out vec4 o;
+const vec3 FIELD = ${glsl(BLUSH)};
+const vec3 LINE = ${glsl(LINE)};
+const vec3 IRON = ${glsl(IRON_RED)};
 ivec2 inside(ivec2 p) { return clamp(p, ivec2(0), textureSize(uShape, 0) - 1); }
+vec4 kind(ivec2 p) { return texelFetch(uKind, inside(p), 0); }
 float depth(ivec2 p) {
-  p = inside(p);
-  if (texelFetch(uColour, p, 0).a < .5) return -99.;
-  vec4 s = texelFetch(uShape, p, 0);
-  return ((s.z * 255. + s.w) / 255. * 2. - 1.) * ${DEEP.toFixed(1)};
+  vec4 s = texelFetch(uShape, inside(p), 0);
+  return kind(p).a < .5 ? -99. : ((s.z * 255. + s.w) / 255. * 2. - 1.) * ${DEEP.toFixed(1)};
 }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
+  vec4 here = kind(p);
   float z = depth(p);
-  float line = 0.;
-  for (int i = 0; i < 12; i++) {
-    float a = float(i) * .5236;
-    float d = depth(p + ivec2(round(vec2(cos(a), sin(a)) * uPixels.y * 1.05)));
-    line += d - z > .55 ? 1. : 0.;
+  float nearest = z;
+  float seam = 0.;
+  float rim = 0.;
+  float solid = here.g;
+  for (int i = 0; i < 16; i++) {
+    float a = float(i) * .3927;
+    vec2 way = vec2(cos(a), sin(a)) * uPixel;
+    ivec2 q = p + ivec2(round(way * .55));
+    vec4 there = kind(q);
+    seam += there.a != here.a || abs(there.r - here.r) > .002 ? 1. : 0.;
+    solid = max(solid, there.g);
+    ivec2 f = p + ivec2(round(way * .95));
+    float d = depth(f);
+    rim += abs(d - z) > .9 ? 1. : 0.;
+    nearest = max(nearest, max(d, depth(q)));
   }
-  line = smoothstep(.5, 4., line);
-  if (z < -90.) { o = vec4(vec3(.11, .075, .085) * line, line); return; }
-
-  vec4 s = texelFetch(uShape, p, 0);
-  vec2 xy = s.xy * 2. - 1.;
-  vec3 n = vec3(xy, sqrt(max(0., 1. - dot(xy, xy))));
-  float hidden = 0.;
-  for (int i = 0; i < 24; i++) {
-    float a = float(i) * 2.39996;
-    float r = 1.3 * uPixels.x * sqrt((float(i) + .5) / 24.);
-    float d = depth(p + ivec2(vec2(cos(a), sin(a)) * r)) - z;
-    hidden += smoothstep(.12, .7, d) * (1. - smoothstep(2.2, 4.5, d));
-  }
-  float light = .5 + .58 * max(dot(n, normalize(vec3(-.35, .6, .75))), 0.);
-  vec3 c = texelFetch(uColour, p, 0).rgb * light * (1. - .6 * hidden / 24.);
-  c += .16 * pow(max(dot(n, normalize(vec3(-.25, .45, .95))), 0.), 28.);
-  o = vec4(mix(c, vec3(.11, .075, .085), line), 1.);
+  float line = max(smoothstep(.5, 5., seam), smoothstep(.5, 5., rim));
+  float near = smoothstep(-6., 5., nearest);
+  vec3 ink = mix(FIELD, LINE, solid > 0. ? 1. : mix(.42, 1., near));
+  if (here.a < .5) { o = vec4(ink * line, line); return; }
+  float fill = here.g * 255.;
+  vec3 c = mix(FIELD, LINE, mix(.03, .15, near));
+  if (fill > 1.5) c = IRON;
+  else if (fill > .5) c = LINE;
+  o = vec4(mix(c, ink, line), 1.);
 }`;
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -132,7 +142,7 @@ function shapesOf(turn: Turn, bound: number) {
   const at = bound * (FRAMES.length - 1);
   const k = Math.min(FRAMES.length - 2, Math.floor(at));
   const [from, to] = [FRAMES[k], FRAMES[k + 1]];
-  const atoms = COLOURS.map((_, i) => {
+  const atoms = Array.from({ length: ATOMS }, (_, i) => {
     const v = [0, 1, 2].map(
       (j) =>
         (mix(from[i * 3 + j], to[i * 3 + j], at - k) +
@@ -142,35 +152,37 @@ function shapesOf(turn: Turn, bound: number) {
     return turn.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
   });
 
+  const fillOf = (i: number) =>
+    i === IRON ? IRON_FILL : i >= FIRST_OXYGEN ? OXYGEN : HOLLOW;
   const balls = atoms.flatMap((a, i) => [
     ...a,
-    i === IRON ? mix(0.64, 0.54, bound) : i >= FIRST_OXYGEN ? 0.4 : 0.29,
-    ...COLOURS[i],
+    i === IRON ? mix(0.68, 0.58, bound) : i >= FIRST_OXYGEN ? 0.5 : 0.32,
+    i,
+    fillOf(i),
   ]);
   const sticks: number[] = [];
+  let id = ATOMS;
   const stick = (
     a: number,
     b: number,
     r: number,
     u: number,
     v: number,
-    c: number,
+    fill: number,
   ) =>
     sticks.push(
       ...atoms[a].map((x, j) => mix(x, atoms[b][j], u)),
       r,
       ...atoms[a].map((x, j) => mix(x, atoms[b][j], v)),
-      ...COLOURS[c],
+      id++,
+      fill,
     );
   for (const [a, b, kind] of BONDS) {
     if (kind === 2)
       for (let i = 1; i < 6; i++)
-        stick(a, b, 0.09, i / 6 - 0.045, i / 6 + 0.045, i < 3.5 ? a : b);
-    else {
-      const r = kind ? 0.1 : a >= FIRST_OXYGEN ? 0.24 : 0.2;
-      stick(a, b, r, 0, 0.5, a);
-      stick(a, b, r, 0.5, 1, b);
-    }
+        stick(a, b, 0.08, i / 6 - 0.045, i / 6 + 0.045, OXYGEN);
+    else if (a >= FIRST_OXYGEN) stick(a, b, 0.2, 0, 1, OXYGEN);
+    else stick(a, b, kind ? 0.1 : 0.17, 0, 1, HOLLOW);
   }
   return { balls, sticks };
 }
@@ -240,8 +252,8 @@ export function createHemeRenderer(canvas: HTMLCanvasElement) {
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, data.length / each);
     };
   };
-  const drawBalls = instances([4, 3]);
-  const drawSticks = instances([4, 3, 3]);
+  const drawBalls = instances([4, 2]);
+  const drawSticks = instances([4, 3, 2]);
   const drawScreen = instances([1]);
 
   const frame = gl.createFramebuffer();
@@ -322,8 +334,8 @@ export function createHemeRenderer(canvas: HTMLCanvasElement) {
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(shade);
       gl.uniform1i(gl.getUniformLocation(shade, "uShape"), 0);
-      gl.uniform1i(gl.getUniformLocation(shade, "uColour"), 1);
-      gl.uniform2f(gl.getUniformLocation(shade, "uPixels"), scale * px, px);
+      gl.uniform1i(gl.getUniformLocation(shade, "uKind"), 1);
+      gl.uniform1f(gl.getUniformLocation(shade, "uPixel"), px);
       drawScreen([0]);
     },
   };
