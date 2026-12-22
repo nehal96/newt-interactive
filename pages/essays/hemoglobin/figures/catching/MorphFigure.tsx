@@ -1,5 +1,5 @@
 import dynamic from "next/dynamic";
-import Lazy3DFigure, { Loading3D } from "../Lazy3DFigure";
+import Lazy3DFigure, { playerStatus } from "../Lazy3DFigure";
 
 // The two baked O₂-binding morphs. Both play the same deoxy → oxy snap with the
 // corrected ~120° lean; the lean variant also carries the distal His hovering
@@ -12,7 +12,7 @@ export const LEAN_MORPH_URL =
 // kept out of SSR / the initial bundle and only mounted once it nears the screen.
 const BindingMorphPlayer = dynamic(() => import("./BindingMorphPlayer"), {
   ssr: false,
-  loading: () => <Loading3D />,
+  loading: playerStatus,
 });
 
 const LABELS: Record<string, string> = {

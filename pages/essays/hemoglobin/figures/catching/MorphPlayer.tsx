@@ -7,6 +7,7 @@ import {
   type LoadedStructure,
 } from "../molstar-engine";
 import { Slider } from "@ui/controls";
+import MolstarPane from "../MolstarPane";
 import { HB } from "../palette";
 
 // Generic play/scrub player for a baked multi-MODEL morph PDB. The engine
@@ -207,7 +208,7 @@ export default function MorphPlayer({
     plugin.managers.camera.reset(undefined, 0);
   };
 
-  const { outerRef, containerRef, pluginRef, ready } = useMolstarViewer({
+  const viewer = useMolstarViewer({
     url,
     active,
     build,
@@ -215,6 +216,7 @@ export default function MorphPlayer({
     // Stop any in-flight playback before the engine tears down.
     onTeardown: () => stopRef.current(),
   });
+  const { pluginRef, ready } = viewer;
 
   // The emphasis sphere's radius for a given frame: a linear walk across
   // `sizeFactorRange` (frame 0 → last frame), or null when the morph keeps a
@@ -312,19 +314,11 @@ export default function MorphPlayer({
 
   return (
     <div className={className}>
-      <div
-        ref={outerRef}
-        role="img"
-        aria-label={paneLabel}
-        className="relative h-[300px] w-full overflow-hidden rounded-lg bg-paper lg:h-[360px]"
-      >
-        <div ref={containerRef} className="absolute inset-0" />
-        {!ready && (
-          <div className="absolute inset-0 flex items-center justify-center text-xs text-slate-400">
-            Loading 3D…
-          </div>
-        )}
-      </div>
+      <MolstarPane
+        viewer={viewer}
+        label={paneLabel}
+        className="h-[300px] w-full lg:h-[360px]"
+      />
 
       {/* Controls span the full width on mobile, 80% (centered) on desktop. */}
       <div className="mt-3 flex w-full items-center gap-3 lg:mx-auto lg:w-4/5">

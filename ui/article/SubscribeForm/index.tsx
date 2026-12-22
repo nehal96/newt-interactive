@@ -1,4 +1,4 @@
-import { FormEvent, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Button } from "@ui/controls";
 import { cn } from "@lib/utils";
 
@@ -6,47 +6,41 @@ interface SubscribeFormProps {
   variant?: "card" | "bare";
 }
 
+const NETWORK_ERROR =
+  "That didn't go through. Check your connection and try again.";
+
+type Status =
+  | { state: "idle" | "sending" | "done" }
+  | { state: "error"; message: string };
+
 const SubscribeForm = ({ variant = "card" }: SubscribeFormProps) => {
-  // 1. Create a reference to the input so we can fetch/clear it's value.
-  const nameInputEl = useRef(null);
-  const emailInputEl = useRef(null);
-  // 2. Hold a message in state to handle the response from our API.
-  const [message, setMessage] = useState("");
-  const [isError, setIsError] = useState(false);
+  const [status, setStatus] = useState<Status>({ state: "idle" });
+  const sending = status.state === "sending";
 
-  const subscribe = async (e: FormEvent) => {
+  const subscribe = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (sending) return;
 
-    // 3. Send a request to our API with the user's email address.
-    const res = await fetch("/api/subscribe", {
-      body: JSON.stringify({
-        firstName: nameInputEl.current.value,
-        email: emailInputEl.current.value,
-      }),
-      headers: {
-        "Content-Type": "application/json",
-      },
-      method: "POST",
-    });
+    const form = e.currentTarget;
+    const { firstName, email } = Object.fromEntries(new FormData(form));
+    setStatus({ state: "sending" });
 
-    const { error } = await res.json();
-
-    if (error) {
-      // 4. If there was an error, update the message in state.
-      setIsError(true);
-      setMessage(error);
-      setTimeout(() => setMessage(""), 3000);
-      return;
+    try {
+      const res = await fetch("/api/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ firstName, email }),
+      });
+      const { error } = await res.json();
+      if (error || !res.ok) {
+        setStatus({ state: "error", message: error || NETWORK_ERROR });
+        return;
+      }
+      form.reset();
+      setStatus({ state: "done" });
+    } catch {
+      setStatus({ state: "error", message: NETWORK_ERROR });
     }
-
-    // 5. Clear the input value and show a success message.
-    nameInputEl.current.value = "";
-    emailInputEl.current.value = "";
-    setIsError(false);
-    setMessage(
-      "Success! Thanks for subscribing, check your email for a confirmation link."
-    );
-    setTimeout(() => setMessage(""), 3000);
   };
 
   const card = variant === "card";
@@ -78,7 +72,6 @@ const SubscribeForm = ({ variant = "card" }: SubscribeFormProps) => {
             <input
               id="firstName"
               name="firstName"
-              ref={nameInputEl}
               required
               type="text"
               className={inputClass}
@@ -91,7 +84,6 @@ const SubscribeForm = ({ variant = "card" }: SubscribeFormProps) => {
             <input
               id="email"
               name="email"
-              ref={emailInputEl}
               required
               type="email"
               className={inputClass}
@@ -101,22 +93,25 @@ const SubscribeForm = ({ variant = "card" }: SubscribeFormProps) => {
             className="w-full py-2 sm:w-1/4 sm:h-[40px] sm:self-end"
             variant="primary"
             type="submit"
+            disabled={sending}
           >
-            Subscribe
+            {sending ? "Subscribing…" : "Subscribe"}
           </Button>
         </div>
       </form>
-      {message ? (
-        <div
-          className={`${
-            isError
-              ? "bg-red-100 text-red-900"
-              : "bg-emerald-100 text-emerald-900"
-          } rounded-lg mt-4 p-2 transition-all sm:flex-row`}
-        >
-          {message}
-        </div>
-      ) : null}
+      <div role="status">
+        {status.state === "done" && (
+          <p className="mt-4 rounded-lg bg-emerald-100 p-2 text-emerald-900">
+            Thanks for subscribing! If you're new here, check your email for a
+            confirmation link.
+          </p>
+        )}
+        {status.state === "error" && (
+          <p className="mt-4 rounded-lg bg-red-100 p-2 text-red-900">
+            {status.message}
+          </p>
+        )}
+      </div>
     </div>
   );
 };

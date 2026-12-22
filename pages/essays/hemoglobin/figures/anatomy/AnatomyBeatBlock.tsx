@@ -1,17 +1,14 @@
 import { useRef } from "react";
 import dynamic from "next/dynamic";
 import { useInViewport } from "@hooks";
+import { chunkStatus } from "../PaneStatus";
 import { BEATS, type Beat } from "./beats";
 
 // Mol* is client-only (its own WebGL engine) and heavy, so it's lazy-loaded and
 // kept out of SSR / the initial bundle.
 const MoleculeViewer = dynamic(() => import("./MoleculeViewer"), {
   ssr: false,
-  loading: () => (
-    <div className="flex h-full w-full items-center justify-center rounded-lg bg-paper text-xs text-slate-400">
-      Loading 3D…
-    </div>
-  ),
+  loading: chunkStatus,
 });
 
 type AnatomyBeatBlockProps = {
@@ -29,6 +26,8 @@ type AnatomyBeatBlockProps = {
 export default function AnatomyBeatBlock({ beat, id }: AnatomyBeatBlockProps) {
   const { viewer, label } = BEATS[beat];
 
+  const name = `3D model: ${label}`;
+
   // Observe the 3D pane: boot when near, animate only while it's on-screen.
   const paneRef = useRef<HTMLDivElement>(null);
   const { hasBeenNear, isActive } = useInViewport(paneRef);
@@ -38,8 +37,6 @@ export default function AnatomyBeatBlock({ beat, id }: AnatomyBeatBlockProps) {
       {/* Cap at 5rem under the prose max (45rem) and center. */}
       <div
         ref={paneRef}
-        role="img"
-        aria-label={`3D model: ${label}`}
         className="relative mx-auto h-[300px] w-full max-w-[40rem] overflow-hidden rounded-lg bg-paper lg:h-[360px]"
       >
         {hasBeenNear ? (
@@ -47,10 +44,15 @@ export default function AnatomyBeatBlock({ beat, id }: AnatomyBeatBlockProps) {
             key={beat}
             {...viewer}
             active={isActive}
-            className="rounded-lg"
+            label={name}
+            className="h-full w-full"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-xs text-slate-300">
+          <div
+            role="img"
+            aria-label={name}
+            className="flex h-full w-full items-center justify-center text-xs text-slate-300"
+          >
             3D model
           </div>
         )}

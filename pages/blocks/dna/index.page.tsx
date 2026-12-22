@@ -1,6 +1,8 @@
 import dynamic from "next/dynamic";
 import { MdxLayout, PostArticleSubscribe } from "@ui/article";
+import UpNext from "@ui/article/UpNext";
 import meta from "./meta";
+import next from "../../essays/hemoglobin/meta";
 
 const DNADoubleHelixCanvas = dynamic(
   () => import("./figures/DNA-DoubleHelixCanvas"),
@@ -18,6 +20,7 @@ const DNAPage = () => (
         </div>
       </div>
     </div>
+    <UpNext piece={next} />
     <PostArticleSubscribe />
   </MdxLayout>
 );
