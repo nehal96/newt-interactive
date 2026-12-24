@@ -15,7 +15,7 @@ const WIDEST = Math.max(...SWEEP.map((r) => r.matches));
 const pct = (v: number) => `${(v / WIDEST) * 100}%`;
 const toRow = (s: string) => s.split("").map((x) => (x === "-" ? GAP : x));
 
-export default function PenaltySweep() {
+export default function PenaltySweep({ chance = true }: { chance?: boolean }) {
   const [sel, setSel] = useState(1);
   const row = SWEEP[sel];
   const top = toRow(row.top);
@@ -103,8 +103,8 @@ export default function PenaltySweep() {
               <th className="pb-1 pl-3 text-right font-normal">Penalty</th>
               <th className="pb-1 pl-3 text-right font-normal">Real</th>
               <th className="pb-1 pl-3 text-right font-normal">Fewest gaps</th>
-              <th className="pb-1 pl-3 text-right font-normal">Shuffled</th>
-              <th className="pb-1 pl-3 text-right font-normal">X</th>
+              {chance && <th className="pb-1 pl-3 text-right font-normal">Shuffled</th>}
+              {chance && <th className="pb-1 pl-3 text-right font-normal">X</th>}
             </tr>
           </thead>
           <tbody>
@@ -116,16 +116,16 @@ export default function PenaltySweep() {
                   <td className="py-0.5 pl-3 text-right">{t.penalty}</td>
                   <td className="py-0.5 pl-3 text-right">{t.real}</td>
                   <td className="py-0.5 pl-3 text-right">{t.gaps}</td>
-                  <td className="py-0.5 pl-3 text-right">{t.random.toFixed(2)}</td>
-                  <td className="py-0.5 pl-3 text-right">{t.x.toFixed(2)}</td>
+                  {chance && <td className="py-0.5 pl-3 text-right">{t.random.toFixed(2)}</td>}
+                  {chance && <td className="py-0.5 pl-3 text-right">{t.x.toFixed(2)}</td>}
                 </tr>,
                 <tr key={`t${t.set}`} className="text-ink-500">
                   <td className="pb-2 pt-0.5">Today&apos;s sequences</td>
                   <td className="pb-2 pl-3 pt-0.5 text-right">{t.penalty}</td>
                   <td className="pb-2 pl-3 pt-0.5 text-right">{today.score}</td>
                   <td className="pb-2 pl-3 pt-0.5 text-right">{today.gaps}</td>
-                  <td className="pb-2 pl-3 pt-0.5 text-right">station 7</td>
-                  <td className="pb-2 pl-3 pt-0.5 text-right">station 7</td>
+                  {chance && <td className="pb-2 pl-3 pt-0.5 text-right">station 7</td>}
+                  {chance && <td className="pb-2 pl-3 pt-0.5 text-right">station 7</td>}
                 </tr>,
               ];
             })}

@@ -63,6 +63,15 @@ The algorithms are plain TypeScript in `core/` with no runtime imports, so
 the lab quotes and runs as part of `npm run check`. Add a check for each new
 number a station quotes.
 
+### The demo
+
+`/series/reading-writing-proteins/demo` is an unlisted, five-step cut of the
+lab to send with the plan for piece 1: align the globin fragment by hand, count
+the options, see the same alignment as a path on the grid, fill Needleman and
+Wunsch's array and trace it back, then charge for gaps. The reader's alignment
+carries from step 1 to step 4. Text in `Draft` blocks is placeholder wording for
+Nehal to replace.
+
 ## What the prototypes taught, and what changes
 
 The prototypes proved the step order. Their logic carries over; their

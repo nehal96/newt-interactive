@@ -1,0 +1,89 @@
+import Head from "next/head";
+import { MdxLayout } from "@ui/article";
+import {
+  SlideStation,
+  AttemptStrip,
+  AlignmentCount,
+  ArrayFill,
+  ArrayTrace,
+  AttemptRun,
+  ArrayPenalty,
+  PenaltySweep,
+  PaperNote,
+  Draft,
+  PUZZLES,
+} from "../figures";
+import meta from "./meta";
+
+export const metadata = meta;
+
+<Head>
+  <meta name="robots" content="noindex" />
+</Head>
+
+<Draft>[Placeholder. Everything beside a dashed line is stand-in wording for Nehal to replace.]</Draft>
+
+### 1. Line them up by hand
+
+<Draft>Twenty letters of β-hemoglobin, twenty-two of myoglobin. Slide one along the other. Which position matches best?</Draft>
+
+<SlideStation {...PUZZLES.globinFree} startOffset={5} target={PUZZLES.globinFree.bestSlide} />
+
+<Draft>Now start from that slide and open gaps. How many matches can you get?</Draft>
+
+<AttemptStrip />
+
+### 2. Count the options
+
+<Draft>Is yours the best one? You would have to check the others.</Draft>
+
+<AlignmentCount gapOrder={false} start={[20, 22]} />
+
+### 3. Put it on a grid
+
+<Draft>One sequence down the side, the other along the top, a dot for every match. Your alignment is the path. Drag a letter and watch it move.</Draft>
+
+<AttemptStrip grid />
+
+<PaperNote cite="Gibbs and McIntyre (1970), p. 1">
+  "it is basically simple (can be done by hand if necessary), and shows
+  directly all the possible similarities between the sequences."
+</PaperNote>
+
+### 4. Fill the grid
+
+<Draft>Needleman and Wunsch's own example. Work back from the far corner: each cell adds the largest number it can reach.</Draft>
+
+<ArrayFill />
+
+<Draft>The corner says 8. Follow the numbers back to find the alignment.</Draft>
+
+<ArrayTrace />
+
+<Draft>The same method on the pair you aligned.</Draft>
+
+<AttemptRun />
+
+### 5. Make gaps cost something
+
+<Draft>Free gaps buy matches that mean nothing. Charge for each one and see what survives.</Draft>
+
+<ArrayPenalty
+  across={PUZZLES.globinFree.bottom}
+  down={PUZZLES.globinFree.top}
+  acrossLabel={PUZZLES.globinFree.bottomLabel}
+  downLabel={PUZZLES.globinFree.topLabel}
+/>
+
+<PaperNote cite="Needleman and Wunsch (1970), p. 444">
+  "A penalty factor, a number subtracted for every gap made, may be assessed as
+  a barrier to allowing the gap."
+</PaperNote>
+
+<Draft>The whole proteins, beside the numbers they published.</Draft>
+
+<PenaltySweep chance={false} />
+
+export default function MDXPage({ children }) {
+  return <MdxLayout metadata={metadata}>{children}</MdxLayout>;
+}

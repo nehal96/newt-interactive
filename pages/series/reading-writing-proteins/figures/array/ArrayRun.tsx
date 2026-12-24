@@ -16,11 +16,14 @@ export default function ArrayRun({
   down,
   acrossLabel,
   downLabel,
+  byHand,
 }: {
   across: string;
   down: string;
   acrossLabel: string;
   downLabel: string;
+  /** Matches in the reader's own alignment of the pair. */
+  byHand?: number;
 }) {
   const nw = useMemo(() => nwArray(across, down), [across, down]);
   const order = useMemo(() => fillOrder(down.length, across.length), [across, down]);
@@ -90,6 +93,7 @@ export default function ArrayRun({
               {max}
             </span>
             , reached by {all.length >= 500 ? "at least 500" : all.length} tied pathways. This is pathway {which + 1}.
+            {byHand !== undefined && ` Yours has ${byHand}.`}
           </>
         ) : (
           <>

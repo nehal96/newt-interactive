@@ -1,6 +1,7 @@
 // One sequence down the left, the other along the top, and a dot wherever the
 // two residues are the same.
 import { useMemo, type MouseEvent, type ReactNode } from "react";
+import { cn } from "@lib/utils";
 import { dots } from "../../core/diagram";
 import { RW } from "../palette";
 
@@ -57,7 +58,7 @@ export default function DotDiagram({
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="block w-full touch-none select-none"
+      className={cn("block w-full select-none", onCell && "touch-none")}
       style={{ maxWidth: width }}
       role="img"
       aria-label={label ?? `Diagram with ${drawn.length} dots`}

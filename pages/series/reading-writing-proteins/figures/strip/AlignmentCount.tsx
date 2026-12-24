@@ -38,9 +38,15 @@ function LengthSlider({ label, value, onChange }: { label: string; value: number
   );
 }
 
-export default function AlignmentCount() {
-  const [n, setN] = useState(6);
-  const [m, setM] = useState(6);
+export default function AlignmentCount({
+  gapOrder = true,
+  start = [6, 6],
+}: {
+  gapOrder?: boolean;
+  start?: [number, number];
+}) {
+  const [n, setN] = useState(start[0]);
+  const [m, setM] = useState(start[1]);
 
   return (
     <Panel>
@@ -70,17 +76,19 @@ export default function AlignmentCount() {
       </div>
       <dl className="mt-5 grid gap-4 border-t border-ink-100 pt-5 font-ui text-sm text-ink-600 sm:grid-cols-2">
         <div>
-          <dt>Counting only which residues pair</dt>
+          <dt>{gapOrder ? "Counting only which residues pair" : "Possible alignments"}</dt>
           <dd className="mt-1 text-2xl">
             <Big value={alignmentsBinomial(n, m)} />
           </dd>
         </div>
-        <div>
-          <dt>Also counting the order of gaps</dt>
-          <dd className="mt-1 text-2xl">
-            <Big value={alignmentsDelannoy(n, m)} />
-          </dd>
-        </div>
+        {gapOrder && (
+          <div>
+            <dt>Also counting the order of gaps</dt>
+            <dd className="mt-1 text-2xl">
+              <Big value={alignmentsDelannoy(n, m)} />
+            </dd>
+          </div>
+        )}
       </dl>
     </Panel>
   );

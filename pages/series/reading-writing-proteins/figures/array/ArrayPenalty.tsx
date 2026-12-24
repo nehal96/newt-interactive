@@ -1,4 +1,4 @@
-// Their Fig. 1 example refilled under a chosen penalty, with the pathway it picks.
+// An array, by default their Fig. 1 example, refilled under a chosen penalty, with the pathway it picks.
 import { useMemo, useState } from "react";
 import { cn } from "@lib/utils";
 import { scoreOf } from "../../core/alignment";
@@ -10,11 +10,20 @@ import StaticStrip from "../strip/StaticStrip";
 import { useWidth } from "../useWidth";
 import ArrayGrid, { type CellLook } from "./ArrayGrid";
 
-const { across, down } = FIG_1;
 const PENALTIES = [0, 1, 2, 3];
 const has = (cells: Pos[], [i, j]: Pos) => cells.some(([a, b]) => a === i && b === j);
 
-export default function ArrayPenalty() {
+export default function ArrayPenalty({
+  across = FIG_1.across,
+  down = FIG_1.down,
+  acrossLabel = "A, across the top",
+  downLabel = "B, down the side",
+}: {
+  across?: string;
+  down?: string;
+  acrossLabel?: string;
+  downLabel?: string;
+}) {
   const [penalty, setPenalty] = useState(0);
   const [ref, avail] = useWidth<HTMLDivElement>();
   const { nw, all, path, rows, ties, starts } = useMemo(() => {
@@ -28,7 +37,7 @@ export default function ArrayPenalty() {
       ties: tied(nw),
       starts: maximumMatch(nw).starts,
     };
-  }, [penalty]);
+  }, [across, down, penalty]);
 
   const look = (i: number, j: number): CellLook => {
     const match = nw.own[i][j] === 1;
@@ -71,19 +80,21 @@ export default function ArrayPenalty() {
           look={look}
           path={path}
           paths={all}
-          label={`The Fig. 1 array filled with a penalty of ${penalty}`}
+          label={`The array for ${downLabel} against ${acrossLabel}, filled with a penalty of ${penalty}`}
         />
       </div>
       <div className="mt-4">
         <ScoreLine score={scoreOf(rows, penalty)} />
       </div>
       <p className="mt-1 min-h-[3rem] font-ui text-sm leading-6 text-ink-600">
-        {ties.paths.toString()} pathways tie, the others drawn faintly.
+        {ties.paths === BigInt(1)
+          ? "One pathway reaches this score."
+          : `${ties.paths} pathways tie, the others drawn faintly.`}
         {spread &&
-          ` They run from ${ties.matches[0]} matches and ${ties.gaps[0]} ${ties.gaps[0] === 1 ? "gap" : "gaps"} to ${ties.matches[1]} matches and ${ties.gaps[1]} gaps. This is the one with the fewest gaps.`}
+          ` They run from ${ties.matches[0]} matches and ${ties.gaps[0]} ${ties.gaps[0] === 1 ? "gap" : "gaps"} to ${ties.matches[1]} matches and ${ties.gaps[1]} ${ties.gaps[1] === 1 ? "gap" : "gaps"}. This is the one with the fewest gaps.`}
       </p>
       <div className="mt-2">
-        <StaticStrip top={rows.top} bottom={rows.bottom} topLabel="A, across the top" bottomLabel="B, down the side" />
+        <StaticStrip top={rows.top} bottom={rows.bottom} topLabel={acrossLabel} bottomLabel={downLabel} />
       </div>
     </Panel>
   );

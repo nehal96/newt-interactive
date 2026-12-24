@@ -34,8 +34,8 @@ const isContentPage = (href) =>
 // A page the homepage, sitemap and feed must carry. /decks/* are unlisted
 // product surfaces: a catalogue row is exactly what they must not have. So is
 // the library, which is a page about the site's owner, not a piece, and so is
-// the series lab, which is working notes.
-const UNLISTED = new Set(["/nehals-library", "/series/reading-writing-proteins/lab"]);
+// the series lab, which is working notes, and the demo cut from it.
+const UNLISTED = new Set(["/nehals-library", "/series/reading-writing-proteins/lab", "/series/reading-writing-proteins/demo"]);
 const isCatalogued = (href) => isContentPage(href) && !href.startsWith("/decks") && !UNLISTED.has(href);
 
 const hrefForRoute = (file) =>

@@ -8,6 +8,7 @@ import { dots } from "../../core/diagram";
 import Panel from "../Panel";
 import { RW } from "../palette";
 import { useWidth } from "../useWidth";
+import AlignmentPath from "./AlignmentPath";
 import DotDiagram from "./DotDiagram";
 
 export default function PairDiagram({
@@ -83,28 +84,7 @@ export default function PairDiagram({
                   ×
                 </text>
               )}
-              {path &&
-                steps.pairs.map(([i, j], k) => {
-                  const next = steps.pairs[k + 1];
-                  const c = (v: number) => m + cell * (v + 0.5);
-                  return (
-                    <g key={k}>
-                      <circle cx={c(j)} cy={c(i)} r={cell * 0.42} fill="none" stroke={RW.structure} strokeWidth={1.5} />
-                      {next && (
-                        <line
-                          x1={c(j)}
-                          y1={c(i)}
-                          x2={c(next[1])}
-                          y2={c(next[0])}
-                          stroke={next[0] - i === 1 && next[1] - j === 1 ? RW.structure : RW.gap}
-                          strokeWidth={2}
-                          strokeDasharray={next[0] - i === 1 && next[1] - j === 1 ? undefined : "4 3"}
-                          strokeLinecap="round"
-                        />
-                      )}
-                    </g>
-                  );
-                })}
+              {path && <AlignmentPath pairs={steps.pairs} cell={cell} margin={m} />}
             </>
           )}
         </DotDiagram>

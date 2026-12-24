@@ -39,6 +39,13 @@ check("globin puzzle is β 11–30 against myoglobin 10–31", () => {
   assert.equal(PUZZLES.globinCost.bottom, fragment(MYOGLOBIN, 10, 31));
 });
 
+check("the demo: the fragment's array agrees with the hand puzzles", () => {
+  const { top, bottom } = PUZZLES.globinFree;
+  assert.equal(nw1970.maximumMatch(nw1970.nwArray(bottom, top, 0)).value, PUZZLES.globinFree.target);
+  assert.equal(nw1970.maximumMatch(nw1970.nwArray(bottom, top, 1)).value, PUZZLES.globinCost.target);
+  assert.equal(scoreOf(alignment.atOffset(top, bottom, 0), 0).matches, PUZZLES.globinFree.bestSlide);
+});
+
 check("β against myoglobin under the 1970 rules", () => {
   assert.equal(Math.max(...slideScores(BETA.seq, MYOGLOBIN.seq).map((s) => s.matches)), 30);
   const free = bestAlignment(BETA.seq, MYOGLOBIN.seq, 0);

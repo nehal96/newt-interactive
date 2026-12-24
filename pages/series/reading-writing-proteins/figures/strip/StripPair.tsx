@@ -35,6 +35,8 @@ export type StripPairProps = {
   solved?: ReactNode;
   showBest?: boolean;
   onChange?: (al: Alignment) => void;
+  /** Makes the alignment controlled; pass onChange with it. */
+  value?: Alignment;
   /** Rendered inside the frame, below the caption. */
   extra?: ReactNode;
 };
@@ -62,10 +64,12 @@ export default function StripPair({
   solved,
   showBest = true,
   onChange,
+  value,
   extra,
 }: StripPairProps) {
   const initial = () => atOffset(top, bottom, startOffset);
-  const [al, setAl] = useState<Alignment>(initial);
+  const [own, setOwn] = useState<Alignment>(initial);
+  const al = value ?? own;
   const [revealed, setRevealed] = useState(false);
   const [focus, setFocus] = useState<Record<Side, number>>({
     top: 0,
@@ -78,9 +82,12 @@ export default function StripPair({
   const cellRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [wrapRef, width] = useWidth<HTMLDivElement>();
 
+  const controlled = value !== undefined;
+  const setAl = (next: Alignment) => (controlled ? onChange?.(next) : setOwn(next));
+
   useEffect(() => {
-    onChange?.(al);
-  }, [al, onChange]);
+    if (!controlled) onChange?.(own);
+  }, [own, controlled, onChange]);
 
   const cols = al.top.length;
   const cw = Math.max(22, Math.min(40, Math.floor((width || 640) / cols)));
